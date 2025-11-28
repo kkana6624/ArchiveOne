@@ -1,0 +1,300 @@
+using FluentAssertions;
+using NSubstitute;
+using Microsoft.Extensions.Logging;
+using ArchiveOne.Application.Interfaces;
+using ArchiveOne.Application.Services;
+using ArchiveOne.Domain.Common;
+using ArchiveOne.Domain.Entities;
+
+namespace ArchiveOne.Tests.Application.Services;
+
+/// <summary>
+/// Unit tests for SecureRipperService.
+/// </summary>
+public sealed class SecureRipperServiceTests
+{
+    private readonly ICdDrive _mockDrive;
+    private readonly ILogger<SecureRipperService> _mockLogger;
+    private readonly SecureRipperService _service;
+
+    public SecureRipperServiceTests()
+    {
+        _mockDrive = Substitute.For<ICdDrive>();
+        _mockLogger = Substitute.For<ILogger<SecureRipperService>>();
+        _service = new SecureRipperService(_mockDrive, _mockLogger);
+    }
+
+    [Fact]
+    public async Task ReadTrackSecurelyAsync_ShouldSucceed_WithValidAudioTrack()
+    {
+        // Arrange
+        var track = new Track
+        {
+            Number = 1,
+            StartFrame = 150,
+            EndFrame = 176, // 26 sectors
+            Type = TrackType.Audio
+        };
+
+        _mockDrive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+        _mockDrive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Success(new byte[2352 * 26]));
+
+        // Act
+        var result = await _service.ReadTrackSecurelyAsync(track);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Length.Should().Be(2352 * 26);
+        await _mockDrive.Received(1).SupportsC2Async(Arg.Any<CancellationToken>());
+        await _mockDrive.Received(1).ReadSectorsAsync(150, 26, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ReadTrackSecurelyAsync_ShouldFail_WithDataTrack()
+    {
+        // Arrange
+        var track = new Track
+        {
+            Number = 1,
+            StartFrame = 150,
+            EndFrame = 176,
+            Type = TrackType.Data
+        };
+
+        // Act
+        var result = await _service.ReadTrackSecurelyAsync(track);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.InvalidOperation);
+        result.Error.Value.Message.Should().Contain("non-audio track");
+    }
+
+    [Fact]
+    public async Task ReadTrackSecurelyAsync_ShouldFail_WithInvalidTrackRange()
+    {
+        // Arrange
+        var track = new Track
+        {
+            Number = 1,
+            StartFrame = 176,
+            EndFrame = 150, // Invalid: end < start
+            Type = TrackType.Audio
+        };
+
+        // Act
+        var result = await _service.ReadTrackSecurelyAsync(track);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.InvalidOperation);
+        result.Error.Value.Message.Should().Contain("end sector must be greater than start sector");
+    }
+
+    [Fact]
+    public async Task ReadTrackSecurelyAsync_ShouldReportProgress()
+    {
+        // Arrange
+        var track = new Track
+        {
+            Number = 1,
+            StartFrame = 150,
+            EndFrame = 176, // 26 sectors
+            Type = TrackType.Audio
+        };
+
+        _mockDrive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+        _mockDrive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Success(new byte[2352 * 26]));
+
+        var progressReports = new List<RippingProgress>();
+        var progress = new Progress<RippingProgress>(p => progressReports.Add(p));
+
+        // Act
+        var result = await _service.ReadTrackSecurelyAsync(track, progress);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        progressReports.Should().NotBeEmpty();
+        progressReports.Should().HaveCountGreaterOrEqualTo(2); // At least initial and final progress
+
+        // Check initial progress
+        progressReports[0].CurrentSector.Should().Be(0);
+        progressReports[0].TotalSectors.Should().Be(26);
+        progressReports[0].C2Supported.Should().BeFalse();
+        progressReports[0].RippingStrategy.Should().Be("Multiple-Read Verification");
+    }
+
+    [Fact]
+    public async Task ReadTrackSecurelyAsync_ShouldReportC2Status()
+    {
+        // Arrange
+        var track = new Track
+        {
+            Number = 1,
+            StartFrame = 150,
+            EndFrame = 176,
+            Type = TrackType.Audio
+        };
+
+        _mockDrive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+        _mockDrive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Success(new byte[2352 * 26]));
+
+        var progressReports = new List<RippingProgress>();
+        var progress = new Progress<RippingProgress>(p => progressReports.Add(p));
+
+        // Act
+        var result = await _service.ReadTrackSecurelyAsync(track, progress);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        progressReports.Should().NotBeEmpty();
+        
+        // Verify all progress reports contain C2 information
+        progressReports.Should().OnlyContain(p => p.C2Supported == false);
+        progressReports.Should().OnlyContain(p => p.RippingStrategy == "Multiple-Read Verification");
+    }
+
+    [Fact]
+    public async Task ReadTrackSecurelyAsync_ShouldFallbackToSmallerChunks_WhenBulkReadFails()
+    {
+        // Arrange
+        var track = new Track
+        {
+            Number = 1,
+            StartFrame = 150,
+            EndFrame = 176, // 26 sectors
+            Type = TrackType.Audio
+        };
+
+        _mockDrive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+
+        // First call (bulk read of 26 sectors) fails
+        _mockDrive.ReadSectorsAsync(150, 26, Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Failure(new Error(ErrorCodes.ReadError, "Bulk read failed")));
+
+        // Subsequent calls (10-sector chunks) succeed
+        _mockDrive.ReadSectorsAsync(Arg.Is<int>(s => s >= 150 && s < 176 && s != 150), 10, Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Success(new byte[2352 * 10]));
+        _mockDrive.ReadSectorsAsync(150, 10, Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Success(new byte[2352 * 10]));
+        _mockDrive.ReadSectorsAsync(160, 10, Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Success(new byte[2352 * 10]));
+        _mockDrive.ReadSectorsAsync(170, 6, Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Success(new byte[2352 * 6]));
+
+        // Act
+        var result = await _service.ReadTrackSecurelyAsync(track);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Length.Should().Be(2352 * 26);
+
+        // Verify fallback was used
+        await _mockDrive.Received(1).ReadSectorsAsync(150, 26, Arg.Any<CancellationToken>());
+        await _mockDrive.Received(1).ReadSectorsAsync(150, 10, Arg.Any<CancellationToken>());
+        await _mockDrive.Received(1).ReadSectorsAsync(160, 10, Arg.Any<CancellationToken>());
+        await _mockDrive.Received(1).ReadSectorsAsync(170, 6, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ReadTrackSecurelyAsync_ShouldPropagateError_WhenAllReadsFail()
+    {
+        // Arrange
+        var track = new Track
+        {
+            Number = 1,
+            StartFrame = 150,
+            EndFrame = 176,
+            Type = TrackType.Audio
+        };
+
+        _mockDrive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+        _mockDrive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Failure(new Error(ErrorCodes.ReadError, "Read failed")));
+
+        // Act
+        var result = await _service.ReadTrackSecurelyAsync(track);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.ReadError);
+    }
+
+    [Fact]
+    public async Task ReadTrackSecurelyAsync_ShouldRespectCancellationToken()
+    {
+        // Arrange
+        var track = new Track
+        {
+            Number = 1,
+            StartFrame = 150,
+            EndFrame = 200, // Multiple chunks
+            Type = TrackType.Audio
+        };
+
+        var cts = new CancellationTokenSource();
+        cts.Cancel(); // Cancel immediately
+
+        _mockDrive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+
+        // Act & Assert
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => _service.ReadTrackSecurelyAsync(track, null, cts.Token)
+        );
+    }
+
+    [Fact]
+    public async Task ReadTrackSecurelyAsync_ShouldProcessMultipleChunks()
+    {
+        // Arrange
+        var track = new Track
+        {
+            Number = 1,
+            StartFrame = 150,
+            EndFrame = 202, // 52 sectors = 2 chunks of 26
+            Type = TrackType.Audio
+        };
+
+        _mockDrive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+        _mockDrive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                int count = callInfo.ArgAt<int>(1);
+                return Result<byte[]>.Success(new byte[2352 * count]);
+            });
+
+        var progressReports = new List<RippingProgress>();
+        var progress = new Progress<RippingProgress>(p => progressReports.Add(p));
+
+        // Act
+        var result = await _service.ReadTrackSecurelyAsync(track, progress);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Length.Should().Be(2352 * 52);
+
+        // Verify multiple chunks were read
+        await _mockDrive.Received(1).ReadSectorsAsync(150, 26, Arg.Any<CancellationToken>());
+        await _mockDrive.Received(1).ReadSectorsAsync(176, 26, Arg.Any<CancellationToken>());
+
+        // Verify progress was reported for each chunk
+        progressReports.Should().HaveCountGreaterOrEqualTo(3); // Initial + 2 chunks
+    }
+
+    [Fact]
+    public void Constructor_ShouldThrowException_WhenDriveIsNull()
+    {
+        // Act & Assert
+        Assert.Throws<ArgumentNullException>(() => new SecureRipperService(null!, _mockLogger));
+    }
+
+    [Fact]
+    public void Constructor_ShouldThrowException_WhenLoggerIsNull()
+    {
+        // Act & Assert
+        Assert.Throws<ArgumentNullException>(() => new SecureRipperService(_mockDrive, null!));
+    }
+}
