@@ -2,6 +2,8 @@ using Xunit.Abstractions;
 using FluentAssertions;
 using ArchiveOne.Infrastructure.Hardware;
 using System.Runtime.InteropServices;
+using ArchiveOne.Domain.Entities;
+using System.IO;
 
 namespace ArchiveOne.Tests.Manual;
 
@@ -134,17 +136,17 @@ public sealed class Phase2IntegrationTests
             _output.WriteLine($"? Found {result.Value.Count} CD-ROM drive(s):");
             foreach (var drive in result.Value)
             {
-                _output.WriteLine($"   - {drive}");
+                _output.WriteLine($"   - {drive.DisplayName}");
                 
                 // Additional drive information
                 try
                 {
-                    var driveInfo = new DriveInfo(drive);
-                    _output.WriteLine($"     Drive type: {driveInfo.DriveType}");
-                    _output.WriteLine($"     Is ready:   {driveInfo.IsReady}");
-                    if (driveInfo.IsReady)
+                    var sysDriveInfo = new System.IO.DriveInfo(drive.DriveLetter);
+                    _output.WriteLine($"     Drive type: {sysDriveInfo.DriveType}");
+                    _output.WriteLine($"     Is ready:   {sysDriveInfo.IsReady}");
+                    if (sysDriveInfo.IsReady)
                     {
-                        _output.WriteLine($"     Volume:     {driveInfo.VolumeLabel}");
+                        _output.WriteLine($"     Volume:     {sysDriveInfo.VolumeLabel}");
                     }
                 }
                 catch (Exception ex)

@@ -2,10 +2,23 @@
     x:Class="ArchiveOne.Presentation.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="ArchiveOne">
+    Title="ArchiveOne - CD Ripper">
 
     <StackPanel Margin="20">
-        <TextBlock Text="ArchiveOne - CD Ripper" FontSize="24" FontWeight="Bold"/>
-        <TextBlock Text="Status: Ready" Margin="0,10,0,0"/>
+        <TextBlock Text="ArchiveOne - CD Ripper" FontSize="24" FontWeight="Bold" Margin="0,0,0,20"/>
+        
+        <Button x:Name="DetectDrivesButton" Content="Detect Drives" Width="150" Height="40" Margin="0,0,0,10"/>
+        
+        <ComboBox x:Name="DrivesComboBox" Width="300" Height="36" Margin="0,0,0,10"/>
+        
+        <Button x:Name="LoadDiscButton" Content="Load Disc" Width="150" Height="40" Margin="0,0,0,10"/>
+        
+        <ListView x:Name="TracksListView" Height="200" Margin="0,0,0,10"/>
+        
+        <TextBox x:Name="OutputDirectoryTextBox" Width="500" Height="36" Margin="0,0,0,10" Text="C:\Music"/>
+        
+        <Button x:Name="StartRipButton" Content="Start Ripping" Width="150" Height="48" Margin="0,0,0,10"/>
+        
+        <TextBlock x:Name="StatusTextBlock" Text="Ready" Margin="0,10,0,0"/>
     </StackPanel>
 </Window>
