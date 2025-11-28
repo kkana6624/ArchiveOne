@@ -1,0 +1,75 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Data;
+using System;
+
+namespace ArchiveOne.Presentation;
+
+/// <summary>
+/// Converts boolean to Visibility.
+/// </summary>
+public class BooleanToVisibilityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language)
+    {
+        if (value is bool boolValue)
+        {
+            return boolValue ? Visibility.Visible : Visibility.Collapsed;
+        }
+        return Visibility.Collapsed;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language)
+    {
+        if (value is Visibility visibility)
+        {
+            return visibility == Visibility.Visible;
+        }
+        return false;
+    }
+}
+
+/// <summary>
+/// Converts encoder name to Visibility for showing encoder-specific settings.
+/// </summary>
+public class EncoderNameToVisibilityConverter : IValueConverter
+{
+    public string TargetEncoder { get; set; } = string.Empty;
+
+    public object Convert(object value, Type targetType, object parameter, string language)
+    {
+        if (value is string encoderName)
+        {
+            return encoderName == TargetEncoder ? Visibility.Visible : Visibility.Collapsed;
+        }
+        return Visibility.Collapsed;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language)
+    {
+        throw new NotImplementedException();
+    }
+}
+
+/// <summary>
+/// Converts enum to int for ComboBox binding.
+/// </summary>
+public class EnumToIntConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, string language)
+    {
+        if (value is Enum enumValue)
+        {
+            return System.Convert.ToInt32(enumValue);
+        }
+        return 0;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, string language)
+    {
+        if (value is int intValue && targetType.IsEnum)
+        {
+            return Enum.ToObject(targetType, intValue);
+        }
+        return Enum.GetValues(targetType).GetValue(0);
+    }
+}

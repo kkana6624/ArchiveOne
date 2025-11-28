@@ -113,7 +113,8 @@ internal sealed class FlacEncoderStream : IEncoderStream
         {
             // Write audio data to flac.exe stdin
             await _stdin.WriteAsync(audioData, cancellationToken);
-            await _stdin.FlushAsync(cancellationToken);
+            // NOTE: Removed FlushAsync here to improve streaming performance
+            // Data will be flushed when CompleteAsync is called
 
             _writtenBytes += audioData.Length;
 

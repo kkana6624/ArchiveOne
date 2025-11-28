@@ -38,7 +38,19 @@ internal struct TRACK_DATA
 internal struct RAW_READ_INFO
 {
     /// <summary>
-    /// Disk offset in bytes (LBA * 2048).
+    /// Disk offset in bytes.
+    /// CRITICAL: This is calculated using LOGICAL sector size (2048 bytes), NOT raw size (2352).
+    /// Formula: DiskOffset = LBA * 2048
+    /// 
+    /// The TrackMode parameter determines how many bytes are returned per sector:
+    /// - TrackMode 0x00/0x01 (Data modes): Returns 2048 bytes per sector
+    /// - TrackMode 0x02 (CD-DA/Audio): Returns 2352 bytes per sector (full raw sector)
+    /// 
+    /// Example: To read audio sector 100:
+    ///   DiskOffset = 100 * 2048 = 204,800
+    ///   SectorCount = 1
+    ///   TrackMode = 0x02 (CDDA)
+    ///   Result: 2352 bytes of audio data
     /// </summary>
     public long DiskOffset;
 
@@ -48,7 +60,10 @@ internal struct RAW_READ_INFO
     public uint SectorCount;
 
     /// <summary>
-    /// Track mode: 0x02 = CDDA (Audio).
+    /// Track mode:
+    /// - 0x00 = Yellow Mode 1 (Data) - Returns 2048 bytes/sector
+    /// - 0x01 = Yellow Mode 2 (Data) - Returns 2048 bytes/sector  
+    /// - 0x02 = CDDA (Audio) - Returns 2352 bytes/sector (RAW)
     /// </summary>
     public uint TrackMode;
 }

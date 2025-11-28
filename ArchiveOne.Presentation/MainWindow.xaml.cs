@@ -33,8 +33,10 @@ public sealed partial class MainWindow : Window
         var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hWnd);
         var appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
         
-        // ウィンドウサイズの設定（サイドバーレイアウト用）
-        appWindow.Resize(new Windows.Graphics.SizeInt32 { Width = 1000, Height = 700 });
+        // ウィンドウサイズの設定（サイドバーレイアウト + 複数エンコーダー進捗表示用）
+        // 幅: 1400px (サイドバー350px + メイン1050px)
+        // 高さ: 900px (垂直スクロールを回避)
+        appWindow.Resize(new Windows.Graphics.SizeInt32 { Width = 1400, Height = 900 });
         
         // リサイズ設定
         var presenter = appWindow.Presenter as Microsoft.UI.Windowing.OverlappedPresenter;
@@ -45,7 +47,7 @@ public sealed partial class MainWindow : Window
             presenter.IsMinimizable = true;
         }
 
-        Debug.WriteLine("[MainWindow] Window size set to 1000x700 with resize enabled");
+        Debug.WriteLine("[MainWindow] Window size set to 1400x900 with resize enabled");
 
         // 手動イベント接続
         DetectDrivesButton.Click += async (s, e) =>
@@ -64,6 +66,12 @@ public sealed partial class MainWindow : Window
         {
             Debug.WriteLine("[MainWindow] StartRipButton clicked");
             await ViewModel.StartRipCommand.ExecuteAsync(null);
+        };
+
+        CancelRipButton.Click += (s, e) =>
+        {
+            Debug.WriteLine("[MainWindow] CancelRipButton clicked");
+            ViewModel.CancelRipCommand.Execute(null);
         };
 
         SelectAllButton.Click += (s, e) =>
@@ -146,6 +154,10 @@ public sealed partial class MainWindow : Window
                         DrivesComboBox.SelectedItem = ViewModel.SelectedDrive;
                     }
                     break;
+                case nameof(ViewModel.EncoderConfigs):
+                    Debug.WriteLine($"[MainWindow] Updating encoder configs: {ViewModel.EncoderConfigs.Count} encoders");
+                    UpdateEncoderConfigs();
+                    break;
                 case nameof(ViewModel.CanLoadDisc):
                     Debug.WriteLine($"[MainWindow] CanLoadDisc changed: {ViewModel.CanLoadDisc}");
                     LoadDiscButton.IsEnabled = ViewModel.CanLoadDisc;
@@ -159,6 +171,12 @@ public sealed partial class MainWindow : Window
                     DetectDrivesButton.IsEnabled = !ViewModel.IsLoading;
                     LoadDiscButton.IsEnabled = !ViewModel.IsLoading && ViewModel.CanLoadDisc;
                     StartRipButton.IsEnabled = !ViewModel.IsLoading && ViewModel.CanStartRip;
+                    break;
+                case nameof(ViewModel.IsRipping):
+                    Debug.WriteLine($"[MainWindow] IsRipping changed: {ViewModel.IsRipping}");
+                    StartRipButton.Visibility = ViewModel.IsRipping ? Visibility.Collapsed : Visibility.Visible;
+                    CancelRipButton.Visibility = ViewModel.IsRipping ? Visibility.Visible : Visibility.Collapsed;
+                    CancelRipButton.IsEnabled = ViewModel.IsRipping;
                     break;
                 case nameof(ViewModel.OverallProgress):
                     Debug.WriteLine($"[MainWindow] OverallProgress changed: {ViewModel.OverallProgress:F1}%");
@@ -174,10 +192,14 @@ public sealed partial class MainWindow : Window
         UpdateDrivesComboBox();
         UpdateTracksListView();
         UpdateTrackCountDisplay();
+        UpdateEncoderConfigs();
         StatusTextBlock.Text = ViewModel.StatusMessage;
         OutputDirectoryTextBox.Text = ViewModel.OutputDirectory;
         LoadDiscButton.IsEnabled = ViewModel.CanLoadDisc;
         StartRipButton.IsEnabled = ViewModel.CanStartRip;
+        StartRipButton.Visibility = Visibility.Visible;
+        CancelRipButton.Visibility = Visibility.Collapsed;
+        CancelRipButton.IsEnabled = false;
         OverallProgressBar.Value = ViewModel.OverallProgress;
         Debug.WriteLine($"[MainWindow] Initial state - CanLoadDisc: {ViewModel.CanLoadDisc}, CanStartRip: {ViewModel.CanStartRip}");
     }
@@ -214,6 +236,19 @@ public sealed partial class MainWindow : Window
         }
         
         Debug.WriteLine($"[MainWindow] Track count display updated: {TrackCountTextBlock.Text}");
+    }
+
+    private void UpdateEncoderConfigs()
+    {
+        Debug.WriteLine($"[MainWindow] UpdateEncoderConfigs - Count: {ViewModel.EncoderConfigs.Count}");
+        
+        // Bind encoder configs to ItemsControl
+        EncodersItemsControl.ItemsSource = ViewModel.EncoderConfigs;
+        
+        foreach (var encoder in ViewModel.EncoderConfigs)
+        {
+            Debug.WriteLine($"[MainWindow] Encoder: {encoder.EncoderName} - Enabled: {encoder.IsEnabled}");
+        }
     }
 
     private async Task BrowseOutputDirectoryAsync()
