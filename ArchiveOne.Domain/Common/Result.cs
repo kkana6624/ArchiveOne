@@ -1,6 +1,63 @@
 namespace ArchiveOne.Domain.Common;
 
 /// <summary>
+/// Represents the result of an operation that can either succeed or fail without returning a value.
+/// </summary>
+public readonly record struct Result
+{
+    /// <summary>
+    /// Gets the error if the result is a failure.
+    /// </summary>
+    public Error? Error { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the result is successful.
+    /// </summary>
+    public bool IsSuccess { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the result is a failure.
+    /// </summary>
+    public bool IsFailure => !IsSuccess;
+
+    /// <summary>
+    /// Creates a successful result.
+    /// </summary>
+    /// <returns>A successful result.</returns>
+    public static Result Success() => new()
+    {
+        IsSuccess = true,
+        Error = null
+    };
+
+    /// <summary>
+    /// Creates a failed result with the specified error.
+    /// </summary>
+    /// <param name="error">The error information.</param>
+    /// <returns>A failed result.</returns>
+    public static Result Failure(Error error) => new()
+    {
+        IsSuccess = false,
+        Error = error
+    };
+
+    /// <summary>
+    /// Matches the result and executes the appropriate action based on success or failure.
+    /// </summary>
+    /// <param name="onSuccess">Action to execute if successful.</param>
+    /// <param name="onFailure">Action to execute if failed.</param>
+    public void Match(
+        Action onSuccess,
+        Action<Error> onFailure)
+    {
+        if (IsSuccess)
+            onSuccess();
+        else
+            onFailure(Error!.Value);
+    }
+}
+
+/// <summary>
 /// Represents the result of an operation that can either succeed with a value or fail with an error.
 /// </summary>
 /// <typeparam name="T">The type of the success value.</typeparam>
