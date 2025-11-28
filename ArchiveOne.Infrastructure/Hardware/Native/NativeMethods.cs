@@ -7,9 +7,11 @@ namespace ArchiveOne.Infrastructure.Hardware.Native;
 /// </summary>
 internal static partial class NativeMethods
 {
-    // CD-ROM IOCTL codes
+    // IOCTL codes for CD-ROM operations
     internal const uint IOCTL_CDROM_READ_TOC = 0x00024000;
     internal const uint IOCTL_CDROM_RAW_READ = 0x0002403E;
+
+    // DeviceIoControl for various IOCTL operations
     internal const uint IOCTL_STORAGE_CHECK_VERIFY = 0x002D4800;
 
     // File access flags

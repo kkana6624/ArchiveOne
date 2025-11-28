@@ -350,11 +350,12 @@ C2エラー検知の完全な実装は高度な技術が必要なため、Step 3.2では以下を実装:
 
 ### ?? 目標
 エラーセクターを自動的に再読み込みする。C2非対応ドライブでは多数決方式を使用。
+リッピング開始時にC2サポート状況をログで通知し、進捗報告で状態を提供する。
 
 ### ?? タスク
 
 #### Task 3.3.1: SecureRipperServiceの設計
-**所要時間**: 30分
+**所要時間**: 45分（変更前: 30分、+15分）
 
 **インターフェース定義:**
 ```csharp
@@ -376,11 +377,21 @@ public readonly record struct RippingProgress
     public required int TotalSectors { get; init; }
     public required int ErrorCount { get; init; }
     public required int RetryCount { get; init; }
+    
+    // C2サポート情報（新規追加 - Phase 3.3）
+    public required bool C2Supported { get; init; }
+    public required string RippingStrategy { get; init; }
 }
 ```
 
+**設計変更点:**
+- ? `RippingProgress` に `C2Supported` フィールド追加
+- ? `RippingProgress` に `RippingStrategy` フィールド追加
+- ? リッピング戦略の可視化
+- ? Phase 5でのUI統合準備
+
 #### Task 3.3.2: SecureRipperServiceの実装
-**所要時間**: 2.5時間
+**所要時間**: 2時間45分（変更前: 2.5時間、+15分）
 
 **実装内容:**
 ```csharp
@@ -418,7 +429,28 @@ public sealed class SecureRipperService : ISecureRipperService
         
         // C2サポート確認
         bool supportsC2 = await _drive.SupportsC2Async(ct);
-        _logger.LogInformation($"Drive supports C2: {supportsC2}");
+        
+        // リッピング戦略の決定
+        string strategy = supportsC2 
+            ? "C2 Error Detection" 
+            : "Multiple-Read Verification";
+        
+        // ログ出力でC2状況を通知（新規追加 - Phase 3.3）
+        _logger.LogInformation($"Starting secure ripping for Track {track.Number}");
+        _logger.LogInformation($"Drive C2 support: {supportsC2}");
+        _logger.LogInformation($"Ripping strategy: {strategy}");
+        _logger.LogInformation($"Bulk sector count: {BulkSectorCount} (EAC-compatible)");
+        
+        // 初回進捗報告でC2状況を通知（新規追加 - Phase 3.3）
+        progress?.Report(new RippingProgress
+        {
+            CurrentSector = 0,
+            TotalSectors = totalSectors,
+            ErrorCount = 0,
+            RetryCount = 0,
+            C2Supported = supportsC2,
+            RippingStrategy = strategy
+        });
         
         for (int sector = startSector; sector < endSector; sector += BulkSectorCount)
         {
@@ -447,15 +479,20 @@ public sealed class SecureRipperService : ISecureRipperService
             
             audioData.AddRange(result.Value);
             
-            // 進捗報告
+            // 進捗報告（C2情報を含む）
             progress?.Report(new RippingProgress
             {
                 CurrentSector = sector - startSector + remainingSectors,
                 TotalSectors = totalSectors,
                 ErrorCount = errorCount,
-                RetryCount = retryCount
+                RetryCount = retryCount,
+                C2Supported = supportsC2,
+                RippingStrategy = strategy
             });
         }
+        
+        _logger.LogInformation($"Ripping completed for Track {track.Number}. " +
+                              $"Total errors: {errorCount}, Total retries: {retryCount}");
         
         return Result<byte[]>.Success(audioData.ToArray());
     }
@@ -517,8 +554,15 @@ public sealed class SecureRipperService : ISecureRipperService
 - ? フォールバックロジック追加（26 → 10セクター）
 - ? C2非対応を前提とした多数決方式の実装
 
+**設計変更点（C2情報提供 - 新規追加）:**
+- ? リッピング開始時にC2状況をログ出力
+- ? リッピング戦略をログ出力
+- ? 初回進捗報告でC2情報を通知
+- ? 各進捗報告でC2情報を含める
+- ? 完了時のサマリーログ
+
 #### Task 3.3.3: テストの作成
-**所要時間**: 1時間
+**所要時間**: 1時間15分（変更前: 1時間、+15分）
 
 **テスト内容:**
 ```csharp
@@ -569,562 +613,217 @@ public async Task ReadTrackSecurelyAsync_ShouldFallbackToSmallerChunks()
     // Assert
     result.IsSuccess.Should().BeTrue();
 }
+
+// 新規追加: C2情報提供のテスト
+[Fact]
+public async Task ReadTrackSecurelyAsync_ShouldReportC2Status()
+{
+    // Arrange
+    var mockDrive = Substitute.For<ICdDrive>();
+    mockDrive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+    mockDrive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+        .Returns(Result<byte[]>.Success(new byte[2352 * 26]));
+    
+    var logger = Substitute.For<ILogger<SecureRipperService>>();
+    var service = new SecureRipperService(mockDrive, logger);
+    var track = new Track(1, 150, 150 + 26, TrackType.Audio);
+    
+    RippingProgress? reportedProgress = null;
+    var progress = new Progress<RippingProgress>(p => reportedProgress = p);
+    
+    // Act
+    var result = await service.ReadTrackSecurelyAsync(track, progress);
+    
+    // Assert
+    result.IsSuccess.Should().BeTrue();
+    reportedProgress.Should().NotBeNull();
+    reportedProgress!.Value.C2Supported.Should().BeFalse();
+    reportedProgress.Value.RippingStrategy.Should().Be("Multiple-Read Verification");
+    
+    // Verify logging
+    logger.Received().LogInformation(Arg.Is<string>(s => s.Contains("Drive C2 support: False")));
+    logger.Received().LogInformation(Arg.Is<string>(s => s.Contains("Ripping strategy: Multiple-Read Verification")));
+}
+
+[Fact]
+public async Task ReadTrackSecurelyAsync_ShouldReportProgressWithC2Info()
+{
+    // Arrange
+    var mockDrive = Substitute.For<ICdDrive>();
+    mockDrive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+    mockDrive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+        .Returns(Result<byte[]>.Success(new byte[2352 * 26]));
+    
+    var logger = Substitute.For<ILogger<SecureRipperService>>();
+    var service = new SecureRipperService(mockDrive, logger);
+    var track = new Track(1, 150, 150 + 26, TrackType.Audio);
+    
+    var progressReports = new List<RippingProgress>();
+    var progress = new Progress<RippingProgress>(p => progressReports.Add(p));
+    
+    // Act
+    var result = await service.ReadTrackSecurelyAsync(track, progress);
+    
+    // Assert
+    result.IsSuccess.Should().BeTrue();
+    progressReports.Should().NotBeEmpty();
+    
+    // 全ての進捗報告にC2情報が含まれていることを確認
+    progressReports.Should().OnlyContain(p => p.C2Supported == false);
+    progressReports.Should().OnlyContain(p => p.RippingStrategy == "Multiple-Read Verification");
+}
 ```
 
 ### ? 完了条件
 - [ ] ISecureRipperServiceが定義されている
+- [ ] RippingProgress に C2Supported フィールドが追加されている
+- [ ] RippingProgress に RippingStrategy フィールドが追加されている
 - [ ] SecureRipperServiceが実装されている
+- [ ] C2状況がログ出力されている
+- [ ] リッピング戦略がログ出力されている
+- [ ] 初回進捗報告でC2情報が通知されている
 - [ ] バルクサイズ26セクターで動作する
 - [ ] フォールバックロジック（26→10セクター）が動作する
 - [ ] 進捗報告が実装されている
 - [ ] 単体テストが作成されている
+- [ ] C2情報提供のテストが作成されている
 - [ ] 実機でトラック全体を読み取り可能
 
----
+### ?? 次のステップへの引き継ぎ
 
-## Step 3.4: AccurateRip照合機能
+### Step 3.3で実装する機能
+1. **ISecureRipperService**: セキュアリッピングサービス
+2. **SecureRipperService**: 実装クラス
+3. **RippingProgress**: 進捗報告型（C2情報を含む）
+4. **多数決方式**: SupportsC2Async = falseを前提とした実装
+5. **C2情報提供**: ログ出力と進捗報告（新規追加 - Phase 3.3）
 
-### ?? 目標
-読み取った音声データをAccurateRip DBと照合し、正確性を検証する。
+### 技術的な前提条件（確認済み）
+- ? `ReadSectorsAsync`が動作（Step 3.1）
+- ? `SupportsC2Async`が動作（Step 3.2）
+- ? バッファ管理パターン確立
+- ? Result型エラーハンドリング動作
 
-### ?? タスク
+### 推奨事項
+1. 26セクターバルクサイズで実装
+2. フォールバックロジック（26→10セクター）の実装
+3. 進捗報告の実装
+4. C2情報提供（ログ + 進捗報告）の実装（新規追加）
 
-#### Task 3.4.1: AccurateRip関連型の定義
-**所要時間**: 30分
+### Phase 5（UI統合）への引き継ぎ
+
+**Step 3.3で実装したC2情報提供機能の拡張予定:**
+
+#### 1. DriveCapabilities 完全実装
+```csharp
+public sealed record DriveCapabilities
+{
+    public required bool SupportsC2ErrorDetection { get; init; }
+    public required string DeviceModel { get; init; }
+    public required string DriverVersion { get; init; }
+    public required int MaxBulkSectorCount { get; init; }
+    public required RippingStrategy RecommendedStrategy { get; init; }
+}
+
+// ICdDrive への追加
+Task<Result<DriveCapabilities>> GetCapabilitiesAsync(CancellationToken cancellationToken = default);
+```
 
 **実装内容:**
-```csharp
-// AccurateRipResult.cs
-namespace ArchiveOne.Domain.Entities;
+- IOCTL_STORAGE_QUERY_PROPERTY でデバイス情報取得
+- ドライババージョンの取得
+- 最適バルクサイズの動的検出（現在は26固定）
 
-public readonly record struct AccurateRipResult
-{
-    public required bool IsAccurate { get; init; }
-    public required int Confidence { get; init; }
-    public required uint LocalChecksum { get; init; }
-    public required uint[] DatabaseChecksums { get; init; }
-}
-
-// AccurateRipDiscId.cs
-public readonly record struct AccurateRipDiscId
-{
-    public required string Category { get; init; }
-    public required string Id1 { get; init; }
-    public required string Id2 { get; init; }
-    public required string Checksum { get; init; }
-}
-```
-
-#### Task 3.4.2: IAccurateRipServiceの定義
-**所要時間**: 15分
-
-**実装内容:**
-```csharp
-// IAccurateRipService.cs
-namespace ArchiveOne.Application.Interfaces;
-
-public interface IAccurateRipService
-{
-    Task<Result<AccurateRipResult>> VerifyDiscAsync(
-        Disc disc,
-        byte[] audioData,
-        CancellationToken ct = default
-    );
-}
-```
-
-#### Task 3.4.3: AccurateRipServiceの実装
-**所要時間**: 3時間
-
-**実装内容:**
-```csharp
-// AccurateRipService.cs
-namespace ArchiveOne.Infrastructure.Services;
-
-public sealed class AccurateRipService : IAccurateRipService
-{
-    private readonly HttpClient _httpClient;
-    private readonly ILogger<AccurateRipService> _logger;
-    private const string AccurateRipUrl = "http://www.accuraterip.com/accuraterip/";
-    
-    public AccurateRipService(HttpClient httpClient, ILogger<AccurateRipService> logger)
-    {
-        _httpClient = httpClient;
-        _logger = logger;
-    }
-    
-    public async Task<Result<AccurateRipResult>> VerifyDiscAsync(
-        Disc disc,
-        byte[] audioData,
-        CancellationToken ct = default)
-    {
-        // 1. DiscIDの計算
-        var discId = CalculateDiscId(disc);
-        _logger.LogInformation($"Calculated DiscID: {discId.Id1}-{discId.Id2}-{discId.Checksum}");
-        
-        // 2. AccurateRip DBからチェックサムをダウンロード
-        var url = $"{AccurateRipUrl}{discId.Category}/{discId.Id1}-{discId.Id2}-{discId.Checksum}.bin";
-        
-        HttpResponseMessage response;
-        try
-        {
-            response = await _httpClient.GetAsync(url, ct);
-        }
-        catch (Exception ex)
-        {
-            return Result<AccurateRipResult>.Failure(
-                new Error(ErrorCodes.UnknownError, $"AccurateRip connection failed: {ex.Message}")
-            );
-        }
-        
-        if (!response.IsSuccessStatusCode)
-        {
-            return Result<AccurateRipResult>.Failure(
-                new Error("ACCURATERIP_NOT_FOUND", "Disc not found in AccurateRip database")
-            );
-        }
-        
-        var dbData = await response.Content.ReadAsByteArrayAsync(ct);
-        
-        // 3. ローカルチェックサムの計算
-        var localChecksum = CalculateAccurateRipChecksum(audioData);
-        
-        // 4. データベースとの照合
-        var (isAccurate, confidence, dbChecksums) = CompareWithDatabase(localChecksum, dbData);
-        
-        return Result<AccurateRipResult>.Success(new AccurateRipResult
-        {
-            IsAccurate = isAccurate,
-            Confidence = confidence,
-            LocalChecksum = localChecksum,
-            DatabaseChecksums = dbChecksums
-        });
-    }
-    
-    private AccurateRipDiscId CalculateDiscId(Disc disc)
-    {
-        // AccurateRip DiscID計算アルゴリズム
-        // TOC情報から一意のIDを生成
-        int trackCount = disc.Tracks.Count;
-        int leadOutFrame = disc.Tracks.Last().EndFrame;
-        
-        uint id1 = 0;
-        uint id2 = 0;
-        
-        for (int i = 0; i < trackCount; i++)
-        {
-            var track = disc.Tracks[i];
-            id1 += (uint)(track.StartFrame + 150); // LBA offset
-        }
-        
-        id2 = (uint)((leadOutFrame + 150) << 8 | trackCount);
-        
-        uint checksum = id1 + id2;
-        
-        return new AccurateRipDiscId
-        {
-            Category = ((checksum >> 24) & 0xFF).ToString("x2"),
-            Id1 = id1.ToString("x8"),
-            Id2 = id2.ToString("x8"),
-            Checksum = checksum.ToString("x8")
-        };
-    }
-    
-    private uint CalculateAccurateRipChecksum(byte[] audioData)
-    {
-        // AccurateRip CRC計算
-        // 仕様: http://www.accuraterip.com/3rdparty-access.htm
-        uint crc = 0;
-        
-        for (int i = 0; i < audioData.Length; i += 4)
-        {
-            if (i + 3 < audioData.Length)
-            {
-                uint sample = BitConverter.ToUInt32(audioData, i);
-                crc += sample * (uint)(i / 4 + 1);
-            }
-        }
-        
-        return crc;
-    }
-    
-    private (bool isAccurate, int confidence, uint[] checksums) CompareWithDatabase(
-        uint localChecksum,
-        byte[] dbData)
-    {
-        // データベースのチェックサムリストと照合
-        var checksums = new List<uint>();
-        int matches = 0;
-        
-        // バイナリデータをパース
-        for (int i = 0; i < dbData.Length; i += 4)
-        {
-            if (i + 3 < dbData.Length)
-            {
-                uint dbChecksum = BitConverter.ToUInt32(dbData, i);
-                checksums.Add(dbChecksum);
-                
-                if (dbChecksum == localChecksum)
-                {
-                    matches++;
-                }
-            }
-        }
-        
-        bool isAccurate = matches > 0;
-        int confidence = matches;
-        
-        return (isAccurate, confidence, checksums.ToArray());
-    }
-}
-```
-
-#### Task 3.4.4: テストの作成
-**所要時間**: 30分
-
-**テスト内容:**
-```csharp
-[Fact]
-public void CalculateDiscId_ShouldGenerateConsistentId()
-{
-    // Arrange
-    var tracks = new List<Track>
-    {
-        new Track(1, 150, 22162, TrackType.Audio),
-        new Track(2, 22162, 54196, TrackType.Audio)
-    };
-    var disc = Disc.Create(tracks).Value;
-    
-    var service = new AccurateRipService(null!, null!);
-    
-    // Act - Use reflection to call private method
-    var method = typeof(AccurateRipService).GetMethod("CalculateDiscId", 
-        BindingFlags.NonPublic | BindingFlags.Instance);
-    var discId = (AccurateRipDiscId)method!.Invoke(service, new object[] { disc })!;
-    
-    // Assert
-    discId.Id1.Should().NotBeNullOrEmpty();
-    discId.Id2.Should().NotBeNullOrEmpty();
-    discId.Checksum.Should().NotBeNullOrEmpty();
-}
-```
-
-### ? 完了条件
-- [ ] AccurateRip関連型が定義されている
-- [ ] IAccurateRipServiceが定義されている
-- [ ] AccurateRipServiceが実装されている
-- [ ] DiscID計算が実装されている
-- [ ] チェックサム計算が実装されている
-- [ ] HTTP通信が実装されている
-- [ ] 単体テストが作成されている
-
----
-
-## Step 3.5: ドライブオフセット補正
-
-### ?? 目標
-ドライブ固有の読み取りオフセットを検出し、補正する。
-
-### ?? タスク
-
-#### Task 3.5.1: IDriveOffsetServiceの定義
-**所要時間**: 15分
-
-**実装内容:**
-```csharp
-// IDriveOffsetService.cs
-namespace ArchiveOne.Application.Interfaces;
-
-public interface IDriveOffsetService
-{
-    Task<int> GetDriveOffsetAsync(string driveModel, CancellationToken ct = default);
-    byte[] ApplyOffset(byte[] audioData, int offsetSamples);
-}
-```
-
-#### Task 3.5.2: DriveOffsetServiceの実装
 **所要時間**: 1.5時間
 
-**実装内容:**
+#### 2. UI統合（確認ダイアログ）
 ```csharp
-// DriveOffsetService.cs
-namespace ArchiveOne.Infrastructure.Services;
-
-public sealed class DriveOffsetService : IDriveOffsetService
+// MainViewModel
+public async Task StartRippingAsync()
 {
-    private readonly Dictionary<string, int> _knownOffsets = new()
-    {
-        // AccurateRipから取得した既知のオフセット
-        { "PIONEER DVD-RW DVR-112D", +48 },
-        { "PLEXTOR DVDR PX-716A", +30 },
-        { "ASUS DRW-24D5MT", +6 },
-        { "LITE-ON DVDRW LH-20A1S", +6 },
-        { "SONY CD-RW CRX320E", +0 },
-        // ... 主要ドライブのオフセット
-    };
+    // 1. ドライブ情報取得
+    var capabilities = await _drive.GetCapabilitiesAsync();
     
-    private readonly HttpClient _httpClient;
-    private readonly ILogger<DriveOffsetService> _logger;
+    // 2. ステータスバー表示
+    StatusBarText = $"Drive: {capabilities.DeviceModel} " +
+                   $"(C2: {(capabilities.SupportsC2ErrorDetection ? "Yes" : "No")})";
     
-    public DriveOffsetService(HttpClient httpClient, ILogger<DriveOffsetService> logger)
+    // 3. C2非対応時の確認ダイアログ
+    if (!capabilities.SupportsC2ErrorDetection)
     {
-        _httpClient = httpClient;
-        _logger = logger;
+        var dialog = new ContentDialog
+        {
+            Title = "C2エラー検知非対応",
+            Content = "このドライブはC2エラー検知に対応していません。\n" +
+                     "多数決方式で読み取りを行います。\n" +
+                     "続行しますか？",
+            PrimaryButtonText = "続行",
+            CloseButtonText = "キャンセル"
+        };
+        
+        var result = await dialog.ShowAsync();
+        if (result != ContentDialogResult.Primary)
+        {
+            return; // キャンセル
+        }
     }
     
-    public async Task<int> GetDriveOffsetAsync(string driveModel, CancellationToken ct = default)
+    // 4. リ ripping 開始（Step 3.3の進捗報告を利用）
+    var progress = new Progress<RippingProgress>(p =>
     {
-        // 1. ローカルDBから検索
-        if (_knownOffsets.TryGetValue(driveModel, out var offset))
-        {
-            _logger.LogInformation($"Found offset for {driveModel}: {offset}");
-            return offset;
-        }
+        // UI更新
+        ProgressText = $"Sector {p.CurrentSector}/{p.TotalSectors}";
+        ProgressPercentage = (double)p.CurrentSector / p.TotalSectors * 100;
         
-        // 2. AccurateRip DBからダウンロード（将来実装）
-        _logger.LogWarning($"Unknown drive model: {driveModel}. Using offset 0.");
-        return 0;
-    }
+        // C2情報表示（Step 3.3で実装した情報を利用）
+        RippingStrategyText = p.RippingStrategy;
+        C2SupportedText = p.C2Supported ? "Yes" : "No";
+    });
     
-    public byte[] ApplyOffset(byte[] audioData, int offsetSamples)
-    {
-        // 1サンプル = 4バイト（16bit stereo）
-        var offsetBytes = offsetSamples * 4;
-        
-        if (offsetBytes == 0)
-        {
-            return audioData;
-        }
-        
-        if (offsetBytes > 0)
-        {
-            // 正のオフセット: 先頭にゼロ埋め
-            var result = new byte[audioData.Length + offsetBytes];
-            Array.Fill<byte>(result, 0, 0, offsetBytes);
-            Array.Copy(audioData, 0, result, offsetBytes, audioData.Length);
-            return result;
-        }
-        else
-        {
-            // 負のオフセット: 先頭を削除
-            var absOffset = Math.Abs(offsetBytes);
-            if (absOffset >= audioData.Length)
-            {
-                return Array.Empty<byte>();
-            }
-            
-            var result = new byte[audioData.Length - absOffset];
-            Array.Copy(audioData, absOffset, result, 0, result.Length);
-            return result;
-        }
-    }
+    await _ripperService.ReadTrackSecurelyAsync(track, progress);
 }
 ```
 
-#### Task 3.5.3: テストの作成
+**所要時間**: 1時間
+
+#### 3. ドライブ情報パネル
+```xaml
+<!-- ドライブ情報表示 -->
+<StackPanel>
+    <TextBlock Text="Drive Information" FontWeight="Bold" />
+    <TextBlock Text="{Binding DriveModel}" />
+    <TextBlock>
+        <Run Text="C2 Support: " />
+        <Run Text="{Binding C2SupportedText}" 
+             Foreground="{Binding C2SupportedColor}" />
+    </TextBlock>
+    <TextBlock Text="{Binding RippingStrategyText}" />
+</StackPanel>
+```
+
 **所要時間**: 30分
 
-**テスト内容:**
-```csharp
-[Fact]
-public void ApplyOffset_ShouldAddPaddingForPositiveOffset()
-{
-    // Arrange
-    var service = new DriveOffsetService(null!, null!);
-    var audioData = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }; // 2 samples
-    
-    // Act - Apply +1 sample offset
-    var result = service.ApplyOffset(audioData, 1);
-    
-    // Assert
-    result.Length.Should().Be(12); // 8 + 4
-    result[0..4].Should().AllBe(0); // Padding
-    result[4..].Should().Equal(audioData);
-}
-
-[Fact]
-public void ApplyOffset_ShouldRemoveBytesForNegativeOffset()
-{
-    // Arrange
-    var service = new DriveOffsetService(null!, null!);
-    var audioData = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 }; // 2 samples
-    
-    // Act - Apply -1 sample offset
-    var result = service.ApplyOffset(audioData, -1);
-    
-    // Assert
-    result.Length.Should().Be(4); // 8 - 4
-    result.Should().Equal(new byte[] { 5, 6, 7, 8 });
-}
+#### 4. リアルタイムステータス表示
+```xaml
+<!-- リッピング中のステータス -->
+<StackPanel Orientation="Horizontal">
+    <TextBlock Text="Status: " />
+    <TextBlock Text="{Binding RippingStrategyText}" FontWeight="Bold" />
+    <TextBlock Text=" | Errors: " />
+    <TextBlock Text="{Binding ErrorCount}" />
+    <TextBlock Text=" | Retries: " />
+    <TextBlock Text="{Binding RetryCount}" />
+</StackPanel>
 ```
 
-### ? 完了条件
-- [ ] IDriveOffsetServiceが定義されている
-- [ ] DriveOffsetServiceが実装されている
-- [ ] 既知のオフセットDBが組み込まれている
-- [ ] ApplyOffsetが正常動作する
-- [ ] 単体テストが作成されている
+**所要時間**: 30分
+
+**Phase 5での合計工数**: 3.5時間
+
+**利点:**
+- ? Step 3.3で実装したC2情報を活用
+- ? 段階的な価値提供
+- ? 最小限の追加実装
+- ? ユーザーフレンドリーなUX
 
 ---
-
-## Phase 3完了基準
-
-### Must（必須）
-- [x] Step 3.1: 音声データ読み取りが実機で動作
-- [ ] Step 3.2: C2サポート確認機能が実装されている
-- [ ] Step 3.3: セクター再読み込みが実装されている（26セクターバルク + フォールバック）
-- [ ] 全単体テストが成功
-- [ ] 実機でトラック全体を読み取り可能
-
-### Should（推奨）
-- [ ] Step 3.4: AccurateRip照合が実装されている
-- [ ] Step 3.5: オフセット補正が実装されている
-- [ ] バルクサイズ最適化の動作確認
-- [ ] 実機での読み取り速度測定
-
-### Nice to Have（オプション）
-- [ ] 完全なC2エラー検知実装
-- [ ] 進捗報告UIへの統合
-- [ ] キャッシュ機能（再読み込み回避）
-- [ ] 複数ドライブの同時使用
-
----
-
-## 実装スケジュール（更新版）
-
-| Step | タスク | 見積時間 | 実績時間 | 累計 | 状態 |
-|------|--------|----------|----------|------|------|
-| 3.1 | 音声データ読み取り | 3h | 2h | 2h | ? 完了 |
-| 3.2 | C2サポート確認 | 5h | - | 2h | 計画修正 |
-| 3.3 | セクター再読み込み | 4h | - | 2h | 計画更新 |
-| 3.4 | AccurateRip照合 | 4h | - | 2h | 変更なし |
-| 3.5 | オフセット補正 | 2h | - | 2h | 変更なし |
-| **合計** | | **18h** | **2h** | **2h** | **11%完了** |
-
-**実作業日数**: 2-3日（8時間/日換算）
-
----
-
-## リスク管理（更新版）
-
-### リスク1: バルクサイズ制限（解決済み）
-**影響**: 128セクター一括読み取りが不可
-
-**対策（実施済み）:**
-- ? 26セクターに変更（EAC準拠）
-- ? フォールバックロジック設計
-- ? 技術的根拠の文書化
-
-**ステータス**: ? **解決済み**
-
-### リスク2: C2エラー検知の複雑性
-**影響**: C2実装が予想以上に困難
-
-**対策:**
-- SupportsC2Asyncを保守的に実装（常にfalseを返す）
-- Step 3.3で多数決方式を実装
-- C2の完全実装は将来の拡張として残す
-
-**ステータス**: ?? **対策計画済み**
-
-### リスク3: AccurateRip DBの接続失敗
-**影響**: 正確性の検証ができない
-
-**対策**:
-- オフライン動作モード
-- ローカルキャッシュ
-
-**ステータス**: ?? **計画中**
-
-### リスク4: 実装工数の超過
-**影響**: Phase 3が予定通り完了しない
-
-**対策**:
-- Step 3.4, 3.5を後回しにする選択肢
-- 最小限の実装でPhase 4へ移行
-- Step 3.1が予定より1時間短縮できたため、バッファあり
-
-**ステータス**: ? **管理下**
-
----
-
-## 技術的発見と設計変更のまとめ
-
-### Step 3.1で判明した事項
-
-#### 発見1: TrackModeパラメータの型
-**問題**: `byte TrackMode = 0x01` でWin32エラー1
-**解決**: `uint TrackMode = 0x02` で正常動作
-**影響**: RAW_READ_INFO構造体の定義変更
-
-#### 発見2: 128セクター制限
-**問題**: 128セクター（301,056 bytes）の読み取りでWin32エラー87（ERROR_INVALID_PARAMETER）
-**原因**: Windows CD-ROMドライバの転送サイズ制限（一般的に64-128KB）
-**解決**: 26セクター（EAC準拠）+ フォールバックロジック
-**影響**: Step 3.3のBulkSectorCount変更
-
-#### 発見3: バッファ管理パターン
-**ベストプラクティス確立:**
-```csharp
-IntPtr bufferPtr = Marshal.AllocHGlobal(buffer.Length);
-try
-{
-    // DeviceIoControl
-    Marshal.Copy(bufferPtr, buffer, 0, bytesReturned);
-}
-finally
-{
-    Marshal.FreeHGlobal(bufferPtr);
-}
-```
-
-### 設計変更
-
-#### 変更1: Step 3.2のスコープ縮小
-**変更前**: 完全なC2エラー検知実装
-**変更後**: SupportsC2Async（保守的実装）+ インターフェース定義
-**理由**: C2実装の複雑性、Step 3.3で多数決方式を優先
-
-#### 変更2: Step 3.3のバルクサイズ
-**変更前**: `BulkSectorCount = 128`
-**変更後**: `BulkSectorCount = 26`（EAC準拠）
-**理由**: Step 3.1で判明したドライバ制限
-
-#### 変更3: フォールバックロジックの追加
-**追加内容**: 26 → 10 → 1セクターの段階的縮小
-**所要時間**: +30分
-**理由**: バルクサイズ制限への対応
-
----
-
-## 次のアクション
-
-### 即座に開始可能
-1. ? Step 3.1完了承認
-2. ?? **Step 3.2実装開始**（C2サポート確認機能）
-3. ?? 設計ドキュメント更新完了
-
-### 準備状況
-- ? Step 3.1完了・検証済み
-- ? 128セクター制限の対応方針確立
-- ? バッファ管理パターン確立
-- ? 実機テスト環境整備済み
-- ? Phase 2の全テスト成功（リグレッションなし）
-
----
-
-## 参考資料
-
-### 技術文書
-- `docs/phase3/STEP3.1_COMPLETION_REPORT.md` - Step 3.1完了レポート
-- `docs/phase3/128_SECTOR_LIMITATION_ANALYSIS.md` - バルクサイズ制限の詳細分析
-- `docs/phase2/PHASE2_COMPLETION_REPORT.md` - Phase 2の技術基盤
-
-### 外部リソース
-- EAC（Exact Audio Copy）: バルクサイズ26セクターの実績
-- AccurateRip仕様: http://www.accuraterip.com/3rdparty-access.htm
-- Windows CD-ROM API: IOCTL_CDROM_RAW_READ仕様
-
----
-
-**Phase 3実装: Step 3.1完了、Step 3.2開始準備完了**

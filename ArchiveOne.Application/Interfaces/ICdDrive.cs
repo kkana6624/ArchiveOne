@@ -36,4 +36,12 @@ public interface ICdDrive
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A Result containing the raw audio data (2352 bytes per sector) or an error.</returns>
     Task<Result<byte[]>> ReadSectorsAsync(int startSector, int sectorCount, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Checks if the drive supports C2 error detection.
+    /// C2 error detection provides hardware-level error information during reading.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>True if C2 error detection is supported, false otherwise.</returns>
+    Task<bool> SupportsC2Async(CancellationToken cancellationToken = default);
 }
