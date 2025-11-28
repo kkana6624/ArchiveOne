@@ -11,23 +11,18 @@ namespace ArchiveOne.Infrastructure.Hardware;
 /// </summary>
 public sealed class WindowsCdDriveAdapter : ICdDrive, IDisposable
 {
-    private readonly string _driveLetter;
+    private readonly CdDriveInfo _driveInfo;
     private bool _isDisposed;
 
-    public string DriveLetter { get; }
+    public string DriveLetter => _driveInfo.DriveLetter;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WindowsCdDriveAdapter"/> class.
     /// </summary>
-    /// <param name="driveLetter">Drive letter (e.g., "D:" or "D").</param>
-    public WindowsCdDriveAdapter(string driveLetter)
+    /// <param name="driveInfo">CD drive information.</param>
+    public WindowsCdDriveAdapter(CdDriveInfo driveInfo)
     {
-        if (string.IsNullOrWhiteSpace(driveLetter))
-            throw new ArgumentException("Drive letter cannot be empty", nameof(driveLetter));
-
-        // Normalize drive letter format
-        _driveLetter = driveLetter.TrimEnd(':');
-        DriveLetter = $"{_driveLetter}:";
+        _driveInfo = driveInfo ?? throw new ArgumentNullException(nameof(driveInfo));
     }
 
     public async Task<bool> IsDiscPresentAsync(CancellationToken cancellationToken = default)
@@ -240,7 +235,7 @@ public sealed class WindowsCdDriveAdapter : ICdDrive, IDisposable
     /// </summary>
     private SafeDriveHandle OpenDrive()
     {
-        string devicePath = $"\\\\.\\{_driveLetter}:";
+        string devicePath = _driveInfo.DevicePath;
 
         IntPtr handle = NativeMethods.CreateFile(
             devicePath,
