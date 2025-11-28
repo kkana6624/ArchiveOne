@@ -41,15 +41,15 @@ public class Program
             Console.WriteLine($"Found {drives.Count} CD drive(s):");
             foreach (var drive in drives)
             {
-                Console.WriteLine($"  - {drive}");
+                Console.WriteLine($"  - {drive.DisplayName}");
             }
 
             // 2. Use first drive
-            var driveLetter = drives[0];
-            var cdDrive = new WindowsCdDriveAdapter(driveLetter);
+            var firstDrive = drives[0];
+            var cdDrive = new WindowsCdDriveAdapter(firstDrive.DevicePath);
 
             // 3. Check if disc is present
-            Console.WriteLine($"\nChecking drive {driveLetter}...");
+            Console.WriteLine($"\nChecking drive {firstDrive.DisplayName}...");
             var isPresent = await cdDrive.IsDiscPresentAsync();
             if (!isPresent)
             {
