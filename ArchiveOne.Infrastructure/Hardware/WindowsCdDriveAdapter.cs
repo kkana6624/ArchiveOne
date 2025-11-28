@@ -143,6 +143,80 @@ public sealed class WindowsCdDriveAdapter : ICdDrive, IDisposable
         }, cancellationToken);
     }
 
+    public async Task<Result<byte[]>> ReadSectorsAsync(
+        int startSector,
+        int sectorCount,
+        CancellationToken cancellationToken = default)
+    {
+        const int bytesPerSector = 2352; // CD-DA raw sector size
+        var buffer = new byte[sectorCount * bytesPerSector];
+
+        return await Task.Run(() =>
+        {
+            try
+            {
+                using var handle = OpenDrive();
+                if (handle.IsInvalid)
+                {
+                    return Result<byte[]>.Failure(
+                        new Error(ErrorCodes.DriveNotReady, $"Cannot open drive {DriveLetter}")
+                    );
+                }
+
+                // Setup RAW read info
+                var readInfo = new RAW_READ_INFO
+                {
+                    DiskOffset = startSector * 2048, // Logical sector size
+                    SectorCount = (uint)sectorCount,
+                    TrackMode = 0x02 // CDDA (Audio)
+                };
+
+                IntPtr readInfoPtr = Marshal.AllocHGlobal(Marshal.SizeOf<RAW_READ_INFO>());
+                IntPtr bufferPtr = Marshal.AllocHGlobal(buffer.Length);
+
+                try
+                {
+                    Marshal.StructureToPtr(readInfo, readInfoPtr, false);
+
+                    bool success = NativeMethods.DeviceIoControl(
+                        handle.DangerousGetHandle(),
+                        NativeMethods.IOCTL_CDROM_RAW_READ,
+                        readInfoPtr,
+                        (uint)Marshal.SizeOf<RAW_READ_INFO>(),
+                        bufferPtr,
+                        (uint)buffer.Length,
+                        out uint bytesReturned,
+                        IntPtr.Zero
+                    );
+
+                    if (!success || bytesReturned == 0)
+                    {
+                        int error = Marshal.GetLastWin32Error();
+                        return Result<byte[]>.Failure(
+                            new Error(ErrorCodes.ReadError, $"Failed to read sectors (Win32: {error})")
+                        );
+                    }
+
+                    // Copy data from unmanaged memory
+                    Marshal.Copy(bufferPtr, buffer, 0, (int)bytesReturned);
+
+                    return Result<byte[]>.Success(buffer);
+                }
+                finally
+                {
+                    Marshal.FreeHGlobal(readInfoPtr);
+                    Marshal.FreeHGlobal(bufferPtr);
+                }
+            }
+            catch (Exception ex)
+            {
+                return Result<byte[]>.Failure(
+                    new Error(ErrorCodes.ReadError, $"Error reading sectors: {ex.Message}")
+                );
+            }
+        }, cancellationToken);
+    }
+
     private List<Track> ParseTracks(CDROM_TOC toc)
     {
         var tracks = new List<Track>();

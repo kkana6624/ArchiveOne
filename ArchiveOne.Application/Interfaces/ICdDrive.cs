@@ -27,4 +27,13 @@ public interface ICdDrive
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A Result containing the Disc information or an error.</returns>
     Task<Result<Disc>> ReadTocAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads raw audio data from CD sectors.
+    /// </summary>
+    /// <param name="startSector">Starting sector number (frame number).</param>
+    /// <param name="sectorCount">Number of sectors to read.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A Result containing the raw audio data (2352 bytes per sector) or an error.</returns>
+    Task<Result<byte[]>> ReadSectorsAsync(int startSector, int sectorCount, CancellationToken cancellationToken = default);
 }
