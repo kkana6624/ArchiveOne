@@ -3,7 +3,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using ArchiveOne.Application.Interfaces;
+using ArchiveOne.Application.Services;
 using ArchiveOne.Domain.Entities;
+using ArchiveOne.Domain.Common;
+using ArchiveOne.Infrastructure.Hardware;
+using ArchiveOne.Infrastructure.Encoders;
 
 namespace ArchiveOne.Presentation.ViewModels;
 
@@ -14,6 +18,7 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly IDriveDetectionService _driveDetectionService;
     private readonly ILogger<MainViewModel> _logger;
+    private readonly ILoggerFactory _loggerFactory;
 
     [ObservableProperty]
     private string _statusMessage = "Ready";
@@ -50,10 +55,12 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public MainViewModel(
         IDriveDetectionService driveDetectionService,
-        ILogger<MainViewModel> logger)
+        ILogger<MainViewModel> logger,
+        ILoggerFactory loggerFactory)
     {
         _driveDetectionService = driveDetectionService;
         _logger = logger;
+        _loggerFactory = loggerFactory;
 
         // Set default output directory
         OutputDirectory = Path.Combine(
@@ -155,8 +162,7 @@ public partial class MainViewModel : ObservableObject
             _logger.LogInformation("Loading disc from drive {Drive}", SelectedDrive.DisplayName);
 
             // Create CD drive adapter
-            var cdDrive = new ArchiveOne.Infrastructure.Hardware.WindowsCdDriveAdapter(
-                SelectedDrive);
+            var cdDrive = new WindowsCdDriveAdapter(SelectedDrive);
 
             // Check if disc is present
             var isPresent = await cdDrive.IsDiscPresentAsync();
@@ -234,27 +240,75 @@ public partial class MainViewModel : ObservableObject
             // Create output directory
             Directory.CreateDirectory(OutputDirectory);
 
-            // TODO: Implement actual ripping logic with RippingPipeline
-            // For now, simulate progress
+            // Create CD drive adapter
+            var cdDrive = new WindowsCdDriveAdapter(SelectedDrive);
+
+            // Create ripping pipeline components
+            var ripperLogger = _loggerFactory.CreateLogger<SecureRipperService>();
+            var ripper = new SecureRipperService(cdDrive, ripperLogger);
+
+            var encoderLogger = _loggerFactory.CreateLogger<WavEncoder>();
+            var encoder = new WavEncoder(encoderLogger);
+
+            var pipelineLogger = _loggerFactory.CreateLogger<RippingPipeline>();
+            var pipeline = new RippingPipeline(ripper, pipelineLogger);
+
+            // Rip each selected track
             for (int i = 0; i < selectedTracks.Count; i++)
             {
                 var trackVm = selectedTracks[i];
                 trackVm.Status = "Ripping...";
 
-                // Simulate progress
-                for (int progress = 0; progress <= 100; progress += 10)
+                var outputPath = Path.Combine(OutputDirectory, $"Track{trackVm.TrackNumber:D2}.wav");
+                IReadOnlyDictionary<IEncoder, string> outputPaths = new Dictionary<IEncoder, string>
                 {
-                    trackVm.UpdateProgress(progress);
-                    OverallProgress = ((i * 100) + progress) / (double)selectedTracks.Count;
-                    await Task.Delay(100); // Simulate work
-                }
+                    [encoder] = outputPath
+                };
 
-                trackVm.Status = "Completed";
-                _logger.LogInformation("Completed track {Number}", trackVm.TrackNumber);
+                // Progress reporter
+                var progress = new Progress<PipelineProgress>(p =>
+                {
+                    if (p.CurrentStage == PipelineStage.Ripping)
+                    {
+                        trackVm.UpdateProgress(p.RippingProgress.PercentComplete);
+                    }
+                    else if (p.CurrentStage == PipelineStage.Encoding)
+                    {
+                        var encodingProgress = p.EncodingProgress.FirstOrDefault();
+                        trackVm.UpdateProgress(encodingProgress.PercentComplete);
+                    }
+
+                    // Update overall progress
+                    OverallProgress = ((i * 100) + trackVm.Progress) / (double)selectedTracks.Count;
+                });
+
+                // Execute ripping
+                var result = await pipeline.RipAndEncodeTrackAsync(trackVm.Track, outputPaths, progress);
+
+                if (result.IsSuccess)
+                {
+                    trackVm.Status = "Completed";
+                    _logger.LogInformation("Completed track {Number}", trackVm.TrackNumber);
+                }
+                else
+                {
+                    trackVm.SetError(result.Error!.Value.Message);
+                    _logger.LogError("Failed to rip track {Number}: {Error}", 
+                        trackVm.TrackNumber, result.Error.Value.Message);
+                }
             }
 
-            StatusMessage = $"Completed! {selectedTracks.Count} track(s) ripped to {OutputDirectory}";
-            _logger.LogInformation("Ripping completed successfully");
+            var successCount = selectedTracks.Count(t => t.Status == "Completed");
+            if (successCount == selectedTracks.Count)
+            {
+                StatusMessage = $"Completed! {successCount} track(s) ripped to {OutputDirectory}";
+            }
+            else
+            {
+                StatusMessage = $"Completed with errors: {successCount}/{selectedTracks.Count} track(s) ripped";
+            }
+            
+            _logger.LogInformation("Ripping completed: {Success}/{Total} tracks", successCount, selectedTracks.Count);
         }
         catch (Exception ex)
         {
