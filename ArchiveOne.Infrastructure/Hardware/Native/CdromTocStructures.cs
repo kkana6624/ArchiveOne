@@ -32,6 +32,28 @@ internal struct TRACK_DATA
 }
 
 /// <summary>
+/// Input structure for IOCTL_CDROM_RAW_READ to read raw audio data.
+/// </summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct RAW_READ_INFO
+{
+    /// <summary>
+    /// Disk offset in bytes (LBA * 2048).
+    /// </summary>
+    public long DiskOffset;
+
+    /// <summary>
+    /// Number of sectors to read.
+    /// </summary>
+    public uint SectorCount;
+
+    /// <summary>
+    /// Track mode: 0x02 = CDDA (Audio).
+    /// </summary>
+    public uint TrackMode;
+}
+
+/// <summary>
 /// Helper methods for TOC data parsing.
 /// </summary>
 internal static class TocHelper
