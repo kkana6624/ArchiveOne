@@ -1,0 +1,131 @@
+using FluentAssertions;
+using ArchiveOne.Domain.Entities;
+using ArchiveOne.Domain.Common;
+
+namespace ArchiveOne.Tests.Domain.Entities;
+
+public sealed class DiscTests
+{
+    [Fact]
+    public void Create_ShouldSucceed_WithValidTracks()
+    {
+        // Arrange
+        var tracks = new List<Track>
+        {
+            new() { Number = 1, StartFrame = 0, EndFrame = 7500 },      // 100 seconds
+            new() { Number = 2, StartFrame = 7500, EndFrame = 15000 }    // 100 seconds
+        };
+
+        // Act
+        var result = Disc.Create(tracks);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Tracks.Should().HaveCount(2);
+        result.Value.Tracks.Should().BeEquivalentTo(tracks);
+    }
+
+    [Fact]
+    public void Create_ShouldFail_WithEmptyTrackList()
+    {
+        // Arrange
+        var tracks = new List<Track>();
+
+        // Act
+        var result = Disc.Create(tracks);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be("INVALID_DISC");
+        result.Error.Value.Message.Should().Contain("at least one track");
+    }
+
+    [Fact]
+    public void Create_ShouldFail_WithNullTrackList()
+    {
+        // Arrange
+        IEnumerable<Track>? tracks = null;
+
+        // Act
+        var result = Disc.Create(tracks!);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be("INVALID_DISC");
+    }
+
+    [Fact]
+    public void TotalDuration_ShouldSumAllTrackDurations()
+    {
+        // Arrange
+        var tracks = new List<Track>
+        {
+            new() { Number = 1, StartFrame = 0, EndFrame = 7500 },      // 100 seconds
+            new() { Number = 2, StartFrame = 7500, EndFrame = 15000 },   // 100 seconds
+            new() { Number = 3, StartFrame = 15000, EndFrame = 18750 }   // 50 seconds
+        };
+
+        // Act
+        var result = Disc.Create(tracks);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.TotalDuration.Should().BeCloseTo(
+            TimeSpan.FromSeconds(250), 
+            TimeSpan.FromMilliseconds(10)
+        );
+    }
+
+    [Fact]
+    public void Disc_ShouldBeImmutable()
+    {
+        // Arrange
+        var tracks = new List<Track>
+        {
+            new() { Number = 1, StartFrame = 0, EndFrame = 7500 }
+        };
+        var result = Disc.Create(tracks);
+        var original = result.Value;
+
+        // Act
+        var modified = original with { Barcode = "1234567890123" };
+
+        // Assert
+        original.Barcode.Should().BeNull();
+        modified.Barcode.Should().Be("1234567890123");
+        modified.Tracks.Should().BeEquivalentTo(original.Tracks);
+    }
+
+    [Fact]
+    public void Create_ShouldSetBarcodeIfProvided()
+    {
+        // Arrange
+        var tracks = new List<Track>
+        {
+            new() { Number = 1, StartFrame = 0, EndFrame = 7500 }
+        };
+        const string expectedBarcode = "1234567890123";
+
+        // Act
+        var result = Disc.Create(tracks, expectedBarcode);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Barcode.Should().Be(expectedBarcode);
+    }
+
+    [Fact]
+    public void Tracks_ShouldBeReadOnly()
+    {
+        // Arrange
+        var tracks = new List<Track>
+        {
+            new() { Number = 1, StartFrame = 0, EndFrame = 7500 }
+        };
+        var result = Disc.Create(tracks);
+        var disc = result.Value;
+
+        // Act & Assert
+        disc.Tracks.Should().BeAssignableTo<IReadOnlyList<Track>>();
+    }
+}
