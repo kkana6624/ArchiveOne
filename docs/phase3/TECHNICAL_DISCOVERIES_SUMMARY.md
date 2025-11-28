@@ -410,3 +410,89 @@ private async Task<Result<byte[]>> ReadWithMultipleAttemptsAsync(
 **作成日**: 2025年1月  
 **最終更新**: Step 3.1完了時  
 **次回更新**: Step 3.2完了時
+
+## ?? 次のステップへの引き継ぎ
+
+### Step 3.3で実装する機能
+1. **ISecureRipperService**: セキュアリッピングサービス
+2. **SecureRipperService**: 実装クラス
+3. **RippingProgress**: 進捗報告型
+4. **多数決方式**: SupportsC2Async = falseを前提とした実装
+
+### 技術的な前提条件（確認済み）
+- ? `ReadSectorsAsync`が動作（Step 3.1）
+- ? `SupportsC2Async`が動作（Step 3.2）
+- ? バッファ管理パターン確立
+- ? Result型エラーハンドリング動作
+
+### 推奨事項
+1. 26セクターバルクサイズで実装
+2. フォールバックロジック（26→10セクター）の実装
+3. 進捗報告の実装
+
+### 設計判断4: C2情報提供の段階的実装（新規追加 - Step 3.3）
+
+**判断**: C2サポート情報を段階的に実装（Phase 3で基本、Phase 5で完全）
+
+**背景:**
+- ユーザーフレンドリーなUXの要求
+- リッピング前にC2サポート状況を通知したい
+- C2非対応時の確認ダイアログが理想
+
+**Phase 3での実装（Step 3.3）:**
+```csharp
+// RippingProgress の拡張
+public readonly record struct RippingProgress
+{
+    // 既存フィールド
+    public required int CurrentSector { get; init; }
+    public required int TotalSectors { get; init; }
+    public required int ErrorCount { get; init; }
+    public required int RetryCount { get; init; }
+    
+    // 新規追加（Step 3.3）
+    public required bool C2Supported { get; init; }
+    public required string RippingStrategy { get; init; }
+}
+
+// SecureRipperService でログ出力
+bool supportsC2 = await _drive.SupportsC2Async(ct);
+string strategy = supportsC2 ? "C2 Error Detection" : "Multiple-Read Verification";
+
+_logger.LogInformation($"Drive C2 support: {supportsC2}");
+_logger.LogInformation($"Ripping strategy: {strategy}");
+
+progress?.Report(new RippingProgress
+{
+    // ... 既存フィールド
+    C2Supported = supportsC2,
+    RippingStrategy = strategy
+});
+```
+
+**実装内容:**
+- ? RippingProgress に C2Supported フィールド追加
+- ? RippingProgress に RippingStrategy フィールド追加
+- ? リッピング開始時にC2状況をログ出力
+- ? 進捗報告でC2情報を通知
+
+**所要時間**: +45分（Step 3.3）
+
+**Phase 5での拡張:**
+- ?? DriveCapabilities 完全実装
+- ?? 確認ダイアログ実装
+- ?? ステータスバー表示
+- ?? ドライブ情報パネル
+
+**所要時間**: 3.5時間（Phase 5）
+
+**メリット:**
+- ? Phase 3で基本情報提供（ログ、進捗）
+- ? Phase 5でリッチUX追加
+- ? 段階的な価値提供
+- ? Phase 3のスコープを最小限に保つ
+- ? UI統合の準備が整う
+
+**結果**: ? **採用（ハイブリッド案）**
+
+---
