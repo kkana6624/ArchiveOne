@@ -18,7 +18,7 @@
 * **Language:** C# 14
 * **Architecture:** Clean Architecture
 * **Development Methodology:** Test-Driven Development (TDD)
-* **Ripping Core:** CUETools.Ripper (Adapterパターン経由で利用)
+* **Ripping Core:** Windows CD-ROM API (IOCTL) via P/Invoke
 * **Validation:** AccurateRip / CTDB
 * **Metadata Source:** MusicBrainz API / Cover Art Archive
 
@@ -94,7 +94,7 @@ CDドライブのハードウェア特性を考慮し、正確なデジタルデ
 
 ### Phase 1: コアロジックの確立 (PoC)
 * TDD環境の構築とドメインモデルの策定。
-* CUEToolsライブラリを用いたセキュア読み取り機能の実装（コンソールベース）。
+* Windows CD-ROM APIを用いたセキュア読み取り機能の実装（コンソールベース）。
 * AccurateRipによる検証ロジックの確立。
 
 ### Phase 2: エンコードパイプラインの構築

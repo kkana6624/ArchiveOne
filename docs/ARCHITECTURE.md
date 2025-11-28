@@ -89,8 +89,25 @@ sequenceDiagram
 物理デバイスへの依存を排除するため、必ずインターフェースを介してアクセスします。
 
 * **Interface:** `ICdDrive` (Application層)
-* **Implementation:** `CueToolsDriveAdapter` (Infrastructure層)
-* **Testing:** テスト時は `Mock<ICdDrive>` を使用し、読み取りエラーなどの異常系をシミュレートします。
+* **Implementation:** `WindowsCdDriveAdapter` (Infrastructure層)
+* **Native Layer:** P/Invoke経由でWindows CD-ROM API (IOCTL) を直接呼び出し
+* **Testing:** テスト時は `Substitute.For<ICdDrive>()` を使用し、読み取りエラーなどの異常系をシミュレートします。
+
+#### **実装詳細**
+```
+Infrastructure/
+├── Hardware/
+│   ├── WindowsCdDriveAdapter.cs      # ICdDrive実装
+│   ├── WindowsDriveDetectionService.cs
+│   └── Native/
+│       ├── NativeMethods.cs          # P/Invoke宣言
+│       └── CdromTocStructures.cs     # TOC構造体
+```
+
+**技術選定の背景:**
+- CUETools.NETが公式NuGetに存在しないため、Windows標準APIを直接利用
+- .NET 10の`LibraryImport`属性（ソースジェネレーター）を活用
+- ゼロ外部依存で長期保守性を確保
 
 ---
 
@@ -119,4 +136,5 @@ sequenceDiagram
 * **DI Container:** `Microsoft.Extensions.DependencyInjection`
 * **Logging:** `Serilog` (ファイルおよびデバッグ出力)
 * **Object Mapping:** 手動マッピング推奨（AutoMapperは使用しない、コンパイル時安全性を優先）。
-* **Unit Testing:** `xUnit` + `Moq` + `FluentAssertions`
+* **Unit Testing:** `xUnit` + `NSubstitute` + `FluentAssertions`
+* **Native Interop:** P/Invoke with `LibraryImport` (.NET 7+)

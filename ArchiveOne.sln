@@ -14,6 +14,7 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{368C3A73-D164-45DB-A738-6126EA4D98AC}"
 	ProjectSection(SolutionItems) = preProject
 		docs\ARCHITECTURE.md = docs\ARCHITECTURE.md
+		docs\DETAILEDREQUIREMENTSSPECIFICATION.md = docs\DETAILEDREQUIREMENTSSPECIFICATION.md
 		docs\PLAN.md = docs\PLAN.md
 		docs\REQUIREMENTS.md = docs\REQUIREMENTS.md
 	EndProjectSection
