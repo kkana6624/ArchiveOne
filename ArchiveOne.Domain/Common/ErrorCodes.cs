@@ -20,6 +20,11 @@ public static class ErrorCodes
     public const string InvalidDisc = "INVALID_DISC";
     public const string NoAudioTracks = "NO_AUDIO_TRACKS";
     
+    // Encoding errors
+    public const string EncodingError = "ENCODING_ERROR";
+    public const string EncoderInitializationFailed = "ENCODER_INITIALIZATION_FAILED";
+    public const string EncodingWriteFailed = "ENCODING_WRITE_FAILED";
+    
     // Operation errors
     public const string InvalidOperation = "INVALID_OPERATION";
     
