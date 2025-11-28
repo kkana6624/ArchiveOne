@@ -18,10 +18,6 @@ public sealed partial class MainWindow : Window
     /// </summary>
     public MainViewModel ViewModel { get; }
 
-    private bool _isResizingSidebar = false;
-    private double _sidebarStartWidth = 0;
-    private double _startX = 0;
-
     /// <summary>
     /// Initializes a new instance of the MainWindow class.
     /// </summary>
@@ -37,7 +33,7 @@ public sealed partial class MainWindow : Window
         var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hWnd);
         var appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
         
-        // ウィンドウサイズの設定（サイドバーレイアウト用に最小幅を広めに）
+        // ウィンドウサイズの設定（サイドバーレイアウト用）
         appWindow.Resize(new Windows.Graphics.SizeInt32 { Width = 1000, Height = 700 });
         
         // リサイズ設定
@@ -50,14 +46,6 @@ public sealed partial class MainWindow : Window
         }
 
         Debug.WriteLine("[MainWindow] Window size set to 1000x700 with resize enabled");
-
-        // GridSplitterのイベントハンドラー（XAMLでx:Nameを指定）
-        SplitterElement.PointerPressed += Splitter_PointerPressed;
-        SplitterElement.PointerMoved += Splitter_PointerMoved;
-        SplitterElement.PointerReleased += Splitter_PointerReleased;
-        SplitterElement.PointerCaptureLost += Splitter_PointerCaptureLost;
-        SplitterElement.PointerEntered += Splitter_PointerEntered;
-        SplitterElement.PointerExited += Splitter_PointerExited;
 
         // 手動イベント接続
         DetectDrivesButton.Click += async (s, e) =>
@@ -90,6 +78,12 @@ public sealed partial class MainWindow : Window
             ViewModel.DeselectAllTracksCommand.Execute(null);
         };
 
+        BrowseOutputDirectoryButton.Click += async (s, e) =>
+        {
+            Debug.WriteLine("[MainWindow] BrowseOutputDirectoryButton clicked");
+            await BrowseOutputDirectoryAsync();
+        };
+
         DrivesComboBox.SelectionChanged += (s, e) =>
         {
             if (DrivesComboBox.SelectedItem is CdDriveInfo selectedDrive)
@@ -114,95 +108,6 @@ public sealed partial class MainWindow : Window
         UpdateUI();
 
         Debug.WriteLine("[MainWindow] Initialization complete");
-    }
-
-    // GridSplitter イベントハンドラー
-    private void Splitter_PointerPressed(object sender, PointerRoutedEventArgs e)
-    {
-        var splitter = sender as Grid;
-        if (splitter != null)
-        {
-            _isResizingSidebar = true;
-            var position = e.GetCurrentPoint(splitter).Position;
-            _startX = position.X;
-            
-            var parent = splitter.Parent as Grid;
-            if (parent != null && parent.ColumnDefinitions.Count > 0)
-            {
-                _sidebarStartWidth = parent.ColumnDefinitions[0].ActualWidth;
-            }
-            
-            splitter.CapturePointer(e.Pointer);
-            e.Handled = true;
-        }
-    }
-
-    private void Splitter_PointerMoved(object sender, PointerRoutedEventArgs e)
-    {
-        if (_isResizingSidebar)
-        {
-            var splitter = sender as Grid;
-            var position = e.GetCurrentPoint(splitter).Position;
-            var deltaX = position.X - _startX;
-            
-            var parent = splitter?.Parent as Grid;
-            if (parent != null && parent.ColumnDefinitions.Count > 0)
-            {
-                var newWidth = _sidebarStartWidth + deltaX;
-                var minWidth = parent.ColumnDefinitions[0].MinWidth;
-                var maxWidth = parent.ColumnDefinitions[0].MaxWidth;
-                
-                if (newWidth >= minWidth && newWidth <= maxWidth)
-                {
-                    parent.ColumnDefinitions[0].Width = new GridLength(newWidth);
-                }
-            }
-            
-            e.Handled = true;
-        }
-    }
-
-    private void Splitter_PointerReleased(object sender, PointerRoutedEventArgs e)
-    {
-        if (_isResizingSidebar)
-        {
-            _isResizingSidebar = false;
-            var splitter = sender as Grid;
-            splitter?.ReleasePointerCapture(e.Pointer);
-            e.Handled = true;
-        }
-    }
-
-    private void Splitter_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
-    {
-        _isResizingSidebar = false;
-    }
-
-    private void Splitter_PointerEntered(object sender, PointerRoutedEventArgs e)
-    {
-        var splitter = sender as Grid;
-        if (splitter != null)
-        {
-            splitter.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(
-                Microsoft.UI.Colors.Gray) { Opacity = 0.3 };
-            
-            // WinUI 3ではWindow.Current.CoreWindowが利用できないため、
-            // カーソル変更は省略し、背景色の変更で視覚的フィードバックを提供
-            // 代替案: ProtectedCursorを使用するが、Gridには直接適用できない
-        }
-    }
-
-    private void Splitter_PointerExited(object sender, PointerRoutedEventArgs e)
-    {
-        if (!_isResizingSidebar)
-        {
-            var splitter = sender as Grid;
-            if (splitter != null)
-            {
-                splitter.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(
-                    Microsoft.UI.Colors.Transparent);
-            }
-        }
     }
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -309,5 +214,41 @@ public sealed partial class MainWindow : Window
         }
         
         Debug.WriteLine($"[MainWindow] Track count display updated: {TrackCountTextBlock.Text}");
+    }
+
+    private async Task BrowseOutputDirectoryAsync()
+    {
+        try
+        {
+            Debug.WriteLine("[MainWindow] Opening folder picker");
+
+            // WinUI 3のFolderPickerを使用
+            var folderPicker = new Windows.Storage.Pickers.FolderPicker();
+            
+            // ウィンドウハンドルを初期化
+            var hWnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+            WinRT.Interop.InitializeWithWindow.Initialize(folderPicker, hWnd);
+            
+            // ファイル種別フィルタ（フォルダーピッカーには必須）
+            folderPicker.FileTypeFilter.Add("*");
+            
+            // フォルダーピッカーを表示
+            var folder = await folderPicker.PickSingleFolderAsync();
+            
+            if (folder != null)
+            {
+                Debug.WriteLine($"[MainWindow] Folder selected: {folder.Path}");
+                ViewModel.OutputDirectory = folder.Path;
+                OutputDirectoryTextBox.Text = folder.Path;
+            }
+            else
+            {
+                Debug.WriteLine("[MainWindow] Folder selection cancelled");
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[MainWindow] Error opening folder picker: {ex.Message}");
+        }
     }
 }

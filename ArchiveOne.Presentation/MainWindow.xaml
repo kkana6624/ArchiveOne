@@ -7,10 +7,8 @@
     <Grid>
         <!-- メインレイアウト: 2カラム -->
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="350" MinWidth="280" MaxWidth="500"/>
-            <!-- 左サイドバー -->
-            <ColumnDefinition Width="Auto"/>
-            <!-- スプリッター -->
+            <ColumnDefinition Width="350"/>
+            <!-- 左サイドバー: 固定幅 -->
             <ColumnDefinition Width="*"/>
             <!-- メインコンテンツ -->
         </Grid.ColumnDefinitions>
@@ -72,11 +70,26 @@
                                FontSize="14" 
                                FontWeight="SemiBold" 
                                Margin="0,0,0,8"/>
-                    <TextBox x:Name="OutputDirectoryTextBox" 
-                             HorizontalAlignment="Stretch"
-                             Height="36"
-                             TextWrapping="NoWrap"
-                             VerticalContentAlignment="Center"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        
+                        <TextBox x:Name="OutputDirectoryTextBox" 
+                                 Grid.Column="0"
+                                 Height="36"
+                                 TextWrapping="NoWrap"
+                                 VerticalContentAlignment="Center"
+                                 Margin="0,0,8,0"/>
+                        
+                        <Button x:Name="BrowseOutputDirectoryButton"
+                                Grid.Column="1"
+                                Content="Browse"
+                                MinWidth="70"
+                                Height="36"
+                                Padding="12,5"/>
+                    </Grid>
                 </StackPanel>
 
                 <!-- Progress -->
@@ -121,18 +134,8 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- GridSplitter: サイドバーのリサイズ -->
-        <Grid x:Name="SplitterElement"
-              Grid.Column="1" 
-              Width="8" 
-              Background="Transparent">
-            <Rectangle Fill="{ThemeResource DividerStrokeColorDefaultBrush}" 
-                       Width="1" 
-                       HorizontalAlignment="Center"/>
-        </Grid>
-
         <!-- メインコンテンツ: トラックリスト -->
-        <Grid Grid.Column="2">
+        <Grid Grid.Column="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <!-- ヘッダー -->
@@ -251,8 +254,6 @@
                     <VisualState.StateTriggers>
                         <AdaptiveTrigger MinWindowWidth="0"/>
                     </VisualState.StateTriggers>
-                    <!-- 小さいウィンドウでは、サイドバーを上部に移動することも可能 -->
-                    <!-- 今回はスクロールで対応 -->
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
