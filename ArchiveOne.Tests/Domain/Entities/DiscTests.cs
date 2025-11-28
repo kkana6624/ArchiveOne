@@ -128,4 +128,47 @@ public sealed class DiscTests
         // Act & Assert
         disc.Tracks.Should().BeAssignableTo<IReadOnlyList<Track>>();
     }
+
+    [Fact]
+    public void Create_ShouldAcceptMixedAudioAndDataTracks()
+    {
+        // Arrange
+        var tracks = new List<Track>
+        {
+            new() { Number = 1, StartFrame = 0, EndFrame = 7500, Type = TrackType.Audio },
+            new() { Number = 2, StartFrame = 7500, EndFrame = 15000, Type = TrackType.Data }
+        };
+
+        // Act
+        var result = Disc.Create(tracks);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Tracks.Should().HaveCount(2);
+        result.Value.Tracks[0].IsAudioTrack.Should().BeTrue();
+        result.Value.Tracks[1].IsDataTrack.Should().BeTrue();
+    }
+
+    [Fact]
+    public void TotalDuration_ShouldIncludeOnlyAudioTracks()
+    {
+        // Arrange
+        var tracks = new List<Track>
+        {
+            new() { Number = 1, StartFrame = 0, EndFrame = 7500, Type = TrackType.Audio },      // 100s
+            new() { Number = 2, StartFrame = 7500, EndFrame = 15000, Type = TrackType.Data },   // 100s (ignored)
+            new() { Number = 3, StartFrame = 15000, EndFrame = 18750, Type = TrackType.Audio }  // 50s
+        };
+
+        // Act
+        var result = Disc.Create(tracks);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        // Only audio tracks (100 + 50 = 150 seconds)
+        result.Value.TotalDuration.Should().BeCloseTo(
+            TimeSpan.FromSeconds(150),
+            TimeSpan.FromMilliseconds(10)
+        );
+    }
 }

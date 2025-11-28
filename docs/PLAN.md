@@ -40,12 +40,17 @@
 ## Phase 2: リッピング・コアの実装 (PoC)
 **目標:** 実際にCDドライブを制御し、TOC（目次）と音声データを吸い出せることを技術的に証明する。
 
-1.  **CUEToolsの統合**
-    * Infrastructure層に `CUETools.Ripper` パッケージを導入。
-    * `CueToolsDriveAdapter` クラスを作成し、`ICdDrive` を実装。
+1.  **Windows CD-ROM APIの統合**
+    * Infrastructure層にP/Invoke経由でWindows IOCTL APIを統合。
+    * `WindowsCdDriveAdapter` クラスを作成し、`ICdDrive` を実装。
+    * Native層（`NativeMethods.cs`, `CdromTocStructures.cs`）の実装。
 2.  **技術検証 (Spike)**
-    * コンソールアプリ（または一時的なテストランナー）からAdapterを呼び出し、実機のCDドライブ一覧が取得できるか確認。
+    * 手動テストから実機のCDドライブ一覧が取得できるか確認。
     * TOCの読み取りが正しく行えるか確認。
+3.  **実装方式の選定理由**
+    * CUETools.NETが公式NuGetに存在しないため、Windows標準APIを採用。
+    * .NET 10の`LibraryImport`属性でネイティブ相互運用を実現。
+    * 外部依存ゼロで長期保守性を確保。
 
 ---
 
