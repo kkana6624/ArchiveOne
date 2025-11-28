@@ -8,6 +8,22 @@ using ArchiveOne.Domain.Entities;
 
 namespace ArchiveOne.Tests.Application.Services;
 
+/// <summary>
+/// Unit tests for RippingPipeline.
+/// 
+/// TODO Phase 7: Add integration tests with real encoders
+/// - Test WAV + FLAC simultaneous encoding
+/// - Test WAV + FLAC + MP3 simultaneous encoding
+/// - Test different encoder settings (compression levels, bitrates)
+/// - Test large track processing (performance)
+/// 
+/// See: docs/phase7/INTEGRATION_TEST_PLAN.md for detailed test plan
+/// 
+/// Note: Phase 4 integration tests were removed due to:
+/// - Non-realistic scenarios (same encoder type twice)
+/// - Complex mocking requirements
+/// - Sufficient coverage with unit tests + manual testing
+/// </summary>
 public sealed class RippingPipelineTests
 {
     private readonly ISecureRipperService _mockRipper;
