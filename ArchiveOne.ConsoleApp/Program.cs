@@ -46,7 +46,7 @@ public class Program
 
             // 2. Use first drive
             var firstDrive = drives[0];
-            var cdDrive = new WindowsCdDriveAdapter(firstDrive.DevicePath);
+            var cdDrive = new WindowsCdDriveAdapter(firstDrive);
 
             // 3. Check if disc is present
             Console.WriteLine($"\nChecking drive {firstDrive.DisplayName}...");

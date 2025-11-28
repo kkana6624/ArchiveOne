@@ -134,7 +134,7 @@ public partial class MainViewModel : ObservableObject
 
             // Create CD drive adapter
             var cdDrive = new ArchiveOne.Infrastructure.Hardware.WindowsCdDriveAdapter(
-                SelectedDrive.DevicePath);
+                SelectedDrive);
 
             // Check if disc is present
             var isPresent = await cdDrive.IsDiscPresentAsync();

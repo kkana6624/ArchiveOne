@@ -1,6 +1,7 @@
 using Xunit.Abstractions;
 using FluentAssertions;
 using ArchiveOne.Infrastructure.Hardware;
+using ArchiveOne.Domain.Entities;
 
 namespace ArchiveOne.Tests.Manual;
 
