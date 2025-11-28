@@ -78,12 +78,30 @@ public partial class MainViewModel : ObservableObject
             StatusMessage = "Loading drives...";
             
             _logger.LogInformation("Loading available CD drives");
+            System.Diagnostics.Debug.WriteLine("[MainViewModel] LoadDrivesAsync - Started");
             
-            var drives = _driveDetectionService.GetAvailableDrives();
+            var result = await _driveDetectionService.GetAvailableDrivesAsync();
+            
+            System.Diagnostics.Debug.WriteLine($"[MainViewModel] LoadDrivesAsync - Result: IsSuccess={result.IsSuccess}");
+            
+            if (result.IsFailure)
+            {
+                AvailableDrives.Clear();
+                CanLoadDisc = false;
+                StatusMessage = result.Error!.Value.Message;
+                _logger.LogWarning("No CD drives found");
+                System.Diagnostics.Debug.WriteLine($"[MainViewModel] LoadDrivesAsync - Failed: {result.Error!.Value.Message}");
+                return;
+            }
+
+            var drives = result.Value;
+            
+            System.Diagnostics.Debug.WriteLine($"[MainViewModel] LoadDrivesAsync - Found {drives.Count} drives");
             
             AvailableDrives.Clear();
             foreach (var drive in drives)
             {
+                System.Diagnostics.Debug.WriteLine($"[MainViewModel] Adding drive: {drive.DisplayName}");
                 AvailableDrives.Add(drive);
             }
 
@@ -93,12 +111,14 @@ public partial class MainViewModel : ObservableObject
                 CanLoadDisc = true;
                 StatusMessage = $"Found {AvailableDrives.Count} CD drive(s)";
                 _logger.LogInformation("Found {Count} drives", AvailableDrives.Count);
+                System.Diagnostics.Debug.WriteLine($"[MainViewModel] LoadDrivesAsync - Success: {AvailableDrives.Count} drives, CanLoadDisc={CanLoadDisc}");
             }
             else
             {
                 CanLoadDisc = false;
                 StatusMessage = "No CD drives found";
                 _logger.LogWarning("No CD drives found");
+                System.Diagnostics.Debug.WriteLine("[MainViewModel] LoadDrivesAsync - No drives found");
             }
         }
         catch (Exception ex)
@@ -106,10 +126,12 @@ public partial class MainViewModel : ObservableObject
             _logger.LogError(ex, "Failed to load drives");
             StatusMessage = $"Error: {ex.Message}";
             CanLoadDisc = false;
+            System.Diagnostics.Debug.WriteLine($"[MainViewModel] LoadDrivesAsync - Exception: {ex.Message}");
         }
         finally
         {
             IsLoading = false;
+            System.Diagnostics.Debug.WriteLine($"[MainViewModel] LoadDrivesAsync - Completed, IsLoading={IsLoading}");
         }
     }
 
