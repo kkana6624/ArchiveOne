@@ -20,6 +20,9 @@ public static class ErrorCodes
     public const string InvalidDisc = "INVALID_DISC";
     public const string NoAudioTracks = "NO_AUDIO_TRACKS";
     
+    // Operation errors
+    public const string InvalidOperation = "INVALID_OPERATION";
+    
     // System errors
     public const string UnknownError = "UNKNOWN_ERROR";
     public const string OperationCancelled = "OPERATION_CANCELLED";
