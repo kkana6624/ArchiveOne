@@ -60,10 +60,11 @@ internal sealed class WavEncoderStream : IEncoderStream
             useAsync: true);
 
         // Write placeholder header (will be updated in CompleteAsync)
-        var placeholderHeader = CreatePlaceholderWavHeader(_format, _totalBytes);
+        var placeholderHeader = CreateWavHeader(_format, _totalBytes);
         await _fileStream.WriteAsync(placeholderHeader, cancellationToken);
 
-        _logger.LogDebug("WAV encoder stream initialized: {OutputPath}", _outputPath);
+        _logger.LogDebug("WAV encoder stream initialized: {OutputPath} (Expected: {TotalBytes} bytes)",
+            _outputPath, _totalBytes);
     }
 
     /// <inheritdoc/>
@@ -145,11 +146,25 @@ internal sealed class WavEncoderStream : IEncoderStream
 
         try
         {
-            // Flush any remaining data
+            // Flush all pending writes
             await _fileStream.FlushAsync(cancellationToken);
+
+            _logger.LogDebug("WAV encoder: Data written = {ProcessedBytes} bytes, Expected = {TotalBytes} bytes",
+                _writtenBytes, _totalBytes);
+
+            // Verify data size matches expectation
+            if (_writtenBytes != _totalBytes)
+            {
+                _logger.LogWarning(
+                    "WAV encoder: Written bytes ({Written}) does not match expected ({Expected})",
+                    _writtenBytes, _totalBytes);
+            }
 
             // Update header with actual data size
             await UpdateWavHeaderAsync(_format, _writtenBytes, cancellationToken);
+
+            // Flush header update
+            await _fileStream.FlushAsync(cancellationToken);
 
             _isCompleted = true;
 
@@ -203,16 +218,63 @@ internal sealed class WavEncoderStream : IEncoderStream
     }
 
     /// <summary>
-    /// Creates a placeholder WAV header with the expected data size.
+    /// Updates the WAV header with the actual data size.
     /// </summary>
-    private static byte[] CreatePlaceholderWavHeader(AudioFormat format, long dataSize)
+    private async Task UpdateWavHeaderAsync(
+        AudioFormat format,
+        long actualDataSize,
+        CancellationToken cancellationToken)
+    {
+        if (_fileStream == null)
+        {
+            return;
+        }
+
+        _logger.LogDebug("Updating WAV header: seeking to beginning");
+
+        // Seek to the beginning of the file
+        _fileStream.Seek(0, SeekOrigin.Begin);
+
+        // Create updated header
+        var header = CreateWavHeader(format, actualDataSize);
+        
+        // Write updated header
+        await _fileStream.WriteAsync(header, cancellationToken);
+
+        _logger.LogInformation(
+            "WAV header updated: DataSize={DataSize}, FileSize={FileSize}, " +
+            "SampleRate={SampleRate}, Channels={Channels}, BitsPerSample={BitsPerSample}, " +
+            "ByteRate={ByteRate}, BlockAlign={BlockAlign}",
+            actualDataSize,
+            actualDataSize + 36,
+            format.SampleRate,
+            format.Channels,
+            format.BitsPerSample,
+            format.ByteRate,
+            format.BlockAlign);
+
+        // Seek to end to prevent accidental overwrites
+        _fileStream.Seek(0, SeekOrigin.End);
+    }
+
+    /// <summary>
+    /// Creates a WAV header with the specified data size.
+    /// </summary>
+    private static byte[] CreateWavHeader(AudioFormat format, long dataSize)
     {
         var header = new byte[44];
-        var fileSize = (int)(dataSize + 36); // 36 = header size - 8 bytes
+        
+        // Ensure dataSize fits in 32-bit integer
+        if (dataSize > int.MaxValue)
+        {
+            throw new ArgumentException($"Data size {dataSize} exceeds WAV format limit (2GB)", nameof(dataSize));
+        }
+
+        var fileSizeMinusEight = (int)(dataSize + 36); // 36 = header size - 8 bytes
 
         // RIFF chunk descriptor
         WriteString(header, 0, "RIFF");
-        WriteInt32(header, 4, fileSize);
+        WriteInt32(header, 4, fileSizeMinusEight);
         WriteString(header, 8, "WAVE");
 
         // fmt sub-chunk
@@ -230,29 +292,6 @@ internal sealed class WavEncoderStream : IEncoderStream
         WriteInt32(header, 40, (int)dataSize);
 
         return header;
-    }
-
-    /// <summary>
-    /// Updates the WAV header with the actual data size.
-    /// </summary>
-    private async Task UpdateWavHeaderAsync(
-        AudioFormat format,
-        long actualDataSize,
-        CancellationToken cancellationToken)
-    {
-        if (_fileStream == null)
-        {
-            return;
-        }
-
-        // Seek to the beginning of the file
-        _fileStream.Seek(0, SeekOrigin.Begin);
-
-        // Write updated header
-        var header = CreatePlaceholderWavHeader(format, actualDataSize);
-        await _fileStream.WriteAsync(header, cancellationToken);
-
-        _logger.LogDebug("WAV header updated with actual data size: {Size} bytes", actualDataSize);
     }
 
     private static void WriteString(byte[] buffer, int offset, string value)

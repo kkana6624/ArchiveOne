@@ -5,31 +5,31 @@
     Title="ArchiveOne - CD Ripper">
 
     <Grid>
-        <!-- ƒƒCƒ“ƒŒƒCƒAƒEƒg: 2ƒJƒ‰ƒ€ -->
+        <!-- ãƒ¡ã‚¤ãƒ³ãƒ¬ã‚¤ã‚¢ã‚¦ãƒˆ: 2ã‚«ãƒ©ãƒ  -->
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="350"/>
-            <!-- ¶ƒTƒCƒhƒo[: ŒÅ’è• -->
+            <!-- å·¦ã‚µã‚¤ãƒ‰ãƒãƒ¼: å›ºå®šå¹… -->
             <ColumnDefinition Width="*"/>
-            <!-- ƒƒCƒ“ƒRƒ“ƒeƒ“ƒc -->
+            <!-- ãƒ¡ã‚¤ãƒ³ã‚³ãƒ³ãƒ†ãƒ³ãƒ„ -->
         </Grid.ColumnDefinitions>
 
-        <!-- ¶ƒTƒCƒhƒo[: ‘€ìƒpƒlƒ‹ -->
+        <!-- å·¦ã‚µã‚¤ãƒ‰ãƒãƒ¼: æ“ä½œãƒ‘ãƒãƒ« -->
         <ScrollViewer Grid.Column="0" 
                       VerticalScrollBarVisibility="Auto"
                       Background="{ThemeResource LayerFillColorDefaultBrush}">
-            <StackPanel Padding="20">
-                <!-- ƒ^ƒCƒgƒ‹ -->
+            <StackPanel Padding="20,16,20,16">
+                <!-- ã‚¿ã‚¤ãƒˆãƒ« -->
                 <TextBlock Text="ArchiveOne" 
                            FontSize="24" 
                            FontWeight="Bold" 
-                           Margin="0,0,0,5"/>
+                           Margin="0,0,0,4"/>
                 <TextBlock Text="CD Ripper" 
                            FontSize="14" 
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                           Margin="0,0,0,30"/>
+                           Margin="0,0,0,20"/>
 
                 <!-- 1. Detect Drives -->
-                <StackPanel Margin="0,0,0,20">
+                <StackPanel Margin="0,0,0,16">
                     <TextBlock Text="1. Detect CD Drives" 
                                FontSize="14" 
                                FontWeight="SemiBold" 
@@ -41,7 +41,7 @@
                 </StackPanel>
 
                 <!-- 2. Select Drive -->
-                <StackPanel Margin="0,0,0,20">
+                <StackPanel Margin="0,0,0,16">
                     <TextBlock Text="2. Select Drive" 
                                FontSize="14" 
                                FontWeight="SemiBold" 
@@ -53,7 +53,7 @@
                 </StackPanel>
 
                 <!-- 3. Load Disc -->
-                <StackPanel Margin="0,0,0,20">
+                <StackPanel Margin="0,0,0,16">
                     <TextBlock Text="3. Load Disc" 
                                FontSize="14" 
                                FontWeight="SemiBold" 
@@ -65,7 +65,7 @@
                 </StackPanel>
 
                 <!-- 4. Output Directory -->
-                <StackPanel Margin="0,0,0,20">
+                <StackPanel Margin="0,0,0,16">
                     <TextBlock Text="4. Output Directory" 
                                FontSize="14" 
                                FontWeight="SemiBold" 
@@ -92,8 +92,56 @@
                     </Grid>
                 </StackPanel>
 
+                <!-- 5. Output Formats -->
+                <StackPanel Margin="0,0,0,16">
+                    <TextBlock Text="5. Output Formats" 
+                               FontSize="14" 
+                               FontWeight="SemiBold" 
+                               Margin="0,0,0,10"/>
+                    
+                    <ItemsControl x:Name="EncodersItemsControl">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="4"
+                                        Padding="10,8"
+                                        Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        
+                                        <CheckBox Grid.Column="0"
+                                                  IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,8,0"/>
+                                        
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding EncoderName}" 
+                                                       FontWeight="SemiBold"
+                                                       FontSize="13"/>
+                                            <TextBlock Text="{Binding Description}" 
+                                                       FontSize="11"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="ðŸ’¡ Multiple formats from single read" 
+                               FontSize="11"
+                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                               TextWrapping="Wrap"
+                               Margin="0,4,0,0"/>
+                </StackPanel>
+
                 <!-- Progress -->
-                <StackPanel Margin="0,0,0,20">
+                <StackPanel Margin="0,0,0,16">
                     <TextBlock Text="Progress" 
                                FontSize="14" 
                                FontWeight="SemiBold" 
@@ -110,10 +158,20 @@
                         Content="Start Ripping" 
                         HorizontalAlignment="Stretch"
                         Height="44" 
-                        Margin="0,0,0,20"
+                        Margin="0,0,0,8"
                         FontSize="15"
                         FontWeight="SemiBold"
                         Style="{StaticResource AccentButtonStyle}"/>
+
+                <!-- Cancel Ripping Button -->
+                <Button x:Name="CancelRipButton" 
+                        Content="Cancel Ripping" 
+                        HorizontalAlignment="Stretch"
+                        Height="44" 
+                        Margin="0,0,0,16"
+                        FontSize="15"
+                        FontWeight="SemiBold"
+                        Background="{ThemeResource SystemFillColorCriticalBrush}"/>
 
                 <!-- Status -->
                 <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -134,16 +192,16 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- ƒƒCƒ“ƒRƒ“ƒeƒ“ƒc: ƒgƒ‰ƒbƒNƒŠƒXƒg -->
+        <!-- ãƒ¡ã‚¤ãƒ³ã‚³ãƒ³ãƒ†ãƒ³ãƒ„: ãƒˆãƒ©ãƒƒã‚¯ãƒªã‚¹ãƒˆ -->
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
-                <!-- ƒwƒbƒ_[ -->
+                <!-- ãƒ˜ãƒƒãƒ€ãƒ¼ -->
                 <RowDefinition Height="*"/>
-                <!-- ƒgƒ‰ƒbƒNƒŠƒXƒg -->
+                <!-- ãƒˆãƒ©ãƒƒã‚¯ãƒªã‚¹ãƒˆ -->
             </Grid.RowDefinitions>
 
-            <!-- ƒwƒbƒ_[: ƒ^ƒCƒgƒ‹‚ÆƒAƒNƒVƒ‡ƒ“ƒ{ƒ^ƒ“ -->
+            <!-- ãƒ˜ãƒƒãƒ€ãƒ¼: ã‚¿ã‚¤ãƒˆãƒ«ã¨ã‚¢ã‚¯ã‚·ãƒ§ãƒ³ãƒœã‚¿ãƒ³ -->
             <Grid Grid.Row="0" 
                   Padding="20,20,20,10">
                 <Grid.ColumnDefinitions>
@@ -179,7 +237,7 @@
                 </StackPanel>
             </Grid>
 
-            <!-- ƒgƒ‰ƒbƒNƒŠƒXƒg -->
+            <!-- ãƒˆãƒ©ãƒƒã‚¯ãƒªã‚¹ãƒˆ -->
             <Border Grid.Row="1" 
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" 
                     BorderThickness="1,0,0,0"
@@ -193,13 +251,15 @@
                             <Grid Padding="0,8" MinHeight="44">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
-                                    <!-- ƒ`ƒFƒbƒNƒ{ƒbƒNƒX -->
+                                    <!-- ãƒã‚§ãƒƒã‚¯ãƒœãƒƒã‚¯ã‚¹ -->
                                     <ColumnDefinition Width="60"/>
-                                    <!-- ƒgƒ‰ƒbƒN”Ô† -->
+                                    <!-- ãƒˆãƒ©ãƒƒã‚¯ç•ªå· -->
                                     <ColumnDefinition Width="80"/>
-                                    <!-- ŽžŠÔ -->
-                                    <ColumnDefinition Width="*"/>
-                                    <!-- ƒXƒe[ƒ^ƒX -->
+                                    <!-- æ™‚é–“ -->
+                                    <ColumnDefinition Width="*" MinWidth="450"/>
+                                    <!-- ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ (å‹•çš„ã€æœ€å°å¹…ç¢ºä¿) -->
+                                    <ColumnDefinition Width="140"/>
+                                    <!-- å…¨ä½“ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ -->
                                 </Grid.ColumnDefinitions>
 
                                 <CheckBox Grid.Column="0" 
@@ -219,10 +279,46 @@
                                            FontSize="13"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 
-                                <TextBlock Grid.Column="3" 
+                                <!-- å„ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼ã®ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹åˆ— -->
+                                <ItemsControl Grid.Column="3" 
+                                              ItemsSource="{Binding EncoderStatuses}"
+                                              VerticalAlignment="Center"
+                                              Margin="12,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" Spacing="8"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="4"
+                                                    Padding="8,4"
+                                                    MinWidth="100">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding EncoderName}" 
+                                                               FontSize="10"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                               HorizontalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Status}" 
+                                                               FontSize="11"
+                                                               HorizontalAlignment="Center"
+                                                               Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- å…¨ä½“ã‚¹ãƒ†ãƒ¼ã‚¿ã‚¹ -->
+                                <TextBlock Grid.Column="4" 
                                            Text="{Binding Status}" 
                                            VerticalAlignment="Center"
                                            FontSize="13"
+                                           FontWeight="SemiBold"
                                            TextTrimming="CharacterEllipsis"
                                            Margin="12,0,0,0">
                                     <ToolTipService.ToolTip>
@@ -242,7 +338,7 @@
             </Border>
         </Grid>
 
-        <!-- VisualStateManager: ƒŒƒXƒ|ƒ“ƒVƒu‘Î‰ž -->
+        <!-- VisualStateManager: ãƒ¬ã‚¹ãƒãƒ³ã‚·ãƒ–å¯¾å¿œ -->
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup>
                 <VisualState x:Name="WideLayout">
