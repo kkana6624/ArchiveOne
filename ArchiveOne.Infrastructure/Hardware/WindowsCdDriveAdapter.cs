@@ -42,7 +42,6 @@ public sealed class WindowsCdDriveAdapter : ICdDrive, IDisposable
 
                 // Try to read TOC to check if disc is present
                 // This is more reliable than IOCTL_STORAGE_CHECK_VERIFY for CD-ROMs
-                var toc = new CDROM_TOC();
                 int tocSize = Marshal.SizeOf<CDROM_TOC>();
                 IntPtr tocBuffer = Marshal.AllocHGlobal(tocSize);
 
