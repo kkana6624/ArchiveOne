@@ -97,4 +97,72 @@ public sealed class TrackTests
         // Assert
         duration.TotalSeconds.Should().BeApproximately(10.0, 0.01);
     }
+
+    [Fact]
+    public void Track_ShouldDefaultToAudioType()
+    {
+        // Arrange & Act
+        var track = new Track
+        {
+            Number = 1,
+            StartFrame = 0,
+            EndFrame = 1000
+        };
+
+        // Assert
+        track.Type.Should().Be(TrackType.Audio);
+    }
+
+    [Fact]
+    public void Track_ShouldIdentifyAudioTrack()
+    {
+        // Arrange
+        var track = new Track
+        {
+            Number = 1,
+            StartFrame = 0,
+            EndFrame = 1000,
+            Type = TrackType.Audio
+        };
+
+        // Act & Assert
+        track.IsAudioTrack.Should().BeTrue();
+        track.IsDataTrack.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Track_ShouldIdentifyDataTrack()
+    {
+        // Arrange
+        var track = new Track
+        {
+            Number = 2,
+            StartFrame = 1000,
+            EndFrame = 2000,
+            Type = TrackType.Data
+        };
+
+        // Act & Assert
+        track.IsDataTrack.Should().BeTrue();
+        track.IsAudioTrack.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Track_WithOperator_ShouldPreserveTypeWhenNotModified()
+    {
+        // Arrange
+        var original = new Track
+        {
+            Number = 1,
+            StartFrame = 0,
+            EndFrame = 1000,
+            Type = TrackType.Data
+        };
+
+        // Act
+        var modified = original with { Number = 2 };
+
+        // Assert
+        modified.Type.Should().Be(TrackType.Data);
+    }
 }
