@@ -16,7 +16,7 @@ internal static partial class NativeMethods
     internal const uint FILE_SHARE_READ = 0x00000001;
     internal const uint OPEN_EXISTING = 3;
 
-    [LibraryImport("kernel32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
     internal static partial IntPtr CreateFile(
         string lpFileName,
         uint dwDesiredAccess,
