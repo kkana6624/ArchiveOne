@@ -34,9 +34,9 @@ public sealed partial class MainWindow : Window
         var appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
         
         // ウィンドウサイズの設定（サイドバーレイアウト + 複数エンコーダー進捗表示用）
-        // 幅: 1400px (サイドバー350px + メイン1050px)
+        // 幅: 1430px (サイドバー380px + メイン1050px)
         // 高さ: 900px (垂直スクロールを回避)
-        appWindow.Resize(new Windows.Graphics.SizeInt32 { Width = 1400, Height = 900 });
+        appWindow.Resize(new Windows.Graphics.SizeInt32 { Width = 1430, Height = 900 });
         
         // リサイズ設定
         var presenter = appWindow.Presenter as Microsoft.UI.Windowing.OverlappedPresenter;
@@ -47,7 +47,7 @@ public sealed partial class MainWindow : Window
             presenter.IsMinimizable = true;
         }
 
-        Debug.WriteLine("[MainWindow] Window size set to 1400x900 with resize enabled");
+        Debug.WriteLine("[MainWindow] Window size set to 1430x900 with resize enabled");
 
         // 手動イベント接続
         DetectDrivesButton.Click += async (s, e) =>
@@ -248,6 +248,18 @@ public sealed partial class MainWindow : Window
         foreach (var encoder in ViewModel.EncoderConfigs)
         {
             Debug.WriteLine($"[MainWindow] Encoder: {encoder.EncoderName} - Enabled: {encoder.IsEnabled}");
+        }
+    }
+
+    /// <summary>
+    /// Handles the settings button click for encoder configurations.
+    /// </summary>
+    private void OnSettingsButtonClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && button.DataContext is EncoderConfigViewModel encoderConfig)
+        {
+            Debug.WriteLine($"[MainWindow] Settings button clicked for {encoderConfig.EncoderName}");
+            encoderConfig.ToggleSettings();
         }
     }
 

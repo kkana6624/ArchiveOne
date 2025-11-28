@@ -23,6 +23,9 @@ public partial class EncoderConfigViewModel : ObservableObject
     [ObservableProperty]
     private bool _hasSettings;
 
+    [ObservableProperty]
+    private bool _isSettingsExpanded;
+
     // FLAC-specific settings
     [ObservableProperty]
     private int _flacCompressionLevel = 5;
@@ -42,6 +45,160 @@ public partial class EncoderConfigViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _mp3UsePreset = true;
+
+    /// <summary>
+    /// Gets whether this is a FLAC encoder.
+    /// </summary>
+    public bool IsFlac => EncoderName == "FLAC";
+
+    /// <summary>
+    /// Gets whether this is an MP3 encoder.
+    /// </summary>
+    public bool IsMp3 => EncoderName == "MP3";
+
+    /// <summary>
+    /// Gets whether MP3 is in VBR mode.
+    /// </summary>
+    public bool IsVbrMode
+    {
+        get => Mp3Mode == Mp3EncodingMode.VBR;
+        set
+        {
+            if (value && Mp3Mode != Mp3EncodingMode.VBR)
+            {
+                Mp3Mode = Mp3EncodingMode.VBR;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets whether MP3 is in CBR mode.
+    /// </summary>
+    public bool IsCbrMode
+    {
+        get => Mp3Mode == Mp3EncodingMode.CBR;
+        set
+        {
+            if (value && Mp3Mode != Mp3EncodingMode.CBR)
+            {
+                Mp3Mode = Mp3EncodingMode.CBR;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets whether MP3 is in ABR mode.
+    /// </summary>
+    public bool IsAbrMode
+    {
+        get => Mp3Mode == Mp3EncodingMode.ABR;
+        set
+        {
+            if (value && Mp3Mode != Mp3EncodingMode.ABR)
+            {
+                Mp3Mode = Mp3EncodingMode.ABR;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets the estimated bitrate description for MP3 VBR mode.
+    /// </summary>
+    public string Mp3VbrDescription
+    {
+        get
+        {
+            if (!IsMp3 || !IsVbrMode) return string.Empty;
+
+            return Mp3VbrQuality switch
+            {
+                0 => "V0: ~245 kbps (highest quality)",
+                1 => "V1: ~225 kbps",
+                2 => "V2: ~190 kbps (recommended)",
+                3 => "V3: ~175 kbps",
+                4 => "V4: ~165 kbps",
+                5 => "V5: ~130 kbps",
+                6 => "V6: ~115 kbps",
+                7 => "V7: ~100 kbps",
+                8 => "V8: ~85 kbps",
+                9 => "V9: ~65 kbps (lowest quality)",
+                _ => "~190 kbps"
+            };
+        }
+    }
+
+    /// <summary>
+    /// Gets the FLAC compression level description.
+    /// </summary>
+    public string FlacCompressionDescription
+    {
+        get
+        {
+            if (!IsFlac) return string.Empty;
+
+            return FlacCompressionLevel switch
+            {
+                0 => "Level 0: Fastest encoding, largest file",
+                1 => "Level 1: Fast encoding",
+                2 => "Level 2: Fast encoding",
+                3 => "Level 3: Moderate encoding",
+                4 => "Level 4: Moderate encoding",
+                5 => "Level 5: Balanced (recommended)",
+                6 => "Level 6: High compression",
+                7 => "Level 7: High compression",
+                8 => "Level 8: Best compression, slowest",
+                _ => "Balanced"
+            };
+        }
+    }
+
+    /// <summary>
+    /// Toggles the settings panel expansion.
+    /// </summary>
+    public void ToggleSettings()
+    {
+        _isSettingsExpanded = !_isSettingsExpanded;
+        OnPropertyChanged(nameof(IsSettingsExpanded));
+    }
+
+    // Property change notifications for computed properties
+    partial void OnMp3ModeChanged(Mp3EncodingMode value)
+    {
+        // Reset bitrate to appropriate default when mode changes
+        switch (value)
+        {
+            case Mp3EncodingMode.VBR:
+                Mp3VbrQuality = 2; // V2 (recommended)
+                break;
+            case Mp3EncodingMode.CBR:
+                Mp3Bitrate = 320; // 320 kbps (highest quality)
+                break;
+            case Mp3EncodingMode.ABR:
+                Mp3Bitrate = 192; // 192 kbps (balanced)
+                break;
+        }
+        
+        OnPropertyChanged(nameof(IsVbrMode));
+        OnPropertyChanged(nameof(IsCbrMode));
+        OnPropertyChanged(nameof(IsAbrMode));
+        OnPropertyChanged(nameof(Mp3VbrDescription));
+    }
+
+    partial void OnMp3VbrQualityChanged(int value)
+    {
+        OnPropertyChanged(nameof(Mp3VbrDescription));
+    }
+
+    partial void OnFlacCompressionLevelChanged(int value)
+    {
+        OnPropertyChanged(nameof(FlacCompressionDescription));
+    }
+
+    partial void OnEncoderNameChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsFlac));
+        OnPropertyChanged(nameof(IsMp3));
+    }
 
     /// <summary>
     /// Creates a FlacEncoderOptions from current settings.
