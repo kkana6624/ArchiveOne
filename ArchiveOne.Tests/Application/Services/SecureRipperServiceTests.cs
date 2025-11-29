@@ -113,6 +113,9 @@ public sealed class SecureRipperServiceTests
 
         // Act
         var result = await _service.ReadTrackSecurelyAsync(track, progress);
+        
+        // Give time for Progress<T> callbacks to execute
+        await Task.Delay(50);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -147,10 +150,13 @@ public sealed class SecureRipperServiceTests
 
         // Act
         var result = await _service.ReadTrackSecurelyAsync(track, progress);
+        
+        // Give time for Progress<T> callbacks to execute
+        await Task.Delay(50);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
-        progressReports.Should().NotBeEmpty();
+        progressReports.Should().NotBeEmpty("progress reports should be recorded");
         
         // Verify all progress reports contain C2 information
         progressReports.Should().OnlyContain(p => p.C2Supported == false);
@@ -271,6 +277,9 @@ public sealed class SecureRipperServiceTests
 
         // Act
         var result = await _service.ReadTrackSecurelyAsync(track, progress);
+        
+        // Give time for Progress<T> callbacks to execute
+        await Task.Delay(50);
 
         // Assert
         result.IsSuccess.Should().BeTrue();

@@ -142,8 +142,11 @@ public sealed class WindowsCdDriveAdapter : ICdDrive, IDisposable
         int sectorCount,
         CancellationToken cancellationToken = default)
     {
-        const int bytesPerSector = 2352; // CD-DA raw sector size
-        var buffer = new byte[sectorCount * bytesPerSector];
+        const int bytesPerSector = 2352; // CD-DA raw sector size (output)
+        const int logicalSectorSize = 2048; // Logical sector size for DiskOffset
+        
+        var expectedBytes = sectorCount * bytesPerSector;
+        var buffer = new byte[expectedBytes];
 
         return await Task.Run(() =>
         {
@@ -158,11 +161,13 @@ public sealed class WindowsCdDriveAdapter : ICdDrive, IDisposable
                 }
 
                 // Setup RAW read info
+                // IMPORTANT: DiskOffset uses LOGICAL sector size (2048), not raw size (2352)
+                // TrackMode 0x02 (CDDA) tells the driver to return 2352 bytes per sector
                 var readInfo = new RAW_READ_INFO
                 {
-                    DiskOffset = startSector * 2048, // Logical sector size
+                    DiskOffset = (long)startSector * logicalSectorSize, // Logical sector offset (2048 bytes)
                     SectorCount = (uint)sectorCount,
-                    TrackMode = 0x02 // CDDA (Audio)
+                    TrackMode = 0x02 // CDDA (Audio) - Returns 2352 bytes per sector
                 };
 
                 IntPtr readInfoPtr = Marshal.AllocHGlobal(Marshal.SizeOf<RAW_READ_INFO>());
@@ -183,16 +188,44 @@ public sealed class WindowsCdDriveAdapter : ICdDrive, IDisposable
                         IntPtr.Zero
                     );
 
-                    if (!success || bytesReturned == 0)
+                    if (!success)
                     {
                         int error = Marshal.GetLastWin32Error();
                         return Result<byte[]>.Failure(
-                            new Error(ErrorCodes.ReadError, $"Failed to read sectors (Win32: {error})")
+                            new Error(ErrorCodes.ReadError, 
+                                $"DeviceIoControl failed: Win32 error {error}, " +
+                                $"StartSector={startSector}, Count={sectorCount}")
                         );
                     }
 
-                    // Copy data from unmanaged memory
+                    if (bytesReturned == 0)
+                    {
+                        return Result<byte[]>.Failure(
+                            new Error(ErrorCodes.ReadError, 
+                                $"No data returned: StartSector={startSector}, Count={sectorCount}")
+                        );
+                    }
+
+                    // Verify that we received the expected amount of data
+                    if (bytesReturned != expectedBytes)
+                    {
+                        // Log warning but continue if we got some data
+                        System.Diagnostics.Debug.WriteLine(
+                            $"[WindowsCdDriveAdapter] Warning: Expected {expectedBytes} bytes, " +
+                            $"got {bytesReturned} bytes (StartSector={startSector}, Count={sectorCount})"
+                        );
+                    }
+
+                    // Copy actual returned data from unmanaged memory
                     Marshal.Copy(bufferPtr, buffer, 0, (int)bytesReturned);
+
+                    // If we got less data than expected, return only what we received
+                    if (bytesReturned < expectedBytes)
+                    {
+                        var trimmedBuffer = new byte[bytesReturned];
+                        Array.Copy(buffer, trimmedBuffer, bytesReturned);
+                        return Result<byte[]>.Success(trimmedBuffer);
+                    }
 
                     return Result<byte[]>.Success(buffer);
                 }
@@ -205,7 +238,8 @@ public sealed class WindowsCdDriveAdapter : ICdDrive, IDisposable
             catch (Exception ex)
             {
                 return Result<byte[]>.Failure(
-                    new Error(ErrorCodes.ReadError, $"Error reading sectors: {ex.Message}")
+                    new Error(ErrorCodes.ReadError, 
+                        $"Exception reading sectors {startSector}-{startSector + sectorCount - 1}: {ex.Message}")
                 );
             }
         }, cancellationToken);

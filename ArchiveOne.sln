@@ -27,6 +27,16 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArchiveOne.ConsoleApp", "Ar
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArchiveOne.Presentation", "ArchiveOne.Presentation\ArchiveOne.Presentation.csproj", "{C70BD162-9A20-6063-1B1C-F20566E66E5F}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "encoders", "encoders", "{126AD5FB-34F3-4A7C-B17B-9A0A04361310}"
+	ProjectSection(SolutionItems) = preProject
+		encoders\flac.exe = encoders\flac.exe
+		encoders\lame.exe = encoders\lame.exe
+		encoders\libFLAC++.dll = encoders\libFLAC++.dll
+		encoders\libFLAC.dll = encoders\libFLAC.dll
+		encoders\README.md = encoders\README.md
+		encoders\VERSION.md = encoders\VERSION.md
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
