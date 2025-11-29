@@ -42,6 +42,12 @@ public readonly record struct Result
     };
 
     /// <summary>
+    /// Implicitly converts an Error to a failed Result.
+    /// </summary>
+    /// <param name="error">The error.</param>
+    public static implicit operator Result(Error error) => Failure(error);
+
+    /// <summary>
     /// Matches the result and executes the appropriate action based on success or failure.
     /// </summary>
     /// <param name="onSuccess">Action to execute if successful.</param>
@@ -106,6 +112,18 @@ public readonly record struct Result<T>
         IsSuccess = false,
         Error = error
     };
+
+    /// <summary>
+    /// Implicitly converts a value to a successful Result.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    public static implicit operator Result<T>(T value) => Success(value);
+
+    /// <summary>
+    /// Implicitly converts an Error to a failed Result.
+    /// </summary>
+    /// <param name="error">The error.</param>
+    public static implicit operator Result<T>(Error error) => Failure(error);
 
     /// <summary>
     /// Matches the result and executes the appropriate function based on success or failure.
