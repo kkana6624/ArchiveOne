@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using ArchiveOne.Domain.Entities;
+using System.Collections.ObjectModel;
 
 namespace ArchiveOne.Presentation.ViewModels;
 
@@ -19,6 +20,9 @@ public partial class TrackViewModel : ObservableObject
     [ObservableProperty]
     private string _status = "Ready";
 
+    [ObservableProperty]
+    private ObservableCollection<EncoderStatusViewModel> _encoderStatuses = new();
+
     /// <summary>
     /// Initializes a new instance of the TrackViewModel class.
     /// </summary>
@@ -27,6 +31,9 @@ public partial class TrackViewModel : ObservableObject
     {
         _track = track;
         _isSelected = true; // Default: all tracks selected
+
+        // Initialize encoder statuses (will be populated when ripping starts)
+        EncoderStatuses = new ObservableCollection<EncoderStatusViewModel>();
     }
 
     /// <summary>
@@ -70,7 +77,81 @@ public partial class TrackViewModel : ObservableObject
     public Track Track => _track;
 
     /// <summary>
+    /// Initializes encoder status tracking for enabled encoders.
+    /// </summary>
+    /// <param name="enabledEncoders">List of enabled encoder names.</param>
+    public void InitializeEncoderStatuses(IEnumerable<string> enabledEncoders)
+    {
+        EncoderStatuses.Clear();
+        
+        // Always add Ripping status first
+        EncoderStatuses.Add(new EncoderStatusViewModel { EncoderName = "Ripping", Status = "[ ] Pending" });
+        
+        // Add enabled encoders
+        foreach (var encoderName in enabledEncoders)
+        {
+            EncoderStatuses.Add(new EncoderStatusViewModel 
+            { 
+                EncoderName = encoderName, 
+                Status = "[ ] Pending" 
+            });
+        }
+    }
+
+    /// <summary>
     /// Updates the ripping progress.
+    /// </summary>
+    /// <param name="percent">Progress percentage (0-100).</param>
+    public void UpdateRippingProgress(double percent)
+    {
+        var rippingStatus = EncoderStatuses.FirstOrDefault(e => e.EncoderName == "Ripping");
+        if (rippingStatus != null)
+        {
+            rippingStatus.Status = percent >= 100 ? "[OK] Complete" : $"[>>] {percent:F0}%";
+        }
+        
+        Progress = percent / (EncoderStatuses.Count); // Divide by total stages
+    }
+
+    /// <summary>
+    /// Updates a specific encoder's progress.
+    /// </summary>
+    /// <param name="encoderName">The encoder name (e.g., "WAV", "FLAC").</param>
+    /// <param name="percent">Progress percentage (0-100).</param>
+    public void UpdateEncoderProgress(string encoderName, double percent)
+    {
+        var encoderStatus = EncoderStatuses.FirstOrDefault(e => e.EncoderName == encoderName);
+        if (encoderStatus != null)
+        {
+            encoderStatus.Status = percent >= 100 ? "[OK] Complete" : $"[>>] {percent:F0}%";
+        }
+        
+        // Update overall progress: average of all encoder progresses
+        UpdateOverallProgress();
+    }
+
+    /// <summary>
+    /// Updates the overall progress based on all encoder statuses.
+    /// </summary>
+    private void UpdateOverallProgress()
+    {
+        var completedCount = EncoderStatuses.Count(e => e.Status.StartsWith("[OK]"));
+        var totalCount = EncoderStatuses.Count;
+        
+        Progress = (completedCount / (double)totalCount) * 100;
+        
+        if (completedCount == totalCount)
+        {
+            Status = "[OK] Completed";
+        }
+        else
+        {
+            Status = $"{completedCount}/{totalCount} stages";
+        }
+    }
+
+    /// <summary>
+    /// Updates the ripping progress (legacy method).
     /// </summary>
     /// <param name="percent">Progress percentage (0-100).</param>
     public void UpdateProgress(double percent)
@@ -93,8 +174,28 @@ public partial class TrackViewModel : ObservableObject
     /// <param name="errorMessage">The error message.</param>
     public void SetError(string errorMessage)
     {
-        Status = $"Error: {errorMessage}";
+        Status = $"[!!] Error: {errorMessage}";
         Progress = 0;
+        
+        // Mark all pending statuses as failed
+        foreach (var encoderStatus in EncoderStatuses.Where(e => !e.Status.StartsWith("[OK]")))
+        {
+            encoderStatus.Status = "[!!] Failed";
+        }
+    }
+
+    /// <summary>
+    /// Sets the status to cancelled.
+    /// </summary>
+    public void SetCancelled()
+    {
+        Status = "[--] Cancelled";
+        
+        // Mark all non-completed statuses as cancelled
+        foreach (var encoderStatus in EncoderStatuses.Where(e => !e.Status.StartsWith("[OK]")))
+        {
+            encoderStatus.Status = "[--] Cancelled";
+        }
     }
 
     /// <summary>
@@ -104,5 +205,18 @@ public partial class TrackViewModel : ObservableObject
     {
         Progress = 0;
         Status = "Ready";
+        EncoderStatuses.Clear();
     }
+}
+
+/// <summary>
+/// View model for an individual encoder's status.
+/// </summary>
+public partial class EncoderStatusViewModel : ObservableObject
+{
+    [ObservableProperty]
+    private string _encoderName = string.Empty;
+
+    [ObservableProperty]
+    private string _status = "[ ] Pending";
 }
