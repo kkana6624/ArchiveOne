@@ -222,8 +222,24 @@ internal sealed class FlacEncoderStream : IEncoderStream
             {
                 if (!_process.HasExited)
                 {
-                    _process.Kill();
-                    await _process.WaitForExitAsync();
+                    try
+                    {
+                        // Wait for graceful exit with timeout
+                        var exitTask = _process.WaitForExitAsync();
+                        var timeoutTask = Task.Delay(2000); // 2 second timeout
+                        
+                        if (await Task.WhenAny(exitTask, timeoutTask) == timeoutTask)
+                        {
+                            // Timeout - force kill
+                            _logger.LogWarning("FLAC encoder process did not exit gracefully, forcing termination");
+                            _process.Kill();
+                            await _process.WaitForExitAsync();
+                        }
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // Process already exited
+                    }
                 }
                 _process.Dispose();
                 _process = null;

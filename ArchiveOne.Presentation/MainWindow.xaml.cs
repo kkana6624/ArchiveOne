@@ -33,9 +33,9 @@ public sealed partial class MainWindow : Window
         var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hWnd);
         var appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
         
-        // ウィンドウサイズの設定（サイドバーレイアウト + 複数エンコーダー進捗表示用）
+        // ウィンドウサイズの設定（サイドバーレイアウト + 複数エンコーダー情報表示用）
         // 幅: 1430px (サイドバー380px + メイン1050px)
-        // 高さ: 900px (垂直スクロールを回避)
+        // 高さ: 900px (複数スクロール考慮)
         appWindow.Resize(new Windows.Graphics.SizeInt32 { Width = 1430, Height = 900 });
         
         // リサイズ設定
@@ -48,6 +48,9 @@ public sealed partial class MainWindow : Window
         }
 
         Debug.WriteLine("[MainWindow] Window size set to 1430x900 with resize enabled");
+
+        // ウィンドウクローズイベントをフック
+        this.Closed += OnWindowClosed;
 
         // 手動イベント接続
         DetectDrivesButton.Click += async (s, e) =>
@@ -116,6 +119,24 @@ public sealed partial class MainWindow : Window
         UpdateUI();
 
         Debug.WriteLine("[MainWindow] Initialization complete");
+    }
+
+    private void OnWindowClosed(object sender, WindowEventArgs args)
+    {
+        Debug.WriteLine("[MainWindow] Window closing - cleaning up resources");
+
+        // イベントハンドラーの解除
+        ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
+        Debug.WriteLine("[MainWindow] PropertyChanged event unsubscribed");
+
+        // ViewModelの破棄
+        if (ViewModel is IDisposable disposable)
+        {
+            disposable.Dispose();
+            Debug.WriteLine("[MainWindow] ViewModel disposed");
+        }
+
+        Debug.WriteLine("[MainWindow] Window cleanup completed");
     }
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
