@@ -14,7 +14,7 @@ namespace ArchiveOne.Presentation.ViewModels;
 /// <summary>
 /// Main view model for the application.
 /// </summary>
-public partial class MainViewModel : ObservableObject
+public partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly IDriveDetectionService _driveDetectionService;
     private readonly ILogger<MainViewModel> _logger;
@@ -57,6 +57,8 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isRipping;
+
+    private bool _isDisposed;
 
     /// <summary>
     /// Initializes a new instance of the MainViewModel class.
@@ -525,5 +527,39 @@ public partial class MainViewModel : ObservableObject
         Tracks.Clear();
         CanStartRip = false;
         StatusMessage = value != null ? $"Selected: {value.DisplayName}" : "No drive selected";
+    }
+
+    /// <summary>
+    /// Releases all resources used by the MainViewModel.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_isDisposed)
+            return;
+
+        _logger.LogInformation("Disposing MainViewModel");
+        System.Diagnostics.Debug.WriteLine("[MainViewModel] Dispose called");
+
+        // Cancel any ongoing operations
+        if (_cancellationTokenSource != null && !_cancellationTokenSource.IsCancellationRequested)
+        {
+            _cancellationTokenSource.Cancel();
+        }
+
+        // Dispose cancellation token source
+        _cancellationTokenSource?.Dispose();
+        _cancellationTokenSource = null;
+
+        _isDisposed = true;
+        System.Diagnostics.Debug.WriteLine("[MainViewModel] Dispose completed");
+    }
+
+    /// <summary>
+    /// Finalizer to detect resource leaks.
+    /// </summary>
+    ~MainViewModel()
+    {
+        System.Diagnostics.Debug.WriteLine("[MainViewModel] Finalizer called - potential resource leak detected!");
+        _logger.LogWarning("MainViewModel finalizer called - Dispose was not called properly");
     }
 }

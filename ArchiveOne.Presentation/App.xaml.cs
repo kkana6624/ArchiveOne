@@ -42,6 +42,21 @@ public partial class App : Microsoft.UI.Xaml.Application
 
         // Main Window
         var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+        
+        // アプリケーション終了時のクリーンアップ
+        mainWindow.Closed += (s, e) =>
+        {
+            Debug.WriteLine("[App] Main window closed - disposing ServiceProvider");
+            
+            if (_serviceProvider is IDisposable disposable)
+            {
+                disposable.Dispose();
+                Debug.WriteLine("[App] ServiceProvider disposed");
+            }
+            
+            _serviceProvider = null;
+        };
+        
         mainWindow.Activate();
     }
 
