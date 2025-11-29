@@ -6,21 +6,29 @@
 
 ### コア・フィロソフィー
 * **Bit-Perfect Strategy:** 速度よりもデータの正確性を最優先し、物理的なディスク劣化に備える。
-* **Read Once, Encode Many:** 1回の読み取りで「保存用（FLAC）」と「利用用（MP3/AAC）」を同時生成し、メディアへの物理負荷と作業時間を最小化する。
-* **Anchor & Embed:** ファイルパスに依存せず、メタデータへのID埋め込みによってデータの同一性を永続的に保証する。
+* **Read Once, Encode Many:** 1回の読み取りで「保存用（FLAC）」と「利用用（MP3）」を同時生成し、メディアへの物理負荷と作業時間を最小化する。
+* **Anchor & Embed:** ファイルパスに依存せず、メタデータへのID埋め込みによってデータの同一性を永続的に保証する（Phase 6で実装予定）。
 
 ---
 
 ## 2. 技術スタック
 
-* **Framework:** .NET 10 (LTS)
-* **UI Framework:** WinUI 3 (Windows App SDK)
+* **Framework:** .NET 10
+* **UI Framework:** WinUI 3 (Windows App SDK 1.8)
 * **Language:** C# 14
 * **Architecture:** Clean Architecture
 * **Development Methodology:** Test-Driven Development (TDD)
-* **Ripping Core:** CUETools.Ripper (Adapterパターン経由で利用)
-* **Validation:** AccurateRip / CTDB
-* **Metadata Source:** MusicBrainz API / Cover Art Archive
+* **Ripping Core:** Windows CD-ROM API (IOCTL) via P/Invoke with LibraryImport
+* **MVVM:** CommunityToolkit.Mvvm 8.3.2
+* **DI Container:** Microsoft.Extensions.DependencyInjection 10.0
+* **Logging:** Microsoft.Extensions.Logging 10.0
+* **Testing:** xUnit + NSubstitute + FluentAssertions
+* **Encoders:** 
+  * WAV: .NET FileStream (Native)
+  * FLAC: libFLAC 1.4.3 (External binary)
+  * MP3: LAME 3.100 (External binary)
+* **Validation:** AccurateRip / CTDB (Phase 6以降で実装予定)
+* **Metadata Source:** MusicBrainz API / Cover Art Archive (Phase 6以降で実装予定)
 
 ---
 
@@ -40,34 +48,35 @@
 
 ## 4. 機能要件
 
-### 4.1. 高精度リッピング (Secure Ripping)
+### 4.1. 高精度リッピング (Secure Ripping) ✅ 実装済み
 CDドライブのハードウェア特性を考慮し、正確なデジタルデータを抽出する機能。
 
-* **セキュア読み取りモード:**
+* **セキュア読み取りモード:** ✅ 実装済み
     * C2エラーポインタの監視によるハードウェアレベルのエラー検知。
     * 読み取り不安定時のセクター単位でのリトライ処理。
-* **ドライブ補正:**
+* **ドライブ補正:** ❌ 未実装（Phase 6以降）
     * AccurateRipデータベース等からドライブ固有の読み取りオフセット値を取得し、自動適用する。
-* **ギャップ検出:**
+* **ギャップ検出:** ❌ 未実装（Phase 6以降）
     * プリギャップおよびHTOA (Hidden Track One Audio) の適切な検出と処理。
 
-### 4.2. データ検証 (Validation)
+### 4.2. データ検証 (Validation) ❌ 未実装（Phase 6以降）
 * **整合性チェック:** リッピング完了後、抽出データのチェックサムをAccurateRipおよびCTDBと照合し、データの信頼性を判定する。
 
-### 4.3. マルチパイプライン・エンコード (Multi-Format Encoding)
+### 4.3. マルチパイプライン・エンコード (Multi-Format Encoding) ✅ 実装済み
 読み取ったPCMデータストリームを分岐させ、複数のフォーマットへ並列かつ同時に出力する機能。
 
-* **フォーマット選択:** 以下の形式を任意に組み合わせ可能。
-    * **WAV:** 非圧縮 (PCM)
-    * **FLAC:** 可逆圧縮 (圧縮レベル指定可)
-    * **MP3 / AAC:** 非可逆圧縮 (ビットレート指定：CBR/VBR/ABR対応)
-* **プロファイル管理:** ユーザーごとの出力設定（例：「保存用+スマホ用」）をプリセットとして保存・適用可能にする。
+* **フォーマット選択:** ✅ 以下の形式を任意に組み合わせ可能。
+    * **WAV:** 非圧縮 (PCM) - ✅ 実装済み
+    * **FLAC:** 可逆圧縮 (圧縮レベル0-8指定可、検証オプション付き) - ✅ 実装済み
+    * **MP3:** 非可逆圧縮 (ビットレート指定：CBR/VBR/ABR対応、品質設定可能) - ✅ 実装済み
+* **プロファイル管理:** ❌ 未実装（Phase 6以降）
+    * ユーザーごとの出力設定（例：「保存用+スマホ用」）をプリセットとして保存・適用可能にする。
 
-### 4.4. メタデータ管理とタグ付け (Metadata & Tagging)
+### 4.4. メタデータ管理とタグ付け (Metadata & Tagging) ❌ 未実装（Phase 6以降）
 * **自動情報取得:** MusicBrainz APIを利用し、楽曲情報、ISRC、バーコード等を高精度に取得・反映する。
 * **アートワーク統合:** 高解像度ジャケット画像をダウンロードし、埋め込みタグおよびファイル (`folder.jpg`) として保存する。
 
-### 4.5. 永続的なファイル管理 (Persistent File Management)
+### 4.5. 永続的なファイル管理 (Persistent File Management) ❌ 未実装（Phase 6以降）
 ファイルシステム上の場所（パス）が変更されても、ライブラリ内のデータリンクを維持する機能。
 
 * **UUIDアンカーシステム:**
@@ -82,31 +91,68 @@ CDドライブのハードウェア特性を考慮し、正確なデジタルデ
 
 ## 5. UI/UX要件
 
-* **モダンUI:** WinUI 3によるFluent Design Systemに準拠したインターフェース。
+* **モダンUI:** ✅ WinUI 3によるFluent Design Systemに準拠したインターフェース実装済み。
 * **状態の可視化:**
-    * トラックごとの読み取り品質（セクターマップ）を視覚的に表示。
-    * 並列エンコードの進捗状況をリアルタイムで表示。
-* **設定の簡素化:** 詳細な技術設定（オフセット、コマンドライン引数など）は隠蔽しつつ、上級ユーザー向けには開放する。
+    * トラックごとの読み取り品質（セクターマップ）を視覚的に表示 - ❌ 未実装
+    * 並列エンコードの進捗状況をリアルタイムで表示 - ✅ 実装済み
+* **設定の簡素化:** ✅ エンコーダー設定パネルで詳細設定を展開/折りたたみ可能。
 
 ---
 
 ## 6. 開発ロードマップ
 
-### Phase 1: コアロジックの確立 (PoC)
+### Phase 1: コアロジックの確立 (PoC) ✅ 完了
 * TDD環境の構築とドメインモデルの策定。
-* CUEToolsライブラリを用いたセキュア読み取り機能の実装（コンソールベース）。
-* AccurateRipによる検証ロジックの確立。
+* Windows CD-ROM APIを用いたセキュア読み取り機能の実装（コンソールベース）。
 
-### Phase 2: エンコードパイプラインの構築
+### Phase 2: リッピング・コアの実装 ✅ 完了
+* P/Invoke経由でのWindows IOCTL API統合。
+* セキュア読み取りロジック実装。
+
+### Phase 3: エンコードパイプラインの構築 ✅ 完了
 * Producer-Consumerパターンによる並列処理の実装。
-* 各コーデック（FLAC, MP3等）のアダプター実装と詳細設定の反映。
+* 各コーデック（WAV, FLAC, MP3）のアダプター実装と詳細設定の反映。
 
-### Phase 3: メタデータと永続化
-* MusicBrainz APIクライアントの実装。
-* UUIDアンカーシステムのタグ書き込みロジック実装。
-* ファイル移動に対する耐性テスト。
-
-### Phase 4: UI実装と統合
+### Phase 4: UI実装と統合 (MVP) ✅ 完了
 * WinUI 3による画面実装。
 * ViewModelとドメインロジックの結合。
 * 実機を用いたエンドツーエンドテスト。
+
+### Phase 5: WinUI 3統合完了 ✅ 完了
+* MainViewModelとUI完全統合。
+* エンコーダー設定UI実装。
+* 進捗表示とキャンセル機能実装。
+
+### Phase 6: メタデータと永続化 🚧 計画中
+* MusicBrainz APIクライアントの実装。
+* UUIDアンカーシステムのタグ書き込みロジック実装。
+* ファイル移動に対する耐性テスト。
+* AccurateRip検証ロジックの確立。
+
+### Phase 7: 完成とリリース 🚧 未着手
+* 最終テストとバグ修正。
+* ドキュメント整備。
+* インストーラー作成。
+
+---
+
+## 7. 現在の状態
+
+**プロジェクトステータス:** 🟢 Phase 5完了・Phase 6準備中
+
+**動作可能な機能:**
+- ✅ CDドライブの検出と選択
+- ✅ ディスクTOCの読み取り
+- ✅ トラック情報の表示と選択
+- ✅ セキュアリッピング（エラーリトライ付き）
+- ✅ WAV/FLAC/MP3への同時エンコード
+- ✅ 詳細なエンコーダー設定（圧縮レベル、ビットレート等）
+- ✅ リアルタイム進捗表示
+- ✅ リッピング中断機能
+
+**今後の実装予定:**
+- ❌ MusicBrainzメタデータ取得
+- ❌ タグ書き込み
+- ❌ UUIDアンカーシステム
+- ❌ AccurateRip検証
+- ❌ ドライブオフセット補正

@@ -5,10 +5,16 @@
     <ProjectReference Include="..\ArchiveOne.Domain\ArchiveOne.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Windows CD-ROM API用のP/Invoke準備 -->
+    <PackageReference Include="System.Management" Version="10.0.0" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
 </Project>
