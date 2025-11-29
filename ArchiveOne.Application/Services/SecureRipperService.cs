@@ -1,29 +1,27 @@
 using Microsoft.Extensions.Logging;
 using ArchiveOne.Application.Interfaces;
+using ArchiveOne.Application.Services.RippingStrategies;
 using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
 
 namespace ArchiveOne.Application.Services;
 
 /// <summary>
-/// Implementation of secure CD ripping service.
+/// Implementation of secure CD ripping service using Strategy Pattern.
 /// </summary>
 public sealed class SecureRipperService : ISecureRipperService
 {
     private readonly ICdDrive _drive;
     private readonly ILogger<SecureRipperService> _logger;
+    private readonly RippingConfiguration _config;
 
-    // Ripping configuration constants
-    private const int MaxRetries = 10;
-    private const int RetryDelayMs = 100;
-    private const int BulkSectorCount = 26; // EAC-compatible value (from Step 3.1 findings)
-    private const int FallbackSectorCount = 10; // Fallback chunk size
     private const int BytesPerSector = 2352; // CD-DA raw sector size
 
-    public SecureRipperService(ICdDrive drive, ILogger<SecureRipperService> logger)
+    public SecureRipperService(ICdDrive drive, ILogger<SecureRipperService> logger, RippingConfiguration? config = null)
     {
         _drive = drive ?? throw new ArgumentNullException(nameof(drive));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _config = config ?? new RippingConfiguration();
     }
 
     /// <inheritdoc/>
@@ -50,49 +48,32 @@ public sealed class SecureRipperService : ISecureRipperService
             );
         }
 
-        // Check C2 support
-        bool supportsC2 = await _drive.SupportsC2Async(cancellationToken);
-
-        // Determine ripping strategy
-        string strategy = supportsC2
-            ? "C2 Error Detection"
-            : "Multiple-Read Verification";
+        var strategy = await SelectStrategyAsync(cancellationToken);
 
         // Log ripping start
         _logger.LogInformation("Starting secure ripping for Track {TrackNumber}", track.Number);
-        _logger.LogInformation("Drive C2 support: {C2Support}", supportsC2);
-        _logger.LogInformation("Ripping strategy: {Strategy}", strategy);
-        _logger.LogInformation("Bulk sector count: {BulkCount} (EAC-compatible)", BulkSectorCount);
+        _logger.LogInformation("Ripping strategy: {Strategy}", strategy.Name);
+        _logger.LogInformation("Bulk sector count: {BulkCount}", _config.BulkSectorCount);
         _logger.LogInformation("Track sectors: {StartSector} to {EndSector} ({TotalSectors} sectors)",
             startSector, endSector, totalSectors);
 
         // Report initial progress
-        ReportProgress(progress, 0, totalSectors, 0, 0, supportsC2, strategy);
+        bool supportsC2 = strategy is C2RippingStrategy; // Simplified check
+        ReportProgress(progress, 0, totalSectors, 0, 0, supportsC2, strategy.Name);
 
         var audioData = new List<byte>(totalSectors * BytesPerSector);
         int errorCount = 0;
         int retryCount = 0;
 
         // Process track in chunks
-        for (int sector = startSector; sector < endSector; sector += BulkSectorCount)
+        for (int sector = startSector; sector < endSector; sector += _config.BulkSectorCount)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            int remainingSectors = Math.Min(BulkSectorCount, endSector - sector);
+            int remainingSectors = Math.Min(_config.BulkSectorCount, endSector - sector);
 
-            Result<byte[]> result;
-
-            if (supportsC2)
-            {
-                // C2-enabled reading (future implementation)
-                // Currently not reached as SupportsC2Async always returns false
-                result = await ReadWithC2AndRetryAsync(sector, remainingSectors, cancellationToken);
-            }
-            else
-            {
-                // Multiple-read verification strategy
-                result = await ReadWithMultipleAttemptsAsync(sector, remainingSectors, cancellationToken);
-            }
+            // Delegate to strategy
+            var result = await strategy.ReadChunkAsync(sector, remainingSectors, cancellationToken);
 
             if (result.IsFailure)
             {
@@ -105,7 +86,7 @@ public sealed class SecureRipperService : ISecureRipperService
 
             // Report progress
             int currentSector = sector - startSector + remainingSectors;
-            ReportProgress(progress, currentSector, totalSectors, errorCount, retryCount, supportsC2, strategy);
+            ReportProgress(progress, currentSector, totalSectors, errorCount, retryCount, supportsC2, strategy.Name);
         }
 
         // Log completion
@@ -138,25 +119,19 @@ public sealed class SecureRipperService : ISecureRipperService
             throw new InvalidOperationException("Invalid track: end sector must be greater than start sector");
         }
 
-        // Check C2 support
-        bool supportsC2 = await _drive.SupportsC2Async(cancellationToken);
-
-        // Determine ripping strategy
-        string strategy = supportsC2
-            ? "C2 Error Detection"
-            : "Multiple-Read Verification";
+        var strategy = await SelectStrategyAsync(cancellationToken);
 
         // Log ripping start
         _logger.LogInformation("Starting streaming rip for Track {TrackNumber}", track.Number);
-        _logger.LogInformation("Drive C2 support: {C2Support}", supportsC2);
-        _logger.LogInformation("Ripping strategy: {Strategy}", strategy);
-        _logger.LogInformation("Bulk sector count: {BulkCount} (EAC-compatible)", BulkSectorCount);
+        _logger.LogInformation("Ripping strategy: {Strategy}", strategy.Name);
+        _logger.LogInformation("Bulk sector count: {BulkCount}", _config.BulkSectorCount);
         _logger.LogInformation("Track sectors: {StartSector} to {EndSector} ({TotalSectors} sectors)",
             startSector, endSector, totalSectors);
         _logger.LogInformation("Expected total bytes: {TotalBytes} bytes", totalSectors * BytesPerSector);
 
         // Report initial progress
-        ReportProgress(progress, 0, totalSectors, 0, 0, supportsC2, strategy);
+        bool supportsC2 = strategy is C2RippingStrategy;
+        ReportProgress(progress, 0, totalSectors, 0, 0, supportsC2, strategy.Name);
 
         int errorCount = 0;
         int retryCount = 0;
@@ -164,27 +139,17 @@ public sealed class SecureRipperService : ISecureRipperService
         long totalBytesRead = 0;
 
         // Stream track in chunks
-        for (int sector = startSector; sector < endSector; sector += BulkSectorCount)
+        for (int sector = startSector; sector < endSector; sector += _config.BulkSectorCount)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            int remainingSectors = Math.Min(BulkSectorCount, endSector - sector);
+            int remainingSectors = Math.Min(_config.BulkSectorCount, endSector - sector);
 
             _logger.LogDebug("Reading sectors {Start}-{End} ({Count} sectors)",
                 sector, sector + remainingSectors - 1, remainingSectors);
 
-            Result<byte[]> result;
-
-            if (supportsC2)
-            {
-                // C2-enabled reading (future implementation)
-                result = await ReadWithC2AndRetryAsync(sector, remainingSectors, cancellationToken);
-            }
-            else
-            {
-                // Multiple-read verification strategy
-                result = await ReadWithMultipleAttemptsAsync(sector, remainingSectors, cancellationToken);
-            }
+            // Delegate to strategy
+            var result = await strategy.ReadChunkAsync(sector, remainingSectors, cancellationToken);
 
             if (result.IsFailure)
             {
@@ -210,7 +175,7 @@ public sealed class SecureRipperService : ISecureRipperService
             processedSectors += remainingSectors;
 
             // Report progress
-            ReportProgress(progress, processedSectors, totalSectors, errorCount, retryCount, supportsC2, strategy);
+            ReportProgress(progress, processedSectors, totalSectors, errorCount, retryCount, supportsC2, strategy.Name);
 
             _logger.LogTrace("Streamed chunk: sectors {Start}-{End} ({Count} sectors, {Bytes} bytes, total: {TotalBytes} bytes)",
                 sector, sector + remainingSectors - 1, remainingSectors, result.Value.Length, totalBytesRead);
@@ -231,80 +196,16 @@ public sealed class SecureRipperService : ISecureRipperService
         }
     }
 
-    /// <summary>
-    /// Reads sectors with C2 error detection and retry logic.
-    /// </summary>
-    /// <remarks>
-    /// Future implementation: C2 error detection with hardware-level error information.
-    /// Currently not implemented as SupportsC2Async always returns false.
-    /// </remarks>
-    private Task<Result<byte[]>> ReadWithC2AndRetryAsync(
-        int sector,
-        int count,
-        CancellationToken cancellationToken)
+    private async Task<IRippingStrategy> SelectStrategyAsync(CancellationToken cancellationToken)
     {
-        // Future implementation: C2 error detection
-        // This method will be implemented when C2 support is fully added
-        throw new NotImplementedException(
-            "C2 error detection not yet implemented. " +
-            "Use Multiple-Read Verification strategy instead."
-        );
-    }
+         bool supportsC2 = await _drive.SupportsC2Async(cancellationToken);
 
-    /// <summary>
-    /// Reads sectors with multiple attempts and automatic fallback to smaller chunks.
-    /// </summary>
-    /// <remarks>
-    /// Implements the Multiple-Read Verification strategy:
-    /// 1. Try to read the requested number of sectors (26 by default)
-    /// 2. If bulk read fails, fallback to smaller chunks (10 sectors)
-    /// 3. Retry failed reads up to MaxRetries times
-    /// </remarks>
-    private async Task<Result<byte[]>> ReadWithMultipleAttemptsAsync(
-        int sector,
-        int count,
-        CancellationToken cancellationToken)
-    {
-        // Try bulk read first
-        var result = await _drive.ReadSectorsAsync(sector, count, cancellationToken);
+         if (supportsC2)
+         {
+             return new C2RippingStrategy(_drive);
+         }
 
-        if (result.IsSuccess)
-        {
-            return result;
-        }
-
-        // If bulk read failed and count is larger than fallback size, try smaller chunks
-        if (result.Error!.Value.Code == ErrorCodes.ReadError && count > FallbackSectorCount)
-        {
-            _logger.LogWarning("Bulk read of {Count} sectors failed at sector {Sector}. " +
-                              "Falling back to smaller chunks of {FallbackCount} sectors.",
-                count, sector, FallbackSectorCount);
-
-            var audioData = new List<byte>(count * BytesPerSector);
-
-            for (int i = 0; i < count; i += FallbackSectorCount)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                int chunkSize = Math.Min(FallbackSectorCount, count - i);
-                var chunkResult = await _drive.ReadSectorsAsync(sector + i, chunkSize, cancellationToken);
-
-                if (chunkResult.IsFailure)
-                {
-                    _logger.LogError("Failed to read chunk at sector {Sector}: {Error}",
-                        sector + i, chunkResult.Error!.Value.Message);
-                    return chunkResult;
-                }
-
-                audioData.AddRange(chunkResult.Value);
-            }
-
-            _logger.LogInformation("Successfully read {Count} sectors using fallback strategy", count);
-            return Result<byte[]>.Success(audioData.ToArray());
-        }
-
-        // Return the original error if fallback is not applicable
-        return result;
+         return new MultiReadRippingStrategy(_drive, _logger, _config);
     }
 
     /// <summary>

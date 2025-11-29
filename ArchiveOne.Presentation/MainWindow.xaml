@@ -228,12 +228,13 @@
                                                                    FontWeight="SemiBold"
                                                                    Margin="0,0,0,4"/>
                                                         <ComboBox SelectedValue="{Binding Mp3Bitrate, Mode=TwoWay}"
+                                                                  SelectedValuePath="Tag"
                                                                   HorizontalAlignment="Stretch"
                                                                   FontSize="11">
                                                             <ComboBoxItem Content="128 kbps" Tag="128"/>
                                                             <ComboBoxItem Content="192 kbps" Tag="192"/>
                                                             <ComboBoxItem Content="256 kbps" Tag="256"/>
-                                                            <ComboBoxItem Content="320 kbps" Tag="320"/>
+                                                            <ComboBoxItem Content="320 kbps" Tag="320" IsSelected="True"/>
                                                         </ComboBox>
                                                     </StackPanel>
                                                     
