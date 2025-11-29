@@ -274,10 +274,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             CanStartRip = false;
             StatusMessage = $"Ripping {selectedTracks.Count} track(s) to {enabledEncoders.Count} format(s)...";
 
+            var encoderNamesList = string.Join(", ", enabledEncoders.Select(e => e.EncoderName));
             _logger.LogInformation("Starting rip of {Count} tracks to {Formats} formats: {EncoderNames}", 
                 selectedTracks.Count, 
                 enabledEncoders.Count,
-                string.Join(", ", enabledEncoders.Select(e => e.EncoderName)));
+                encoderNamesList);
 
             // Create output directory
             Directory.CreateDirectory(OutputDirectory);
