@@ -50,6 +50,14 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool _canStartRip;
 
+    [ObservableProperty]
+    private ObservableCollection<EncoderConfigViewModel> _encoderConfigs = new();
+
+    private CancellationTokenSource? _cancellationTokenSource;
+
+    [ObservableProperty]
+    private bool _isRipping;
+
     /// <summary>
     /// Initializes a new instance of the MainViewModel class.
     /// </summary>
@@ -66,12 +74,30 @@ public partial class MainViewModel : ObservableObject
         OutputDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
             "ArchiveOne");
+
+        // Initialize encoder configurations
+        InitializeEncoderConfigs();
+    }
+
+    /// <summary>
+    /// Initializes the encoder configuration collection.
+    /// </summary>
+    private void InitializeEncoderConfigs()
+    {
+        EncoderConfigs.Add(EncoderConfigViewModel.CreateWavConfig());
+        EncoderConfigs.Add(EncoderConfigViewModel.CreateFlacConfig());
+        EncoderConfigs.Add(EncoderConfigViewModel.CreateMp3Config());
     }
 
     /// <summary>
     /// Gets the number of selected tracks.
     /// </summary>
     public int SelectedTrackCount => Tracks.Count(t => t.IsSelected && t.IsAudioTrack);
+
+    /// <summary>
+    /// Gets the number of enabled encoders.
+    /// </summary>
+    public int EnabledEncoderCount => EncoderConfigs.Count(e => e.IsEnabled);
 
     /// <summary>
     /// Loads available CD drives.
@@ -228,14 +254,28 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        var enabledEncoders = EncoderConfigs.Where(e => e.IsEnabled).ToList();
+        if (!enabledEncoders.Any())
+        {
+            StatusMessage = "No encoders enabled";
+            return;
+        }
+
+        // Create cancellation token source
+        _cancellationTokenSource = new CancellationTokenSource();
+        var cancellationToken = _cancellationTokenSource.Token;
+
         try
         {
             IsLoading = true;
+            IsRipping = true;
             CanStartRip = false;
-            StatusMessage = $"Ripping {selectedTracks.Count} track(s)...";
+            StatusMessage = $"Ripping {selectedTracks.Count} track(s) to {enabledEncoders.Count} format(s)...";
 
-            _logger.LogInformation("Starting rip of {Count} tracks to {OutputDir}", 
-                selectedTracks.Count, OutputDirectory);
+            _logger.LogInformation("Starting rip of {Count} tracks to {Formats} formats: {EncoderNames}", 
+                selectedTracks.Count, 
+                enabledEncoders.Count,
+                string.Join(", ", enabledEncoders.Select(e => e.EncoderName)));
 
             // Create output directory
             Directory.CreateDirectory(OutputDirectory);
@@ -243,12 +283,9 @@ public partial class MainViewModel : ObservableObject
             // Create CD drive adapter
             var cdDrive = new WindowsCdDriveAdapter(SelectedDrive);
 
-            // Create ripping pipeline components
+            // Create ripping pipeline
             var ripperLogger = _loggerFactory.CreateLogger<SecureRipperService>();
             var ripper = new SecureRipperService(cdDrive, ripperLogger);
-
-            var encoderLogger = _loggerFactory.CreateLogger<WavEncoder>();
-            var encoder = new WavEncoder(encoderLogger);
 
             var pipelineLogger = _loggerFactory.CreateLogger<RippingPipeline>();
             var pipeline = new RippingPipeline(ripper, pipelineLogger);
@@ -256,59 +293,139 @@ public partial class MainViewModel : ObservableObject
             // Rip each selected track
             for (int i = 0; i < selectedTracks.Count; i++)
             {
-                var trackVm = selectedTracks[i];
-                trackVm.Status = "Ripping...";
-
-                var outputPath = Path.Combine(OutputDirectory, $"Track{trackVm.TrackNumber:D2}.wav");
-                IReadOnlyDictionary<IEncoder, string> outputPaths = new Dictionary<IEncoder, string>
+                // Check for cancellation before starting each track
+                if (cancellationToken.IsCancellationRequested)
                 {
-                    [encoder] = outputPath
-                };
+                    _logger.LogInformation("Ripping cancelled by user");
+                    break;
+                }
 
-                // Progress reporter
+                var trackVm = selectedTracks[i];
+                
+                // Reset track state before starting (clears previous run data)
+                trackVm.Reset();
+                
+                // Initialize encoder statuses for this track
+                var enabledEncoderNames = enabledEncoders.Select(e => e.EncoderName).ToList();
+                trackVm.InitializeEncoderStatuses(enabledEncoderNames);
+                trackVm.Status = "Starting...";
+
+                // Create encoders and output paths for this track
+                var encoders = new Dictionary<IEncoder, string>();
+
+                foreach (var encoderConfig in enabledEncoders)
+                {
+                    var fileName = $"Track{trackVm.TrackNumber:D2}{encoderConfig.FileExtension}";
+                    var outputPath = Path.Combine(OutputDirectory, fileName);
+
+                    IEncoder encoder = encoderConfig.EncoderName switch
+                    {
+                        "WAV" => new WavEncoder(_loggerFactory.CreateLogger<WavEncoder>()),
+                        "FLAC" => new FlacEncoder(_loggerFactory.CreateLogger<FlacEncoder>(), encoderConfig.CreateFlacOptions()),
+                        "MP3" => new Mp3Encoder(_loggerFactory.CreateLogger<Mp3Encoder>(), encoderConfig.CreateMp3Options()),
+                        _ => throw new InvalidOperationException($"Unknown encoder: {encoderConfig.EncoderName}")
+                    };
+
+                    encoders[encoder] = outputPath;
+                }
+
+                IReadOnlyDictionary<IEncoder, string> outputPaths = encoders;
+
+                // Progress reporter with per-encoder tracking
                 var progress = new Progress<PipelineProgress>(p =>
                 {
                     if (p.CurrentStage == PipelineStage.Ripping)
                     {
-                        trackVm.UpdateProgress(p.RippingProgress.PercentComplete);
+                        // Update ripping progress
+                        trackVm.UpdateRippingProgress(p.RippingProgress.PercentComplete);
                     }
                     else if (p.CurrentStage == PipelineStage.Encoding)
                     {
-                        var encodingProgress = p.EncodingProgress.FirstOrDefault();
-                        trackVm.UpdateProgress(encodingProgress.PercentComplete);
+                        // Update each encoder's progress individually
+                        foreach (var encodingProgress in p.EncodingProgress)
+                        {
+                            trackVm.UpdateEncoderProgress(
+                                encodingProgress.EncoderName, 
+                                encodingProgress.PercentComplete);
+                        }
                     }
 
-                    // Update overall progress
-                    OverallProgress = ((i * 100) + trackVm.Progress) / (double)selectedTracks.Count;
+                    // Update overall progress across all tracks
+                    var trackProgress = trackVm.Progress;
+                    OverallProgress = ((i * 100) + trackProgress) / (double)selectedTracks.Count;
                 });
 
-                // Execute ripping
-                var result = await pipeline.RipAndEncodeTrackAsync(trackVm.Track, outputPaths, progress);
+                // Execute ripping with cancellation support
+                try
+                {
+                    var result = await pipeline.RipAndEncodeTrackAsync(trackVm.Track, outputPaths, progress, cancellationToken);
 
-                if (result.IsSuccess)
-                {
-                    trackVm.Status = "Completed";
-                    _logger.LogInformation("Completed track {Number}", trackVm.TrackNumber);
+                    if (result.IsSuccess)
+                    {
+                        trackVm.Status = "[OK] Completed";
+                        _logger.LogInformation("Completed track {Number} ({Formats} formats)", 
+                            trackVm.TrackNumber, enabledEncoders.Count);
+                    }
+                    else if (result.Error!.Value.Code == ErrorCodes.OperationCancelled)
+                    {
+                        trackVm.SetCancelled();
+                        _logger.LogInformation("Track {Number} cancelled", trackVm.TrackNumber);
+                        
+                        // Delete incomplete files for this track
+                        DeleteIncompleteFiles(outputPaths.Values);
+                        
+                        break; // Exit loop on cancellation
+                    }
+                    else
+                    {
+                        trackVm.SetError(result.Error.Value.Message);
+                        _logger.LogError("Failed to rip track {Number}: {Error}", 
+                            trackVm.TrackNumber, result.Error.Value.Message);
+                    }
                 }
-                else
+                catch (OperationCanceledException)
                 {
-                    trackVm.SetError(result.Error!.Value.Message);
-                    _logger.LogError("Failed to rip track {Number}: {Error}", 
-                        trackVm.TrackNumber, result.Error.Value.Message);
+                    trackVm.SetCancelled();
+                    _logger.LogInformation("Track {Number} cancelled", trackVm.TrackNumber);
+                    
+                    // Delete incomplete files for this track
+                    DeleteIncompleteFiles(outputPaths.Values);
+                    
+                    break; // Exit loop on cancellation
+                }
+                catch (FileNotFoundException ex)
+                {
+                    trackVm.SetError($"Encoder not found: {ex.Message}");
+                    _logger.LogError(ex, "Encoder not found for track {Number}", trackVm.TrackNumber);
+                }
+                catch (Exception ex)
+                {
+                    trackVm.SetError($"Error: {ex.Message}");
+                    _logger.LogError(ex, "Failed to rip track {Number}", trackVm.TrackNumber);
                 }
             }
 
-            var successCount = selectedTracks.Count(t => t.Status == "Completed");
-            if (successCount == selectedTracks.Count)
+            // Update final status
+            if (cancellationToken.IsCancellationRequested)
             {
-                StatusMessage = $"Completed! {successCount} track(s) ripped to {OutputDirectory}";
+                var completedCount = selectedTracks.Count(t => t.Status == "[OK] Completed");
+                StatusMessage = $"Cancelled: {completedCount}/{selectedTracks.Count} track(s) completed";
             }
             else
             {
-                StatusMessage = $"Completed with errors: {successCount}/{selectedTracks.Count} track(s) ripped";
+                var successCount = selectedTracks.Count(t => t.Status == "[OK] Completed");
+                if (successCount == selectedTracks.Count)
+                {
+                    var formatNames = string.Join(", ", enabledEncoders.Select(e => e.EncoderName));
+                    StatusMessage = $"[OK] Completed! {successCount} track(s) ripped to {formatNames}";
+                }
+                else
+                {
+                    StatusMessage = $"Completed with errors: {successCount}/{selectedTracks.Count} track(s) ripped";
+                }
             }
             
-            _logger.LogInformation("Ripping completed: {Success}/{Total} tracks", successCount, selectedTracks.Count);
+            _logger.LogInformation("Ripping completed/cancelled");
         }
         catch (Exception ex)
         {
@@ -318,8 +435,48 @@ public partial class MainViewModel : ObservableObject
         finally
         {
             IsLoading = false;
+            IsRipping = false;
             CanStartRip = true;
             OverallProgress = 0;
+            _cancellationTokenSource?.Dispose();
+            _cancellationTokenSource = null;
+        }
+    }
+
+    /// <summary>
+    /// Cancels the current ripping operation.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(IsRipping))]
+    private void CancelRip()
+    {
+        if (_cancellationTokenSource != null && !_cancellationTokenSource.IsCancellationRequested)
+        {
+            _logger.LogInformation("Cancelling ripping operation");
+            StatusMessage = "Cancelling...";
+            _cancellationTokenSource.Cancel();
+        }
+    }
+
+    /// <summary>
+    /// Deletes incomplete files that were created during a cancelled operation.
+    /// </summary>
+    /// <param name="filePaths">Collection of file paths to delete.</param>
+    private void DeleteIncompleteFiles(IEnumerable<string> filePaths)
+    {
+        foreach (var filePath in filePaths)
+        {
+            try
+            {
+                if (File.Exists(filePath))
+                {
+                    File.Delete(filePath);
+                    _logger.LogInformation("Deleted incomplete file: {FilePath}", filePath);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to delete incomplete file: {FilePath}", filePath);
+            }
         }
     }
 

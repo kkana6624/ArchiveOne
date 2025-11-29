@@ -28,4 +28,12 @@
     <ProjectReference Include="..\ArchiveOne.Application\ArchiveOne.Application.csproj" />
     <ProjectReference Include="..\ArchiveOne.Infrastructure\ArchiveOne.Infrastructure.csproj" />
   </ItemGroup>
+
+  <!-- Copy encoders directory to output -->
+  <ItemGroup>
+    <None Include="..\encoders\**\*">
+      <Link>encoders\%(RecursiveDir)%(FileName)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
 </Project>

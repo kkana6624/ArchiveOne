@@ -55,14 +55,19 @@ public sealed class RippingPipeline : IRippingPipeline
 
         try
         {
-            // Create channel for audio data streaming
-            var channel = Channel.CreateBounded<ReadOnlyMemory<byte>>(
-                new BoundedChannelOptions(ChannelCapacity)
-                {
-                    FullMode = BoundedChannelFullMode.Wait,
-                    SingleReader = false, // Multiple encoders
-                    SingleWriter = true   // Single ripper
-                });
+            // Create SEPARATE channels for each encoder (broadcast pattern)
+            var channels = new List<Channel<ReadOnlyMemory<byte>>>();
+            for (int i = 0; i < outputPaths.Count; i++)
+            {
+                var channel = Channel.CreateBounded<ReadOnlyMemory<byte>>(
+                    new BoundedChannelOptions(ChannelCapacity)
+                    {
+                        FullMode = BoundedChannelFullMode.Wait,
+                        SingleReader = true,  // Each encoder has its own channel
+                        SingleWriter = true   // Only the producer writes
+                    });
+                channels.Add(channel);
+            }
 
             // Create progress aggregator
             var progressAggregator = new ProgressAggregator(
@@ -84,22 +89,23 @@ public sealed class RippingPipeline : IRippingPipeline
 
             try
             {
-                // Start producer task (ripping)
-                var producerTask = ProduceAsync(
+                // Start producer task (ripping) - writes to ALL channels
+                var producerTask = ProduceBroadcastAsync(
                     track,
-                    channel.Writer,
+                    channels.Select(c => c.Writer).ToList(),
                     progressAggregator,
                     cancellationToken);
 
-                // Start consumer tasks (encoding)
-                var consumerTasks = encoderStreams.Select(es =>
-                    ConsumeAsync(
-                        es.Stream,
-                        es.EncoderName,
-                        channel.Reader,
-                        progressAggregator,
-                        cancellationToken)
-                ).ToArray();
+                // Start consumer tasks (encoding) - each reads from its own channel
+                var consumerTasks = encoderStreams
+                    .Select((es, index) =>
+                        ConsumeAsync(
+                            es.Stream,
+                            es.EncoderName,
+                            channels[index].Reader,
+                            progressAggregator,
+                            cancellationToken))
+                    .ToArray();
 
                 // Wait for producer to complete
                 await producerTask;
@@ -164,49 +170,42 @@ public sealed class RippingPipeline : IRippingPipeline
     }
 
     /// <summary>
-    /// Producer: Reads audio data from CD and writes to channel.
+    /// Producer: Reads audio data from CD and broadcasts to ALL encoder channels.
+    /// This ensures each encoder receives the complete data stream.
     /// </summary>
-    private async Task ProduceAsync(
+    private async Task ProduceBroadcastAsync(
         Track track,
-        ChannelWriter<ReadOnlyMemory<byte>> writer,
+        List<ChannelWriter<ReadOnlyMemory<byte>>> writers,
         ProgressAggregator progressAggregator,
         CancellationToken cancellationToken)
     {
         try
         {
-            _logger.LogDebug("Producer started for Track {TrackNumber}", track.Number);
+            _logger.LogDebug("Producer started for Track {TrackNumber} with {EncoderCount} channel(s)",
+                track.Number, writers.Count);
 
-            // Use SecureRipperService to read track data
-            var result = await _ripper.ReadTrackSecurelyAsync(
+            // Stream audio data from CD
+            await foreach (var chunk in _ripper.StreamTrackSecurelyAsync(
                 track,
                 progress: new Progress<RippingProgress>(rippingProgress =>
                 {
                     progressAggregator.UpdateRippingProgress(rippingProgress);
                 }),
-                cancellationToken);
-
-            if (result.IsFailure)
-            {
-                _logger.LogError("Ripping failed: {Error}", result.Error!.Value.Message);
-                throw new InvalidOperationException($"Ripping failed: {result.Error.Value.Message}");
-            }
-
-            var audioData = result.Value;
-
-            // Write audio data to channel in chunks
-            int offset = 0;
-            while (offset < audioData.Length)
+                cancellationToken))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                int chunkSize = Math.Min(ChunkSizeInBytes, audioData.Length - offset);
-                var chunk = new ReadOnlyMemory<byte>(audioData, offset, chunkSize);
+                // Broadcast chunk to ALL encoder channels
+                // Each encoder gets a COPY of the data
+                foreach (var writer in writers)
+                {
+                    // Create a copy for each encoder (prevents data sharing issues)
+                    var chunkCopy = chunk.ToArray().AsMemory();
+                    await writer.WriteAsync(chunkCopy, cancellationToken);
+                }
 
-                await writer.WriteAsync(chunk, cancellationToken);
-
-                offset += chunkSize;
-
-                _logger.LogTrace("Produced chunk: {Offset}/{Total} bytes", offset, audioData.Length);
+                _logger.LogTrace("Broadcasted chunk: {Size} bytes to {Count} encoder(s)",
+                    chunk.Length, writers.Count);
             }
 
             _logger.LogDebug("Producer completed for Track {TrackNumber}", track.Number);
@@ -218,8 +217,11 @@ public sealed class RippingPipeline : IRippingPipeline
         }
         finally
         {
-            // Signal completion to consumers
-            writer.Complete();
+            // Signal completion to ALL consumers
+            foreach (var writer in writers)
+            {
+                writer.Complete();
+            }
         }
     }
 
