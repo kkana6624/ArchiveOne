@@ -13,7 +13,8 @@ public readonly record struct Disc
     public IReadOnlyList<Track> Tracks { get; init; }
 
     /// <summary>
-    /// Gets the total duration of all tracks.
+    /// Gets the total duration of all audio tracks.
+    /// Data tracks are excluded from the total duration calculation.
     /// </summary>
     public TimeSpan TotalDuration { get; init; }
 
@@ -46,8 +47,9 @@ public readonly record struct Disc
             );
         }
 
+        // Calculate total duration from audio tracks only
         var totalDuration = TimeSpan.Zero;
-        foreach (var track in trackList)
+        foreach (var track in trackList.Where(t => t.IsAudioTrack))
         {
             totalDuration += track.Duration;
         }

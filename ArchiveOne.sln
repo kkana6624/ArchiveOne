@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
-VisualStudioVersion = 18.0.11222.15 d18.0
+VisualStudioVersion = 18.0.11222.15
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArchiveOne.Domain", "ArchiveOne.Domain\ArchiveOne.Domain.csproj", "{F6854BFA-B14C-4BB5-A21B-43FF76D771CB}"
 EndProject
@@ -14,8 +14,27 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "docs", "docs", "{368C3A73-D164-45DB-A738-6126EA4D98AC}"
 	ProjectSection(SolutionItems) = preProject
 		docs\ARCHITECTURE.md = docs\ARCHITECTURE.md
+		docs\DETAILEDREQUIREMENTSSPECIFICATION.md = docs\DETAILEDREQUIREMENTSSPECIFICATION.md
+		docs\GIT_COMMIT_MESSAGE.md = docs\GIT_COMMIT_MESSAGE.md
+		docs\PHASE3_COMPLETION_AND_HANDOVER.md = docs\PHASE3_COMPLETION_AND_HANDOVER.md
+		docs\PHASE3_FINAL_CHECKLIST.md = docs\PHASE3_FINAL_CHECKLIST.md
+		docs\PHASE3_QUICK_SUMMARY.md = docs\PHASE3_QUICK_SUMMARY.md
 		docs\PLAN.md = docs\PLAN.md
 		docs\REQUIREMENTS.md = docs\REQUIREMENTS.md
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArchiveOne.ConsoleApp", "ArchiveOne.ConsoleApp\ArchiveOne.ConsoleApp.csproj", "{A05EFAA4-CB94-E595-4C68-9CFE2894734F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ArchiveOne.Presentation", "ArchiveOne.Presentation\ArchiveOne.Presentation.csproj", "{C70BD162-9A20-6063-1B1C-F20566E66E5F}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "encoders", "encoders", "{126AD5FB-34F3-4A7C-B17B-9A0A04361310}"
+	ProjectSection(SolutionItems) = preProject
+		encoders\flac.exe = encoders\flac.exe
+		encoders\lame.exe = encoders\lame.exe
+		encoders\libFLAC++.dll = encoders\libFLAC++.dll
+		encoders\libFLAC.dll = encoders\libFLAC.dll
+		encoders\README.md = encoders\README.md
+		encoders\VERSION.md = encoders\VERSION.md
 	EndProjectSection
 EndProject
 Global
@@ -76,6 +95,30 @@ Global
 		{8C7BFE36-3C6D-4F5C-9E94-A28E846A244C}.Release|x64.Build.0 = Release|Any CPU
 		{8C7BFE36-3C6D-4F5C-9E94-A28E846A244C}.Release|x86.ActiveCfg = Release|Any CPU
 		{8C7BFE36-3C6D-4F5C-9E94-A28E846A244C}.Release|x86.Build.0 = Release|Any CPU
+		{A05EFAA4-CB94-E595-4C68-9CFE2894734F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A05EFAA4-CB94-E595-4C68-9CFE2894734F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A05EFAA4-CB94-E595-4C68-9CFE2894734F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A05EFAA4-CB94-E595-4C68-9CFE2894734F}.Debug|x64.Build.0 = Debug|Any CPU
+		{A05EFAA4-CB94-E595-4C68-9CFE2894734F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A05EFAA4-CB94-E595-4C68-9CFE2894734F}.Debug|x86.Build.0 = Debug|Any CPU
+		{A05EFAA4-CB94-E595-4C68-9CFE2894734F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A05EFAA4-CB94-E595-4C68-9CFE2894734F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A05EFAA4-CB94-E595-4C68-9CFE2894734F}.Release|x64.ActiveCfg = Release|Any CPU
+		{A05EFAA4-CB94-E595-4C68-9CFE2894734F}.Release|x64.Build.0 = Release|Any CPU
+		{A05EFAA4-CB94-E595-4C68-9CFE2894734F}.Release|x86.ActiveCfg = Release|Any CPU
+		{A05EFAA4-CB94-E595-4C68-9CFE2894734F}.Release|x86.Build.0 = Release|Any CPU
+		{C70BD162-9A20-6063-1B1C-F20566E66E5F}.Debug|Any CPU.ActiveCfg = Debug|x64
+		{C70BD162-9A20-6063-1B1C-F20566E66E5F}.Debug|Any CPU.Build.0 = Debug|x64
+		{C70BD162-9A20-6063-1B1C-F20566E66E5F}.Debug|x64.ActiveCfg = Debug|x64
+		{C70BD162-9A20-6063-1B1C-F20566E66E5F}.Debug|x64.Build.0 = Debug|x64
+		{C70BD162-9A20-6063-1B1C-F20566E66E5F}.Debug|x86.ActiveCfg = Debug|x64
+		{C70BD162-9A20-6063-1B1C-F20566E66E5F}.Debug|x86.Build.0 = Debug|x64
+		{C70BD162-9A20-6063-1B1C-F20566E66E5F}.Release|Any CPU.ActiveCfg = Release|x64
+		{C70BD162-9A20-6063-1B1C-F20566E66E5F}.Release|Any CPU.Build.0 = Release|x64
+		{C70BD162-9A20-6063-1B1C-F20566E66E5F}.Release|x64.ActiveCfg = Release|x64
+		{C70BD162-9A20-6063-1B1C-F20566E66E5F}.Release|x64.Build.0 = Release|x64
+		{C70BD162-9A20-6063-1B1C-F20566E66E5F}.Release|x86.ActiveCfg = Release|x64
+		{C70BD162-9A20-6063-1B1C-F20566E66E5F}.Release|x86.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
