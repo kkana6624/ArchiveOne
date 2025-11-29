@@ -8,6 +8,8 @@
   <ItemGroup>
     <!-- Windows CD-ROM API用のP/Invoke準備 -->
     <PackageReference Include="System.Management" Version="10.0.0" />
+    <!-- タグ書き込み用ライブラリ -->
+    <PackageReference Include="TagLibSharp" Version="2.3.0" />
   </ItemGroup>
 
   <PropertyGroup>
