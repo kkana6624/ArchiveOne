@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using ArchiveOne.Presentation.ViewModels;
 using System.ComponentModel;
 using ArchiveOne.Domain.Entities;
@@ -8,19 +7,10 @@ using System.Diagnostics;
 
 namespace ArchiveOne.Presentation;
 
-/// <summary>
-/// The main window of the application.
-/// </summary>
 public sealed partial class MainWindow : Window
 {
-    /// <summary>
-    /// Gets the view model for this window.
-    /// </summary>
     public MainViewModel ViewModel { get; }
 
-    /// <summary>
-    /// Initializes a new instance of the MainWindow class.
-    /// </summary>
     public MainWindow(MainViewModel viewModel)
     {
         ViewModel = viewModel;
@@ -28,17 +18,13 @@ public sealed partial class MainWindow : Window
 
         Debug.WriteLine("[MainWindow] Initializing...");
 
-        // WinUI 3でウィンドウサイズを設定
+        // Window size setup
         var hWnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
         var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hWnd);
         var appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
         
-        // ウィンドウサイズの設定（サイドバーレイアウト + 複数エンコーダー情報表示用）
-        // 幅: 1430px (サイドバー380px + メイン1050px)
-        // 高さ: 900px (複数スクロール考慮)
         appWindow.Resize(new Windows.Graphics.SizeInt32 { Width = 1430, Height = 900 });
         
-        // リサイズ設定
         var presenter = appWindow.Presenter as Microsoft.UI.Windowing.OverlappedPresenter;
         if (presenter != null)
         {
@@ -47,12 +33,23 @@ public sealed partial class MainWindow : Window
             presenter.IsMinimizable = true;
         }
 
-        Debug.WriteLine("[MainWindow] Window size set to 1430x900 with resize enabled");
-
-        // ウィンドウクローズイベントをフック
+        // Window close event
         this.Closed += OnWindowClosed;
 
-        // 手動イベント接続
+        // Setup event handlers
+        SetupEventHandlers();
+
+        // Property change handlers
+        ViewModel.PropertyChanged += ViewModel_PropertyChanged;
+
+        // Initialize UI
+        UpdateUI();
+
+        Debug.WriteLine("[MainWindow] Initialization complete");
+    }
+
+    private void SetupEventHandlers()
+    {
         DetectDrivesButton.Click += async (s, e) =>
         {
             Debug.WriteLine("[MainWindow] DetectDrivesButton clicked");
@@ -109,27 +106,15 @@ public sealed partial class MainWindow : Window
             Debug.WriteLine($"[MainWindow] Output directory changed: {OutputDirectoryTextBox.Text}");
             ViewModel.OutputDirectory = OutputDirectoryTextBox.Text;
         };
-
-        // プロパティ変更監視
-        ViewModel.PropertyChanged += ViewModel_PropertyChanged;
-
-        Debug.WriteLine("[MainWindow] Event handlers registered");
-
-        // 初期状態の設定
-        UpdateUI();
-
-        Debug.WriteLine("[MainWindow] Initialization complete");
     }
 
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
         Debug.WriteLine("[MainWindow] Window closing - cleaning up resources");
 
-        // イベントハンドラーの解除
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         Debug.WriteLine("[MainWindow] PropertyChanged event unsubscribed");
 
-        // ViewModelの破棄
         if (ViewModel is IDisposable disposable)
         {
             disposable.Dispose();
@@ -143,7 +128,6 @@ public sealed partial class MainWindow : Window
     {
         Debug.WriteLine($"[MainWindow] ViewModel property changed: {e.PropertyName}");
 
-        // UI更新はUIスレッドで実行する必要がある
         DispatcherQueue.TryEnqueue(() =>
         {
             switch (e.PropertyName)
@@ -272,9 +256,6 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>
-    /// Handles the settings button click for encoder configurations.
-    /// </summary>
     private void OnSettingsButtonClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button button && button.DataContext is EncoderConfigViewModel encoderConfig)
@@ -290,17 +271,13 @@ public sealed partial class MainWindow : Window
         {
             Debug.WriteLine("[MainWindow] Opening folder picker");
 
-            // WinUI 3のFolderPickerを使用
             var folderPicker = new Windows.Storage.Pickers.FolderPicker();
             
-            // ウィンドウハンドルを初期化
             var hWnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
             WinRT.Interop.InitializeWithWindow.Initialize(folderPicker, hWnd);
             
-            // ファイル種別フィルタ（フォルダーピッカーには必須）
             folderPicker.FileTypeFilter.Add("*");
             
-            // フォルダーピッカーを表示
             var folder = await folderPicker.PickSingleFolderAsync();
             
             if (folder != null)

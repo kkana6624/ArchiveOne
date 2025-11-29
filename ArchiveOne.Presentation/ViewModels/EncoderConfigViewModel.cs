@@ -47,6 +47,32 @@ public partial class EncoderConfigViewModel : ObservableObject
     private bool _mp3UsePreset = true;
 
     /// <summary>
+    /// Gets or sets the MP3 bitrate index for ComboBox binding (0=128, 1=192, 2=256, 3=320).
+    /// </summary>
+    public int Mp3BitrateIndex
+    {
+        get => Mp3Bitrate switch
+        {
+            128 => 0,
+            192 => 1,
+            256 => 2,
+            320 => 3,
+            _ => 3 // Default to 320 kbps
+        };
+        set
+        {
+            Mp3Bitrate = value switch
+            {
+                0 => 128,
+                1 => 192,
+                2 => 256,
+                3 => 320,
+                _ => 320
+            };
+        }
+    }
+
+    /// <summary>
     /// Gets whether this is a FLAC encoder.
     /// </summary>
     public bool IsFlac => EncoderName == "FLAC";
@@ -181,6 +207,11 @@ public partial class EncoderConfigViewModel : ObservableObject
         OnPropertyChanged(nameof(IsCbrMode));
         OnPropertyChanged(nameof(IsAbrMode));
         OnPropertyChanged(nameof(Mp3VbrDescription));
+    }
+
+    partial void OnMp3BitrateChanged(int value)
+    {
+        OnPropertyChanged(nameof(Mp3BitrateIndex));
     }
 
     partial void OnMp3VbrQualityChanged(int value)
