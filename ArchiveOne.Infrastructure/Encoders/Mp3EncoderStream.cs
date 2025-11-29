@@ -45,7 +45,7 @@ internal sealed class Mp3EncoderStream : IEncoderStream
     /// <summary>
     /// Initializes the lame.exe process and prepares for streaming.
     /// </summary>
-    public async Task InitializeAsync(CancellationToken cancellationToken = default)
+    public async Task InitializeAsync(CancellationToken _ = default)
     {
         try
         {
@@ -186,8 +186,9 @@ internal sealed class Mp3EncoderStream : IEncoderStream
                     "MP3 encoding completed but output file not found"));
             }
 
+            var outputFileSize = new FileInfo(_outputPath).Length;
             _logger.LogInformation("MP3 encoding completed: {OutputPath} ({InputBytes} -> {OutputBytes} bytes)",
-                _outputPath, _writtenBytes, new FileInfo(_outputPath).Length);
+                _outputPath, _writtenBytes, outputFileSize);
 
             return Result.Success();
         }
@@ -222,8 +223,24 @@ internal sealed class Mp3EncoderStream : IEncoderStream
             {
                 if (!_process.HasExited)
                 {
-                    _process.Kill();
-                    await _process.WaitForExitAsync();
+                    try
+                    {
+                        // Wait for graceful exit with timeout
+                        var exitTask = _process.WaitForExitAsync();
+                        var timeoutTask = Task.Delay(2000); // 2 second timeout
+                        
+                        if (await Task.WhenAny(exitTask, timeoutTask) == timeoutTask)
+                        {
+                            // Timeout - force kill
+                            _logger.LogWarning("MP3 encoder process did not exit gracefully, forcing termination");
+                            _process.Kill();
+                            await _process.WaitForExitAsync();
+                        }
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // Process already exited
+                    }
                 }
                 _process.Dispose();
                 _process = null;

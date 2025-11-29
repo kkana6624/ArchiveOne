@@ -14,7 +14,7 @@ namespace ArchiveOne.Presentation.ViewModels;
 /// <summary>
 /// Main view model for the application.
 /// </summary>
-public partial class MainViewModel : ObservableObject
+public partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly IDriveDetectionService _driveDetectionService;
     private readonly ILogger<MainViewModel> _logger;
@@ -27,7 +27,7 @@ public partial class MainViewModel : ObservableObject
     private bool _isLoading;
 
     [ObservableProperty]
-    private ObservableCollection<CdDriveInfo> _availableDrives = new();
+    private ObservableCollection<CdDriveInfo> _availableDrives = [];
 
     [ObservableProperty]
     private CdDriveInfo? _selectedDrive;
@@ -36,7 +36,7 @@ public partial class MainViewModel : ObservableObject
     private Disc? _loadedDisc;
 
     [ObservableProperty]
-    private ObservableCollection<TrackViewModel> _tracks = new();
+    private ObservableCollection<TrackViewModel> _tracks = [];
 
     [ObservableProperty]
     private double _overallProgress;
@@ -51,12 +51,14 @@ public partial class MainViewModel : ObservableObject
     private bool _canStartRip;
 
     [ObservableProperty]
-    private ObservableCollection<EncoderConfigViewModel> _encoderConfigs = new();
+    private ObservableCollection<EncoderConfigViewModel> _encoderConfigs = [];
 
     private CancellationTokenSource? _cancellationTokenSource;
 
     [ObservableProperty]
     private bool _isRipping;
+
+    private bool _isDisposed;
 
     /// <summary>
     /// Initializes a new instance of the MainViewModel class.
@@ -218,7 +220,7 @@ public partial class MainViewModel : ObservableObject
                 Tracks.Add(new TrackViewModel(track));
             }
 
-            CanStartRip = Tracks.Any();
+            CanStartRip = Tracks.Count > 0;
             StatusMessage = $"Loaded: {Tracks.Count} audio track(s), Total: {disc.TotalDuration:mm\\:ss}";
             
             _logger.LogInformation("Loaded disc with {Count} audio tracks", Tracks.Count);
@@ -272,10 +274,11 @@ public partial class MainViewModel : ObservableObject
             CanStartRip = false;
             StatusMessage = $"Ripping {selectedTracks.Count} track(s) to {enabledEncoders.Count} format(s)...";
 
+            var encoderNamesList = string.Join(", ", enabledEncoders.Select(e => e.EncoderName));
             _logger.LogInformation("Starting rip of {Count} tracks to {Formats} formats: {EncoderNames}", 
                 selectedTracks.Count, 
                 enabledEncoders.Count,
-                string.Join(", ", enabledEncoders.Select(e => e.EncoderName)));
+                encoderNamesList);
 
             // Create output directory
             Directory.CreateDirectory(OutputDirectory);
@@ -525,5 +528,42 @@ public partial class MainViewModel : ObservableObject
         Tracks.Clear();
         CanStartRip = false;
         StatusMessage = value != null ? $"Selected: {value.DisplayName}" : "No drive selected";
+    }
+
+    /// <summary>
+    /// Releases all resources used by the MainViewModel.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_isDisposed)
+            return;
+
+        _logger.LogInformation("Disposing MainViewModel");
+        System.Diagnostics.Debug.WriteLine("[MainViewModel] Dispose called");
+
+        // Cancel any ongoing operations
+        if (_cancellationTokenSource != null && !_cancellationTokenSource.IsCancellationRequested)
+        {
+            _cancellationTokenSource.Cancel();
+        }
+
+        // Dispose cancellation token source
+        _cancellationTokenSource?.Dispose();
+        _cancellationTokenSource = null;
+
+        _isDisposed = true;
+        System.Diagnostics.Debug.WriteLine("[MainViewModel] Dispose completed");
+
+        // Suppress finalization since Dispose has been called
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    /// Finalizer to detect resource leaks.
+    /// </summary>
+    ~MainViewModel()
+    {
+        System.Diagnostics.Debug.WriteLine("[MainViewModel] Finalizer called - potential resource leak detected!");
+        _logger.LogWarning("MainViewModel finalizer called - Dispose was not called properly");
     }
 }
