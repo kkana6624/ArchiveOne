@@ -63,13 +63,21 @@ public sealed class MusicBrainzClient : IMusicBrainzClient, IDisposable
             await EnforceRateLimitAsync(cancellationToken);
 
             var urlPath = $"discid/{discId}?fmt=json&inc=recordings+artist-credits+labels";
-            _logger.LogInformation("MusicBrainz API request: {Url}", urlPath);
+            
+            // Log with structured parameters to avoid CA1873
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("MusicBrainz API request: discid/{DiscId}?fmt=json&inc=recordings+artist-credits+labels", discId);
+            }
 
             var response = await _httpClient.GetAsync(urlPath, cancellationToken);
 
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
-                _logger.LogWarning("DiscID not found in MusicBrainz: {DiscId}", discId);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("DiscID not found in MusicBrainz: {DiscId}", discId);
+                }
                 return Result<IReadOnlyList<Release>>.Failure(
                     new Error("DISCID_NOT_FOUND", "DiscID not found in MusicBrainz database"));
             }
@@ -90,26 +98,38 @@ public sealed class MusicBrainzClient : IMusicBrainzClient, IDisposable
                 .ToList()
                 .AsReadOnly();
 
-            _logger.LogInformation("Found {Count} release(s) for DiscID: {DiscId}", 
-                releases.Count, discId);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Found {Count} release(s) for DiscID: {DiscId}", 
+                    releases.Count, discId);
+            }
 
             return Result<IReadOnlyList<Release>>.Success(releases);
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "HTTP error querying MusicBrainz for DiscID: {DiscId}", discId);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "HTTP error querying MusicBrainz for DiscID: {DiscId}", discId);
+            }
             return Result<IReadOnlyList<Release>>.Failure(
                 new Error("MUSICBRAINZ_API_ERROR", $"MusicBrainz API error: {ex.Message}"));
         }
         catch (JsonException ex)
         {
-            _logger.LogError(ex, "JSON parsing error for MusicBrainz response");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "JSON parsing error for MusicBrainz response");
+            }
             return Result<IReadOnlyList<Release>>.Failure(
                 new Error("MUSICBRAINZ_PARSE_ERROR", "Failed to parse MusicBrainz response"));
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Unexpected error querying MusicBrainz");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Unexpected error querying MusicBrainz");
+            }
             return Result<IReadOnlyList<Release>>.Failure(
                 new Error(ErrorCodes.UnknownError, ex.Message));
         }
@@ -131,7 +151,12 @@ public sealed class MusicBrainzClient : IMusicBrainzClient, IDisposable
             await EnforceRateLimitAsync(cancellationToken);
 
             var coverArtUrl = $"{CoverArtArchiveBaseUrl}release/{releaseId}/front";
-            _logger.LogInformation("Cover Art Archive request: {Url}", coverArtUrl);
+            
+            // Log with structured parameters to avoid CA1873
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Cover Art Archive request: release/{ReleaseId}/front", releaseId);
+            }
 
             // HEAD request to check if cover art exists
             var response = await _httpClient.SendAsync(
@@ -140,25 +165,37 @@ public sealed class MusicBrainzClient : IMusicBrainzClient, IDisposable
 
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
-                _logger.LogWarning("Cover art not found for release: {ReleaseId}", releaseId);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Cover art not found for release: {ReleaseId}", releaseId);
+                }
                 return Result<string>.Failure(
                     new Error("COVER_ART_NOT_FOUND", "Cover art not available for this release"));
             }
 
             response.EnsureSuccessStatusCode();
 
-            _logger.LogInformation("Cover art found for release: {ReleaseId}", releaseId);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Cover art found for release: {ReleaseId}", releaseId);
+            }
             return Result<string>.Success(coverArtUrl);
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "HTTP error getting cover art for release: {ReleaseId}", releaseId);
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "HTTP error getting cover art for release: {ReleaseId}", releaseId);
+            }
             return Result<string>.Failure(
                 new Error("COVER_ART_API_ERROR", $"Cover Art API error: {ex.Message}"));
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Unexpected error getting cover art");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Unexpected error getting cover art");
+            }
             return Result<string>.Failure(
                 new Error(ErrorCodes.UnknownError, ex.Message));
         }
@@ -179,25 +216,38 @@ public sealed class MusicBrainzClient : IMusicBrainzClient, IDisposable
         {
             await EnforceRateLimitAsync(cancellationToken);
 
-            _logger.LogInformation("Downloading cover art: {Url}", coverArtUrl);
+            // Log with structured parameter to avoid CA1873
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Downloading cover art from URL: {Url}", coverArtUrl);
+            }
 
             var response = await _httpClient.GetAsync(coverArtUrl, cancellationToken);
             response.EnsureSuccessStatusCode();
 
             var imageData = await response.Content.ReadAsByteArrayAsync(cancellationToken);
 
-            _logger.LogInformation("Downloaded cover art: {Size} bytes", imageData.Length);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Downloaded cover art: {Size} bytes", imageData.Length);
+            }
             return Result<byte[]>.Success(imageData);
         }
         catch (HttpRequestException ex)
         {
-            _logger.LogError(ex, "HTTP error downloading cover art");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "HTTP error downloading cover art");
+            }
             return Result<byte[]>.Failure(
                 new Error("COVER_ART_DOWNLOAD_ERROR", $"Failed to download cover art: {ex.Message}"));
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Unexpected error downloading cover art");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Unexpected error downloading cover art");
+            }
             return Result<byte[]>.Failure(
                 new Error(ErrorCodes.UnknownError, ex.Message));
         }
@@ -215,7 +265,11 @@ public sealed class MusicBrainzClient : IMusicBrainzClient, IDisposable
             if (timeSinceLastRequest.TotalMilliseconds < RateLimitDelayMs)
             {
                 var delay = RateLimitDelayMs - (int)timeSinceLastRequest.TotalMilliseconds;
-                _logger.LogDebug("Rate limit delay: {Delay}ms", delay);
+                
+                if (_logger.IsEnabled(LogLevel.Debug))
+                {
+                    _logger.LogDebug("Rate limit delay: {Delay}ms", delay);
+                }
                 await Task.Delay(delay, cancellationToken);
             }
 
@@ -235,7 +289,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient, IDisposable
         var artist = mbRelease.ArtistCredit?.FirstOrDefault()?.Name ?? "Unknown Artist";
         var artistCredits = mbRelease.ArtistCredit?
             .Select(ac => ac.Name)
-            .Where(name => name != null)
+            .OfType<string>() // Explicitly filter out nulls and convert to IEnumerable<string>
             .ToList()
             .AsReadOnly();
 
