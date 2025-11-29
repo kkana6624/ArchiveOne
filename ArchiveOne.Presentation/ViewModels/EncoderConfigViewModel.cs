@@ -157,8 +157,7 @@ public partial class EncoderConfigViewModel : ObservableObject
     /// </summary>
     public void ToggleSettings()
     {
-        _isSettingsExpanded = !_isSettingsExpanded;
-        OnPropertyChanged(nameof(IsSettingsExpanded));
+        IsSettingsExpanded = !IsSettingsExpanded;
     }
 
     // Property change notifications for computed properties
