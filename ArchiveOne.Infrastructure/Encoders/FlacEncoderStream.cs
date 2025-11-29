@@ -44,7 +44,7 @@ internal sealed class FlacEncoderStream : IEncoderStream
     /// <summary>
     /// Initializes the flac.exe process and prepares for streaming.
     /// </summary>
-    public async Task InitializeAsync(CancellationToken cancellationToken = default)
+    public async Task InitializeAsync(CancellationToken _ = default)
     {
         try
         {
@@ -186,8 +186,9 @@ internal sealed class FlacEncoderStream : IEncoderStream
                     "FLAC encoding completed but output file not found"));
             }
 
+            var outputFileSize = new FileInfo(_outputPath).Length;
             _logger.LogInformation("FLAC encoding completed: {OutputPath} ({InputBytes} -> {OutputBytes} bytes)",
-                _outputPath, _writtenBytes, new FileInfo(_outputPath).Length);
+                _outputPath, _writtenBytes, outputFileSize);
 
             return Result.Success();
         }

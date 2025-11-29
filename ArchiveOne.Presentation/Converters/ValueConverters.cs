@@ -70,6 +70,7 @@ public class EnumToIntConverter : IValueConverter
         {
             return Enum.ToObject(targetType, intValue);
         }
-        return Enum.GetValues(targetType).GetValue(0);
+        // NullˆÀ‘S: Enum‚ÌÅ‰‚Ì’l‚ğæ“¾Anull‚Ìê‡‚Í0‚ğ•Ô‚·
+        return Enum.GetValues(targetType).GetValue(0) ?? 0;
     }
 }

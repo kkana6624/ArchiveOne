@@ -12,6 +12,8 @@
     <!-- Enable self-contained Windows App SDK for unpackaged deployment -->
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <SelfContained>true</SelfContained>
+    <!-- Enable unsafe blocks for WinRT generic type marshalling -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>

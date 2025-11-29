@@ -27,7 +27,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private bool _isLoading;
 
     [ObservableProperty]
-    private ObservableCollection<CdDriveInfo> _availableDrives = new();
+    private ObservableCollection<CdDriveInfo> _availableDrives = [];
 
     [ObservableProperty]
     private CdDriveInfo? _selectedDrive;
@@ -36,7 +36,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private Disc? _loadedDisc;
 
     [ObservableProperty]
-    private ObservableCollection<TrackViewModel> _tracks = new();
+    private ObservableCollection<TrackViewModel> _tracks = [];
 
     [ObservableProperty]
     private double _overallProgress;
@@ -51,7 +51,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private bool _canStartRip;
 
     [ObservableProperty]
-    private ObservableCollection<EncoderConfigViewModel> _encoderConfigs = new();
+    private ObservableCollection<EncoderConfigViewModel> _encoderConfigs = [];
 
     private CancellationTokenSource? _cancellationTokenSource;
 
@@ -220,7 +220,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
                 Tracks.Add(new TrackViewModel(track));
             }
 
-            CanStartRip = Tracks.Any();
+            CanStartRip = Tracks.Count > 0;
             StatusMessage = $"Loaded: {Tracks.Count} audio track(s), Total: {disc.TotalDuration:mm\\:ss}";
             
             _logger.LogInformation("Loaded disc with {Count} audio tracks", Tracks.Count);
@@ -274,10 +274,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             CanStartRip = false;
             StatusMessage = $"Ripping {selectedTracks.Count} track(s) to {enabledEncoders.Count} format(s)...";
 
+            var encoderNamesList = string.Join(", ", enabledEncoders.Select(e => e.EncoderName));
             _logger.LogInformation("Starting rip of {Count} tracks to {Formats} formats: {EncoderNames}", 
                 selectedTracks.Count, 
                 enabledEncoders.Count,
-                string.Join(", ", enabledEncoders.Select(e => e.EncoderName)));
+                encoderNamesList);
 
             // Create output directory
             Directory.CreateDirectory(OutputDirectory);
@@ -552,6 +553,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         _isDisposed = true;
         System.Diagnostics.Debug.WriteLine("[MainViewModel] Dispose completed");
+
+        // Suppress finalization since Dispose has been called
+        GC.SuppressFinalize(this);
     }
 
     /// <summary>
