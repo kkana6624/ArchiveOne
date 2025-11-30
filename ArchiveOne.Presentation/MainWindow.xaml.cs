@@ -36,18 +36,10 @@ public sealed partial class MainWindow : Window
         // Window close event
         this.Closed += OnWindowClosed;
 
-        // Setup event handlers
-        SetupEventHandlers();
-
-        // Property change handlers
-        ViewModel.PropertyChanged += ViewModel_PropertyChanged;
-
-        // Initialize UI
-        UpdateUI();
-
         Debug.WriteLine("[MainWindow] Initialization complete");
     }
 
+#if false // OLD MONOLITH CODE - TO BE REMOVED (Step 1-3)
     private void SetupEventHandlers()
     {
         DetectDrivesButton.Click += async (s, e) =>
@@ -106,22 +98,6 @@ public sealed partial class MainWindow : Window
             Debug.WriteLine($"[MainWindow] Output directory changed: {OutputDirectoryTextBox.Text}");
             ViewModel.OutputDirectory = OutputDirectoryTextBox.Text;
         };
-    }
-
-    private void OnWindowClosed(object sender, WindowEventArgs args)
-    {
-        Debug.WriteLine("[MainWindow] Window closing - cleaning up resources");
-
-        ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
-        Debug.WriteLine("[MainWindow] PropertyChanged event unsubscribed");
-
-        if (ViewModel is IDisposable disposable)
-        {
-            disposable.Dispose();
-            Debug.WriteLine("[MainWindow] ViewModel disposed");
-        }
-
-        Debug.WriteLine("[MainWindow] Window cleanup completed");
     }
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -295,5 +271,24 @@ public sealed partial class MainWindow : Window
         {
             Debug.WriteLine($"[MainWindow] Error opening folder picker: {ex.Message}");
         }
+    }
+#endif // OLD MONOLITH CODE
+
+    private void OnWindowClosed(object sender, WindowEventArgs args)
+    {
+        Debug.WriteLine("[MainWindow] Window closing - cleaning up resources");
+
+#if false // OLD MONOLITH CODE
+        ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
+        Debug.WriteLine("[MainWindow] PropertyChanged event unsubscribed");
+#endif
+
+        if (ViewModel is IDisposable disposable)
+        {
+            disposable.Dispose();
+            Debug.WriteLine("[MainViewModel] ViewModel disposed");
+        }
+
+        Debug.WriteLine("[MainWindow] Window cleanup completed");
     }
 }
