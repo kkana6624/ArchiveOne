@@ -54,10 +54,53 @@ public sealed class TagLibWriter : ITagWriter
 
             _logger.LogInformation("Writing metadata to: {File}", filePath);
 
-            // TODO: Implement tag writing in Step 6.9
-            _logger.LogWarning("Tag writing not yet implemented");
+            // Open file with TagLib#
+            using var file = TagLib.File.Create(filePath);
+            var tag = file.Tag;
+
+            // Write standard tags
+            tag.Title = metadata.Title;
+            tag.Performers = new[] { metadata.Artist };
+            tag.Album = metadata.Album;
+            tag.AlbumArtists = metadata.AlbumArtist != null
+                ? new[] { metadata.AlbumArtist }
+                : null;
+            tag.Track = (uint)metadata.TrackNumber;
+            tag.TrackCount = metadata.TotalTracks.HasValue
+                ? (uint)metadata.TotalTracks.Value
+                : 0;
+            tag.Year = metadata.Year.HasValue
+                ? (uint)metadata.Year.Value
+                : 0;
+            tag.Genres = metadata.Genre != null
+                ? new[] { metadata.Genre }
+                : null;
+            tag.Comment = metadata.Comment;
+
+            // Save changes
+            file.Save();
+
+            _logger.LogInformation("Successfully wrote metadata to: {File}", filePath);
 
             return Result.Success();
+        }
+        catch (TagLib.CorruptFileException ex)
+        {
+            _logger.LogError(ex, "Corrupted file: {File}", filePath);
+            return Result.Failure(
+                new Error(
+                    ErrorCodes.TagWriteError,
+                    $"File is corrupted or not a valid audio file: {ex.Message}")
+            );
+        }
+        catch (TagLib.UnsupportedFormatException ex)
+        {
+            _logger.LogError(ex, "Unsupported format: {File}", filePath);
+            return Result.Failure(
+                new Error(
+                    ErrorCodes.UnsupportedFormat,
+                    $"File format is not supported: {ex.Message}")
+            );
         }
         catch (Exception ex)
         {
@@ -87,13 +130,47 @@ public sealed class TagLibWriter : ITagWriter
 
             _logger.LogInformation("Reading metadata from: {File}", filePath);
 
-            // TODO: Implement tag reading in Step 6.9
-            _logger.LogWarning("Tag reading not yet implemented");
+            // Open file with TagLib#
+            using var file = TagLib.File.Create(filePath);
+            var tag = file.Tag;
 
+            // Read standard tags
+            var metadata = new TrackMetadata
+            {
+                Title = tag.Title ?? "Unknown",
+                Artist = tag.FirstPerformer ?? "Unknown",
+                Album = tag.Album ?? "Unknown",
+                AlbumArtist = tag.FirstAlbumArtist,
+                TrackNumber = (int)tag.Track,
+                TotalTracks = tag.TrackCount > 0 ? (int)tag.TrackCount : null,
+                Year = tag.Year > 0 ? (int)tag.Year : null,
+                Genre = tag.FirstGenre,
+                Duration = file.Properties.Duration,
+                Comment = tag.Comment,
+                // ArchiveOneId will be read from custom tags in Step 6.10
+                ArchiveOneId = Guid.Empty
+            };
+
+            _logger.LogInformation("Successfully read metadata from: {File}", filePath);
+
+            return Result<TrackMetadata>.Success(metadata);
+        }
+        catch (TagLib.CorruptFileException ex)
+        {
+            _logger.LogError(ex, "Corrupted file: {File}", filePath);
             return Result<TrackMetadata>.Failure(
                 new Error(
                     ErrorCodes.TagReadError,
-                    "Tag reading not yet implemented")
+                    $"File is corrupted or not a valid audio file: {ex.Message}")
+            );
+        }
+        catch (TagLib.UnsupportedFormatException ex)
+        {
+            _logger.LogError(ex, "Unsupported format: {File}", filePath);
+            return Result<TrackMetadata>.Failure(
+                new Error(
+                    ErrorCodes.UnsupportedFormat,
+                    $"File format is not supported: {ex.Message}")
             );
         }
         catch (Exception ex)
