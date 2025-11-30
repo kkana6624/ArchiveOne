@@ -123,8 +123,82 @@ public partial class MetadataViewModel : ObservableObject
     /// <summary>
     /// Determines whether the search command can execute.
     /// </summary>
-    /// <returns>True if search can execute; otherwise, false.</returns>
     private bool CanSearch() => !IsSearching && !string.IsNullOrWhiteSpace(DiscId);
+
+    /// <summary>
+    /// Generates TrackMetadata from the selected Release.
+    /// Uses Phase 6 IMetadataService to create metadata with unique UUIDs.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanGenerateMetadata))]
+    private void GenerateMetadata()
+    {
+        if (SelectedRelease == null)
+        {
+            StatusMessage = "Please select a release";
+            _logger.LogWarning("Generate metadata attempted without selected release");
+            return;
+        }
+
+        try
+        {
+            StatusMessage = "Generating metadata...";
+            
+            _logger.LogInformation("Generating metadata for release: {ReleaseId} - {Title}", 
+                SelectedRelease.ReleaseId, SelectedRelease.Title);
+
+            // Create dummy tracks based on recording count
+            // In a real scenario, this would come from the loaded disc
+            var tracks = CreateDummyTracks(SelectedRelease.TrackCount);
+
+            // Use Phase 6 service to create metadata with UUIDs
+            var metadata = _metadataService.CreateTrackMetadata(
+                SelectedRelease.Release, 
+                tracks);
+
+            // Clear existing and populate with new metadata
+            TrackMetadata.Clear();
+            foreach (var meta in metadata)
+            {
+                TrackMetadata.Add(new TrackMetadataViewModel(meta));
+            }
+
+            StatusMessage = $"Generated metadata for {TrackMetadata.Count} track(s)";
+            _logger.LogInformation("Generated {Count} track metadata with UUIDs", TrackMetadata.Count);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error generating metadata for release: {ReleaseId}", 
+                SelectedRelease?.ReleaseId);
+            StatusMessage = $"Error: {ex.Message}";
+        }
+    }
+
+    /// <summary>
+    /// Determines whether the generate metadata command can execute.
+    /// </summary>
+    private bool CanGenerateMetadata() => SelectedRelease != null && !IsSearching;
+
+    /// <summary>
+    /// Creates dummy Track entities for testing.
+    /// In production, these would come from the actual CD disc.
+    /// </summary>
+    /// <param name="count">Number of tracks to create.</param>
+    /// <returns>A read-only list of dummy tracks.</returns>
+    private IReadOnlyList<Track> CreateDummyTracks(int count)
+    {
+        var tracks = new List<Track>();
+        for (int i = 0; i < count; i++)
+        {
+            tracks.Add(new Track
+            {
+                Number = i + 1,
+                StartFrame = i * 7500,      // Dummy frame positions
+                EndFrame = (i + 1) * 7500,  // (~3 minutes per track in CD frames)
+                Type = TrackType.Audio
+            });
+        }
+        return tracks.AsReadOnly();
+    }
 
     /// <summary>
     /// Notifies that CanSearch state may have changed.
@@ -135,10 +209,19 @@ public partial class MetadataViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Notifies that CanSearch state may have changed.
+    /// Notifies that command states may have changed.
     /// </summary>
     partial void OnIsSearchingChanged(bool value)
     {
         SearchByDiscIdCommand.NotifyCanExecuteChanged();
+        GenerateMetadataCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// Notifies that CanGenerateMetadata state may have changed.
+    /// </summary>
+    partial void OnSelectedReleaseChanged(ReleaseViewModel? value)
+    {
+        GenerateMetadataCommand.NotifyCanExecuteChanged();
     }
 }
