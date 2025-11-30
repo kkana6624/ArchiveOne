@@ -14,6 +14,7 @@ namespace ArchiveOne.Presentation.ViewModels;
 public partial class CdRipperViewModel : ObservableObject, IDisposable
 {
     private readonly IDriveDetectionService _driveDetectionService;
+    private readonly IMetadataService _metadataService;
     private readonly ILogger<CdRipperViewModel> _logger;
     private readonly ILoggerFactory _loggerFactory;
 
@@ -59,10 +60,12 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
 
     public CdRipperViewModel(
         IDriveDetectionService driveDetectionService,
+        IMetadataService metadataService,
         ILogger<CdRipperViewModel> logger,
         ILoggerFactory loggerFactory)
     {
         _driveDetectionService = driveDetectionService;
+        _metadataService = metadataService;
         _logger = logger;
         _loggerFactory = loggerFactory;
 
