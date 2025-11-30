@@ -31,4 +31,24 @@ public static class ErrorCodes
     // System errors
     public const string UnknownError = "UNKNOWN_ERROR";
     public const string OperationCancelled = "OPERATION_CANCELLED";
+    
+    // Metadata errors (Phase 6)
+    public const string MetadataNotFound = "METADATA_NOT_FOUND";
+    public const string MetadataServiceError = "METADATA_SERVICE_ERROR";
+    public const string InvalidMetadata = "INVALID_METADATA";
+    
+    // Cover Art errors (Phase 6)
+    public const string CoverArtNotFound = "COVER_ART_NOT_FOUND";
+    public const string CoverArtError = "COVER_ART_ERROR";
+    public const string CoverArtDownloadError = "COVER_ART_DOWNLOAD_ERROR";
+    
+    // Tag errors (Phase 6)
+    public const string TagWriteError = "TAG_WRITE_ERROR";
+    public const string TagReadError = "TAG_READ_ERROR";
+    public const string UnsupportedFormat = "UNSUPPORTED_FORMAT";
+    
+    // Network errors (Phase 6)
+    public const string NetworkError = "NETWORK_ERROR";
+    public const string FileNotFound = "FILE_NOT_FOUND";
+    public const string UnexpectedError = "UNEXPECTED_ERROR";
 }
