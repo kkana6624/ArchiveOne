@@ -28,9 +28,8 @@ public partial class MetadataViewModel : ObservableObject
     private ReleaseViewModel? _selectedRelease;
 
     // Generated metadata
-    // TODO: Step 7.3-4 - Uncomment after TrackMetadataViewModel is created
-    // [ObservableProperty]
-    // private ObservableCollection<TrackMetadataViewModel> _trackMetadata = new();
+    [ObservableProperty]
+    private ObservableCollection<TrackMetadataViewModel> _trackMetadata = new();
 
     // UI state
     [ObservableProperty]
