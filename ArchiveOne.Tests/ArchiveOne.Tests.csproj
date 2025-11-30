@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <Folder Include="Integration\" />
+    <Folder Include="Presentation\ViewModels\" />
   </ItemGroup>
 
 </Project>
