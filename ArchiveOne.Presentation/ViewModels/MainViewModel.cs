@@ -71,6 +71,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public MainViewModel(
         IDriveDetectionService driveDetectionService,
+        IMetadataService metadataService,
         ILogger<MainViewModel> logger,
         ILoggerFactory loggerFactory)
     {
@@ -85,6 +86,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             loggerFactory);
 
         MetadataVM = new MetadataViewModel(
+            metadataService,
             loggerFactory.CreateLogger<MetadataViewModel>());
 
         SettingsVM = new SettingsViewModel(
