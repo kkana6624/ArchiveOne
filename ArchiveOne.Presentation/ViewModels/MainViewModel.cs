@@ -79,9 +79,10 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _logger = logger;
         _loggerFactory = loggerFactory;
 
-        // Initialize Child ViewModels
+        // Initialize Child ViewModels (pass-through metadataService)
         CdRipperVM = new CdRipperViewModel(
             driveDetectionService,
+            metadataService,
             loggerFactory.CreateLogger<CdRipperViewModel>(),
             loggerFactory);
 
