@@ -396,7 +396,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
         }
     }
 
-    [RelayCommand(CanExecute = nameof(IsRipping))]
+    [RelayCommand(CanExecute = nameof(CanCancelRip))]
     private void CancelRip()
     {
         if (_cancellationTokenSource != null && !_cancellationTokenSource.IsCancellationRequested)
@@ -406,6 +406,11 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             _cancellationTokenSource.Cancel();
         }
     }
+
+    /// <summary>
+    /// Determines whether the cancel rip command can execute.
+    /// </summary>
+    private bool CanCancelRip() => IsRipping;
 
     private void DeleteIncompleteFiles(IEnumerable<string> filePaths)
     {
@@ -453,8 +458,30 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
         LoadedDisc = null;
         Tracks.Clear();
         CanStartRip = false;
+
+        // Update CanLoadDisc based on drive selection
+        CanLoadDisc = value != null;
+
         StatusMessage = value != null ? $"Selected: {value.DisplayName}" : "No drive selected";
         OnPropertyChanged(nameof(SelectedTrackCountString));
+    }
+
+    partial void OnCanLoadDiscChanged(bool value)
+    {
+        // Notify that LoadDisc command's CanExecute state has changed
+        LoadDiscCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnCanStartRipChanged(bool value)
+    {
+        // Notify that StartRip command's CanExecute state has changed
+        StartRipCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIsRippingChanged(bool value)
+    {
+        // Notify that CancelRip command's CanExecute state has changed
+        CancelRipCommand.NotifyCanExecuteChanged();
     }
 
     public void Dispose()
