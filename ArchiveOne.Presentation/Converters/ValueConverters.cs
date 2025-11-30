@@ -6,6 +6,7 @@ namespace ArchiveOne.Presentation;
 
 /// <summary>
 /// Converts boolean to Visibility.
+/// Supports "Inverse" parameter to invert the logic.
 /// </summary>
 public class BooleanToVisibilityConverter : IValueConverter
 {
@@ -13,6 +14,15 @@ public class BooleanToVisibilityConverter : IValueConverter
     {
         if (value is bool boolValue)
         {
+            // Check if we should invert the logic
+            bool shouldInvert = parameter is string paramStr && 
+                               paramStr.Equals("Inverse", StringComparison.OrdinalIgnoreCase);
+            
+            if (shouldInvert)
+            {
+                return boolValue ? Visibility.Collapsed : Visibility.Visible;
+            }
+            
             return boolValue ? Visibility.Visible : Visibility.Collapsed;
         }
         return Visibility.Collapsed;
@@ -22,7 +32,13 @@ public class BooleanToVisibilityConverter : IValueConverter
     {
         if (value is Visibility visibility)
         {
-            return visibility == Visibility.Visible;
+            // Check if we should invert the logic
+            bool shouldInvert = parameter is string paramStr && 
+                               paramStr.Equals("Inverse", StringComparison.OrdinalIgnoreCase);
+            
+            bool isVisible = visibility == Visibility.Visible;
+            
+            return shouldInvert ? !isVisible : isVisible;
         }
         return false;
     }
