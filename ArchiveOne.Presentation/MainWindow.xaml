@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:ArchiveOne.Presentation"
+    xmlns:views="using:ArchiveOne.Presentation.Views"
     Title="ArchiveOne - CD Ripper">
 
     <Pivot x:Name="MainPivot">
@@ -475,6 +476,19 @@
                                HorizontalAlignment="Center"/>
                 </StackPanel>
             </Grid>
+        </PivotItem>
+
+        <!-- New Components (Strangler Fig Pattern) -->
+        <PivotItem Header="New CD Ripper">
+            <views:CdRipperView DataContext="{x:Bind ViewModel.CdRipperVM}" />
+        </PivotItem>
+
+        <PivotItem Header="New Metadata">
+            <views:MetadataView DataContext="{x:Bind ViewModel.MetadataVM}" />
+        </PivotItem>
+
+        <PivotItem Header="Settings">
+            <views:SettingsView DataContext="{x:Bind ViewModel.SettingsVM}" />
         </PivotItem>
     </Pivot>
 </Window>

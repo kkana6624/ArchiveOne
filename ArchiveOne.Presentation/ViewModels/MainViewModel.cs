@@ -20,6 +20,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly ILogger<MainViewModel> _logger;
     private readonly ILoggerFactory _loggerFactory;
 
+    // Existing properties for backward compatibility / existing tab
     [ObservableProperty]
     private string _statusMessage = "Ready";
 
@@ -60,6 +61,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     private bool _isDisposed;
 
+    // New Child ViewModels
+    public CdRipperViewModel CdRipperVM { get; }
+    public MetadataViewModel MetadataVM { get; }
+    public SettingsViewModel SettingsVM { get; }
+
     /// <summary>
     /// Initializes a new instance of the MainViewModel class.
     /// </summary>
@@ -71,6 +77,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _driveDetectionService = driveDetectionService;
         _logger = logger;
         _loggerFactory = loggerFactory;
+
+        // Initialize Child ViewModels
+        CdRipperVM = new CdRipperViewModel(
+            driveDetectionService,
+            loggerFactory.CreateLogger<CdRipperViewModel>(),
+            loggerFactory);
+
+        MetadataVM = new MetadataViewModel(
+            loggerFactory.CreateLogger<MetadataViewModel>());
+
+        SettingsVM = new SettingsViewModel(
+            loggerFactory.CreateLogger<SettingsViewModel>());
 
         // Set default output directory
         OutputDirectory = Path.Combine(
@@ -540,6 +558,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         _logger.LogInformation("Disposing MainViewModel");
         System.Diagnostics.Debug.WriteLine("[MainViewModel] Dispose called");
+
+        // Dispose child view models
+        CdRipperVM.Dispose();
 
         // Cancel any ongoing operations
         if (_cancellationTokenSource != null && !_cancellationTokenSource.IsCancellationRequested)
