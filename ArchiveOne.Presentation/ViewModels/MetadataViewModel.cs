@@ -52,4 +52,93 @@ public partial class MetadataViewModel : ObservableObject
 
         _logger.LogInformation("MetadataViewModel initialized with IMetadataService");
     }
+
+    /// <summary>
+    /// Searches MusicBrainz by DiscID and populates search results.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanSearch))]
+    private async Task SearchByDiscIdAsync()
+    {
+        if (string.IsNullOrWhiteSpace(DiscId))
+        {
+            StatusMessage = "Please enter a DiscID";
+            _logger.LogWarning("Search attempted with empty DiscID");
+            return;
+        }
+
+        try
+        {
+            IsSearching = true;
+            StatusMessage = "Searching MusicBrainz...";
+            
+            _logger.LogInformation("Searching for DiscID: {DiscId}", DiscId);
+
+            var result = await _metadataService.SearchByDiscIdAsync(DiscId);
+
+            if (result.IsFailure)
+            {
+                StatusMessage = $"Search failed: {result.Error!.Value.Message}";
+                _logger.LogWarning("Search failed for DiscID {DiscId}: {Error}", 
+                    DiscId, result.Error.Value.Message);
+                SearchResults.Clear();
+                SelectedRelease = null;
+                return;
+            }
+
+            var releases = result.Value;
+            
+            SearchResults.Clear();
+            foreach (var release in releases)
+            {
+                SearchResults.Add(new ReleaseViewModel(release));
+            }
+
+            if (SearchResults.Any())
+            {
+                SelectedRelease = SearchResults.First();
+                StatusMessage = $"Found {SearchResults.Count} release(s)";
+                _logger.LogInformation("Found {Count} releases for DiscID: {DiscId}", 
+                    SearchResults.Count, DiscId);
+            }
+            else
+            {
+                StatusMessage = "No releases found";
+                SelectedRelease = null;
+                _logger.LogInformation("No releases found for DiscID: {DiscId}", DiscId);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error searching for DiscID: {DiscId}", DiscId);
+            StatusMessage = $"Error: {ex.Message}";
+            SearchResults.Clear();
+            SelectedRelease = null;
+        }
+        finally
+        {
+            IsSearching = false;
+        }
+    }
+
+    /// <summary>
+    /// Determines whether the search command can execute.
+    /// </summary>
+    /// <returns>True if search can execute; otherwise, false.</returns>
+    private bool CanSearch() => !IsSearching && !string.IsNullOrWhiteSpace(DiscId);
+
+    /// <summary>
+    /// Notifies that CanSearch state may have changed.
+    /// </summary>
+    partial void OnDiscIdChanged(string value)
+    {
+        SearchByDiscIdCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// Notifies that CanSearch state may have changed.
+    /// </summary>
+    partial void OnIsSearchingChanged(bool value)
+    {
+        SearchByDiscIdCommand.NotifyCanExecuteChanged();
+    }
 }
