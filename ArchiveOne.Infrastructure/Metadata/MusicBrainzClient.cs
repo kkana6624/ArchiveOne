@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using ArchiveOne.Application.Interfaces;
 using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
@@ -74,10 +75,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             }
 
             var json = await response.Content.ReadAsStringAsync(cancellationToken);
-
-            // TODO: Implement JSON parsing in Step 6.6
-            // For now, return empty list for successful responses
-            var releases = new List<Release>().AsReadOnly();
+            var releases = ParseReleases(json, discId);
 
             _logger.LogInformation("Found {Count} release(s) for DiscID: {DiscId}",
                 releases.Count, discId);
@@ -202,6 +200,199 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
         finally
         {
             _rateLimiter.Release();
+        }
+    }
+
+    /// <summary>
+    /// Parses MusicBrainz JSON response into Release objects.
+    /// </summary>
+    private IReadOnlyList<Release> ParseReleases(string json, string discId)
+    {
+        try
+        {
+            var options = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            };
+
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+
+            if (!root.TryGetProperty("releases", out var releasesElement))
+            {
+                return new List<Release>().AsReadOnly();
+            }
+
+            var releases = new List<Release>();
+
+            foreach (var releaseElement in releasesElement.EnumerateArray())
+            {
+                var release = ParseRelease(releaseElement, discId);
+                if (release != null)
+                {
+                    releases.Add(release);
+                }
+            }
+
+            return releases.AsReadOnly();
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogError(ex, "Failed to parse MusicBrainz JSON response");
+            return new List<Release>().AsReadOnly();
+        }
+    }
+
+    /// <summary>
+    /// Parses a single Release from JSON.
+    /// </summary>
+    private Release? ParseRelease(JsonElement releaseElement, string discId)
+    {
+        try
+        {
+            var id = releaseElement.GetProperty("id").GetString();
+            var title = releaseElement.GetProperty("title").GetString();
+
+            if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(title))
+            {
+                return null;
+            }
+
+            // Parse artist
+            var artist = "Unknown Artist";
+            if (releaseElement.TryGetProperty("artist-credit", out var artistCreditElement))
+            {
+                var firstCredit = artistCreditElement.EnumerateArray().FirstOrDefault();
+                if (firstCredit.ValueKind != JsonValueKind.Undefined)
+                {
+                    artist = firstCredit.GetProperty("name").GetString() ?? artist;
+                }
+            }
+
+            // Parse date
+            DateTime? releaseDate = null;
+            if (releaseElement.TryGetProperty("date", out var dateElement))
+            {
+                var dateString = dateElement.GetString();
+                if (!string.IsNullOrEmpty(dateString) && DateTime.TryParse(dateString, out var parsedDate))
+                {
+                    releaseDate = parsedDate;
+                }
+            }
+
+            // Parse barcode
+            string? barcode = null;
+            if (releaseElement.TryGetProperty("barcode", out var barcodeElement))
+            {
+                barcode = barcodeElement.GetString();
+            }
+
+            // Parse country
+            string? country = null;
+            if (releaseElement.TryGetProperty("country", out var countryElement))
+            {
+                country = countryElement.GetString();
+            }
+
+            // Parse recordings from media
+            var recordings = ParseRecordings(releaseElement);
+
+            return new Release
+            {
+                Id = id,
+                Title = title,
+                Artist = artist,
+                ReleaseDate = releaseDate,
+                Barcode = barcode,
+                Country = country,
+                Recordings = recordings,
+                DiscId = discId
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to parse individual release");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Parses recordings from media tracks.
+    /// </summary>
+    private IReadOnlyList<Recording> ParseRecordings(JsonElement releaseElement)
+    {
+        var recordings = new List<Recording>();
+
+        if (!releaseElement.TryGetProperty("media", out var mediaElement))
+        {
+            return recordings.AsReadOnly();
+        }
+
+        foreach (var medium in mediaElement.EnumerateArray())
+        {
+            if (!medium.TryGetProperty("tracks", out var tracksElement))
+            {
+                continue;
+            }
+
+            foreach (var trackElement in tracksElement.EnumerateArray())
+            {
+                var recording = ParseRecording(trackElement);
+                if (recording != null)
+                {
+                    recordings.Add(recording);
+                }
+            }
+        }
+
+        return recordings.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Parses a single Recording from track JSON.
+    /// </summary>
+    private Recording? ParseRecording(JsonElement trackElement)
+    {
+        try
+        {
+            if (!trackElement.TryGetProperty("recording", out var recordingElement))
+            {
+                return null;
+            }
+
+            var id = recordingElement.GetProperty("id").GetString();
+            var title = trackElement.GetProperty("title").GetString();
+            var position = trackElement.GetProperty("position").GetInt32();
+
+            if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(title))
+            {
+                return null;
+            }
+
+            // Parse duration (in milliseconds)
+            TimeSpan? duration = null;
+            if (trackElement.TryGetProperty("length", out var lengthElement))
+            {
+                var lengthMs = lengthElement.GetInt32();
+                duration = TimeSpan.FromMilliseconds(lengthMs);
+            }
+
+            // Artist defaults to track artist or empty
+            var artist = "Unknown Artist";
+
+            return new Recording
+            {
+                Id = id,
+                Title = title,
+                Artist = artist,
+                Position = position,
+                Duration = duration
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to parse individual recording");
+            return null;
         }
     }
 }
