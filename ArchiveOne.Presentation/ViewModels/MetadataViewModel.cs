@@ -21,12 +21,11 @@ public partial class MetadataViewModel : ObservableObject
     private string _discId = string.Empty;
 
     // Search results
-    // TODO: Step 7.3-3 - Uncomment after ReleaseViewModel is created
-    // [ObservableProperty]
-    // private ObservableCollection<ReleaseViewModel> _searchResults = new();
+    [ObservableProperty]
+    private ObservableCollection<ReleaseViewModel> _searchResults = new();
 
-    // [ObservableProperty]
-    // private ReleaseViewModel? _selectedRelease;
+    [ObservableProperty]
+    private ReleaseViewModel? _selectedRelease;
 
     // Generated metadata
     // TODO: Step 7.3-4 - Uncomment after TrackMetadataViewModel is created
