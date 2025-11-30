@@ -77,6 +77,24 @@ public sealed class TagLibWriter : ITagWriter
                 : null;
             tag.Comment = metadata.Comment;
 
+            // Write custom tags (UUID Anchor System)
+            WriteCustomTag(file, "ARCHIVEONE_UUID", metadata.ArchiveOneId.ToString());
+
+            if (metadata.MusicBrainzRecordingId != null)
+            {
+                WriteCustomTag(file, "MUSICBRAINZ_RECORDINGID", metadata.MusicBrainzRecordingId);
+            }
+
+            if (metadata.MusicBrainzReleaseId != null)
+            {
+                WriteCustomTag(file, "MUSICBRAINZ_RELEASEID", metadata.MusicBrainzReleaseId);
+            }
+
+            if (metadata.Isrc != null)
+            {
+                WriteCustomTag(file, "ISRC", metadata.Isrc);
+            }
+
             // Save changes
             file.Save();
 
@@ -134,6 +152,12 @@ public sealed class TagLibWriter : ITagWriter
             using var file = TagLib.File.Create(filePath);
             var tag = file.Tag;
 
+            // Read custom tags (UUID Anchor System)
+            var uuidString = ReadCustomTag(file, "ARCHIVEONE_UUID");
+            var archiveOneId = Guid.TryParse(uuidString, out var parsedUuid) 
+                ? parsedUuid 
+                : Guid.Empty;
+
             // Read standard tags
             var metadata = new TrackMetadata
             {
@@ -147,8 +171,12 @@ public sealed class TagLibWriter : ITagWriter
                 Genre = tag.FirstGenre,
                 Duration = file.Properties.Duration,
                 Comment = tag.Comment,
-                // ArchiveOneId will be read from custom tags in Step 6.10
-                ArchiveOneId = Guid.Empty
+                
+                // Custom tags
+                ArchiveOneId = archiveOneId,
+                MusicBrainzRecordingId = ReadCustomTag(file, "MUSICBRAINZ_RECORDINGID"),
+                MusicBrainzReleaseId = ReadCustomTag(file, "MUSICBRAINZ_RELEASEID"),
+                Isrc = ReadCustomTag(file, "ISRC")
             };
 
             _logger.LogInformation("Successfully read metadata from: {File}", filePath);
@@ -182,5 +210,58 @@ public sealed class TagLibWriter : ITagWriter
                     $"Tag read failed: {ex.Message}")
             );
         }
+    }
+
+    /// <summary>
+    /// Writes a custom tag to the audio file.
+    /// Supports ID3v2 (MP3) and Vorbis Comment (FLAC).
+    /// </summary>
+    private void WriteCustomTag(TagLib.File file, string key, string value)
+    {
+        // Try to get ID3v2 tag (MP3)
+        var id3Tag = file.GetTag(TagLib.TagTypes.Id3v2) as TagLib.Id3v2.Tag;
+        if (id3Tag != null)
+        {
+            // ID3v2: TXXX frame (User-defined text information)
+            var frame = TagLib.Id3v2.UserTextInformationFrame.Get(
+                id3Tag, key, true);
+            frame.Text = new[] { value };
+            return;
+        }
+
+        // Try to get Vorbis Comment tag (FLAC)
+        var vorbisTag = file.GetTag(TagLib.TagTypes.Xiph) as TagLib.Ogg.XiphComment;
+        if (vorbisTag != null)
+        {
+            // Vorbis Comment: Custom field
+            vorbisTag.SetField(key, value);
+            return;
+        }
+        
+        // WAV (RIFF INFO) doesn't support custom tags natively
+    }
+
+    /// <summary>
+    /// Reads a custom tag from the audio file.
+    /// </summary>
+    private string? ReadCustomTag(TagLib.File file, string key)
+    {
+        // Try to read from ID3v2 tag (MP3)
+        var id3Tag = file.GetTag(TagLib.TagTypes.Id3v2) as TagLib.Id3v2.Tag;
+        if (id3Tag != null)
+        {
+            var frame = TagLib.Id3v2.UserTextInformationFrame.Get(
+                id3Tag, key, false);
+            return frame?.Text.FirstOrDefault();
+        }
+
+        // Try to read from Vorbis Comment tag (FLAC)
+        var vorbisTag = file.GetTag(TagLib.TagTypes.Xiph) as TagLib.Ogg.XiphComment;
+        if (vorbisTag != null)
+        {
+            return vorbisTag.GetFirstField(key);
+        }
+
+        return null;
     }
 }
