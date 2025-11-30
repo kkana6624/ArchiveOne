@@ -83,6 +83,17 @@ public partial class App : Microsoft.UI.Xaml.Application
         services.AddTransient<ArchiveOne.Application.Interfaces.IEncoder, 
             ArchiveOne.Infrastructure.Encoders.WavEncoder>();
 
+        // Phase 6: Metadata Services
+        services.AddScoped<ArchiveOne.Application.Services.IMetadataService, 
+            ArchiveOne.Application.Services.MetadataService>();
+        services.AddScoped<ArchiveOne.Application.Interfaces.IMusicBrainzClient, 
+            ArchiveOne.Infrastructure.Metadata.MusicBrainzClient>();
+        services.AddScoped<ArchiveOne.Application.Interfaces.ITagWriter, 
+            ArchiveOne.Infrastructure.Metadata.TagLibWriter>();
+
+        // HttpClient for MusicBrainzClient
+        services.AddHttpClient();
+
         // ViewModels
         services.AddTransient<MainViewModel>();
 
