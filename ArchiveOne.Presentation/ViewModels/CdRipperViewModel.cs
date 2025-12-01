@@ -84,7 +84,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
 
     private void InitializeEncoderConfigs(List<EncoderSettings> savedSettings)
     {
-        if (savedSettings != null && savedSettings.Any())
+        if (savedSettings != null && savedSettings.Count > 0)
         {
             foreach (var setting in savedSettings)
             {
@@ -150,7 +150,10 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             IsLoading = true;
             StatusMessage = "Loading drives...";
 
-            _logger.LogInformation("Loading available CD drives");
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Loading available CD drives");
+            }
 
             var result = await _driveDetectionService.GetAvailableDrivesAsync();
 
@@ -159,7 +162,10 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
                 AvailableDrives.Clear();
                 CanLoadDisc = false;
                 StatusMessage = result.Error!.Value.Message;
-                _logger.LogWarning("No CD drives found");
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("No CD drives found");
+                }
                 return;
             }
 
@@ -171,23 +177,33 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
                 AvailableDrives.Add(drive);
             }
 
-            if (AvailableDrives.Any())
+            if (AvailableDrives.Count > 0)
             {
-                SelectedDrive = AvailableDrives.First();
+                SelectedDrive = AvailableDrives[0];
                 CanLoadDisc = true;
-                StatusMessage = $"Found {AvailableDrives.Count} CD drive(s)";
-                _logger.LogInformation("Found {Count} drives", AvailableDrives.Count);
+                var driveCount = AvailableDrives.Count;
+                StatusMessage = $"Found {driveCount} CD drive(s)";
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("Found {Count} drives", driveCount);
+                }
             }
             else
             {
                 CanLoadDisc = false;
                 StatusMessage = "No CD drives found";
-                _logger.LogWarning("No CD drives found");
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("No CD drives found");
+                }
             }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to load drives");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Failed to load drives");
+            }
             StatusMessage = $"Error: {ex.Message}";
             CanLoadDisc = false;
         }
@@ -211,7 +227,10 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             IsLoading = true;
             StatusMessage = "Reading disc...";
 
-            _logger.LogInformation("Loading disc from drive {Drive}", SelectedDrive.DisplayName);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Loading disc from drive {Drive}", SelectedDrive.DisplayName);
+            }
 
             var cdDrive = new WindowsCdDriveAdapter(SelectedDrive);
 
@@ -219,7 +238,10 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             if (!isPresent)
             {
                 StatusMessage = "No disc in drive";
-                _logger.LogWarning("No disc present in drive");
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("No disc present in drive");
+                }
                 return;
             }
 
@@ -227,7 +249,10 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             if (tocResult.IsFailure)
             {
                 StatusMessage = $"Failed to read disc: {tocResult.Error!.Value.Message}";
-                _logger.LogError("Failed to read TOC: {Error}", tocResult.Error.Value.Message);
+                if (_logger.IsEnabled(LogLevel.Error))
+                {
+                    _logger.LogError("Failed to read TOC: {Error}", tocResult.Error.Value.Message);
+                }
                 return;
             }
 
@@ -237,16 +262,23 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             // Automatically search for metadata
             await SearchAndApplyMetadataAsync(disc);
 
-            CanStartRip = Tracks.Count > 0;
-            StatusMessage = $"Loaded: {Tracks.Count} audio track(s), Total: {disc.TotalDuration:mm\\:ss}";
+            var trackCount = Tracks.Count;
+            CanStartRip = trackCount > 0;
+            StatusMessage = $"Loaded: {trackCount} audio track(s), Total: {disc.TotalDuration:mm\\:ss}";
 
             OnPropertyChanged(nameof(SelectedTrackCountString));
             OnPropertyChanged(nameof(AlbumDisplayText)); // Notify album info changed
-            _logger.LogInformation("Loaded disc with {Count} audio tracks", Tracks.Count);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Loaded disc with {Count} audio tracks", trackCount);
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to load disc");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Failed to load disc");
+            }
             StatusMessage = $"Error: {ex.Message}";
             CanStartRip = false;
         }
@@ -283,14 +315,14 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
         }
 
         var selectedTracks = Tracks.Where(t => t.IsSelected).ToList();
-        if (!selectedTracks.Any())
+        if (selectedTracks.Count == 0)
         {
             StatusMessage = "No tracks selected";
             return;
         }
 
         var enabledEncoders = EncoderConfigs.Where(e => e.IsEnabled).ToList();
-        if (!enabledEncoders.Any())
+        if (enabledEncoders.Count == 0)
         {
             StatusMessage = "No encoders enabled";
             return;
@@ -304,13 +336,18 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             IsLoading = true;
             IsRipping = true;
             CanStartRip = false;
-            StatusMessage = $"Ripping {selectedTracks.Count} track(s) to {enabledEncoders.Count} format(s)...";
+            var selectedCount = selectedTracks.Count;
+            var encoderCount = enabledEncoders.Count;
+            StatusMessage = $"Ripping {selectedCount} track(s) to {encoderCount} format(s)...";
 
             var encoderNamesList = string.Join(", ", enabledEncoders.Select(e => e.EncoderName));
-            _logger.LogInformation("Starting rip of {Count} tracks to {Formats} formats: {EncoderNames}",
-                selectedTracks.Count,
-                enabledEncoders.Count,
-                encoderNamesList);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Starting rip of {Count} tracks to {Formats} formats: {EncoderNames}",
+                    selectedCount,
+                    encoderCount,
+                    encoderNamesList);
+            }
 
             // Save encoder settings for future use
             await SaveEncoderSettingsAsync();
@@ -363,23 +400,31 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
 
             if (result.IsSuccess)
             {
-                StatusMessage = $"[OK] Completed! {selectedTracks.Count} track(s) ripped.";
+                var completedCount = selectedTracks.Count;
+                StatusMessage = $"[OK] Completed! {completedCount} track(s) ripped.";
             }
             else if (result.Error!.Value.Code == ErrorCodes.OperationCancelled)
             {
                 var completedCount = selectedTracks.Count(t => t.Status == "[OK] Completed");
-                StatusMessage = $"Cancelled: {completedCount}/{selectedTracks.Count} track(s) completed";
+                var totalCount = selectedTracks.Count;
+                StatusMessage = $"Cancelled: {completedCount}/{totalCount} track(s) completed";
             }
             else
             {
                 StatusMessage = $"Error: {result.Error.Value.Message}";
             }
 
-            _logger.LogInformation("Ripping completed/cancelled");
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Ripping completed/cancelled");
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to rip tracks");
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Failed to rip tracks");
+            }
             StatusMessage = $"Error: {ex.Message}";
         }
         finally
@@ -398,7 +443,10 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     {
         if (_cancellationTokenSource != null && !_cancellationTokenSource.IsCancellationRequested)
         {
-            _logger.LogInformation("Cancelling ripping operation");
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Cancelling ripping operation");
+            }
             StatusMessage = "Cancelling...";
             _cancellationTokenSource.Cancel();
         }
@@ -418,13 +466,142 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
                 if (File.Exists(filePath))
                 {
                     File.Delete(filePath);
-                    _logger.LogInformation("Deleted incomplete file: {FilePath}", filePath);
+                    if (_logger.IsEnabled(LogLevel.Information))
+                    {
+                        _logger.LogInformation("Deleted incomplete file: {FilePath}", filePath);
+                    }
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Failed to delete incomplete file: {FilePath}", filePath);
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning(ex, "Failed to delete incomplete file: {FilePath}", filePath);
+                }
             }
+        }
+    }
+
+    private async Task SaveEncoderSettingsAsync()
+    {
+        try
+        {
+            var encoderSettingsList = MapEncoderSettings().ToList();
+
+            // We need to construct a new AppSettings object with the updated encoder list
+            // while preserving other settings.
+            var currentSettings = _settingsService.CurrentSettings;
+            var newSettings = currentSettings with { EncoderSettings = encoderSettingsList };
+
+            await _settingsService.SaveAsync(newSettings);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Encoder settings saved automatically.");
+            }
+        }
+        catch (Exception ex)
+        {
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Failed to auto-save encoder settings.");
+            }
+        }
+    }
+
+    private async Task SearchAndApplyMetadataAsync(Disc disc)
+    {
+        try
+        {
+            // Calculate MusicBrainz DiscID from TOC
+            var discId = _metadataService.CalculateDiscId(disc);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Calculated DiscID: {DiscId}", discId);
+            }
+
+            StatusMessage = "Searching MusicBrainz...";
+
+            var result = await _metadataService.SearchByDiscIdAsync(discId);
+
+            if (result.IsFailure)
+            {
+                if (_logger.IsEnabled(LogLevel.Warning))
+                {
+                    _logger.LogWarning("Metadata search failed: {Error}", result.Error!.Value.Message);
+                }
+                CreateTracksWithoutMetadata(disc);
+                return;
+            }
+
+            var releases = result.Value;
+
+            if (releases.Count == 0)
+            {
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("No releases found for DiscID: {DiscId}", discId);
+                }
+                CreateTracksWithoutMetadata(disc);
+                return;
+            }
+
+            // TODO: Phase 7 - Multiple Release selection UI
+            // For now, automatically select the first release
+            var selectedRelease = releases[0];
+            ApplyMetadataToTracks(disc, selectedRelease);
+
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Applied metadata from release: {Artist} - {Title}", 
+                    selectedRelease.Artist, selectedRelease.Title);
+            }
+        }
+        catch (Exception ex)
+        {
+            if (_logger.IsEnabled(LogLevel.Error))
+            {
+                _logger.LogError(ex, "Error searching metadata");
+            }
+            CreateTracksWithoutMetadata(disc);
+        }
+    }
+
+    private void ApplyMetadataToTracks(Disc disc, Release release)
+    {
+        var metadata = _metadataService.CreateTrackMetadata(
+            release,
+            [.. disc.Tracks.Where(t => t.IsAudioTrack)]);
+
+        Tracks.Clear();
+        for (int i = 0; i < metadata.Count; i++)
+        {
+            var track = disc.Tracks.Where(t => t.IsAudioTrack).ElementAt(i);
+            
+            // Create TrackViewModel with metadata
+            var trackVm = new TrackViewModel(track, metadata[i]);
+            Tracks.Add(trackVm);
+        }
+
+        var trackCount = Tracks.Count;
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Applied metadata to {Count} tracks from release: {Artist} - {Album}", 
+                trackCount, release.Artist, release.Title);
+        }
+    }
+
+    private void CreateTracksWithoutMetadata(Disc disc)
+    {
+        Tracks.Clear();
+        foreach (var track in disc.Tracks.Where(t => t.IsAudioTrack))
+        {
+            Tracks.Add(new TrackViewModel(track));
+        }
+
+        var trackCount = Tracks.Count;
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Created {Count} tracks without metadata", trackCount);
         }
     }
 
@@ -482,123 +659,15 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
         CancelRipCommand.NotifyCanExecuteChanged();
     }
 
-    private async Task SaveEncoderSettingsAsync()
-    {
-        try
-        {
-            var encoderSettingsList = MapEncoderSettings().ToList();
-
-            // We need to construct a new AppSettings object with the updated encoder list
-            // while preserving other settings.
-            var currentSettings = _settingsService.CurrentSettings;
-            var newSettings = currentSettings with { EncoderSettings = encoderSettingsList };
-
-            await _settingsService.SaveAsync(newSettings);
-            _logger.LogInformation("Encoder settings saved automatically.");
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to auto-save encoder settings.");
-        }
-    }
-
-    #region Metadata Integration
-
-    /// <summary>
-    /// Searches MusicBrainz for metadata and applies it to tracks.
-    /// </summary>
-    /// <param name="disc">The loaded disc with TOC information.</param>
-    private async Task SearchAndApplyMetadataAsync(Disc disc)
-    {
-        try
-        {
-            // Calculate MusicBrainz DiscID from TOC
-            var discId = _metadataService.CalculateDiscId(disc);
-            _logger.LogInformation("Calculated DiscID: {DiscId}", discId);
-
-            StatusMessage = "Searching MusicBrainz...";
-
-            var result = await _metadataService.SearchByDiscIdAsync(discId);
-
-            if (result.IsFailure)
-            {
-                _logger.LogWarning("Metadata search failed: {Error}", result.Error!.Value.Message);
-                CreateTracksWithoutMetadata(disc);
-                return;
-            }
-
-            var releases = result.Value;
-
-            if (!releases.Any())
-            {
-                _logger.LogInformation("No releases found for DiscID: {DiscId}", discId);
-                CreateTracksWithoutMetadata(disc);
-                return;
-            }
-
-            // TODO: Phase 7 - Multiple Release selection UI
-            // For now, automatically select the first release
-            var selectedRelease = releases.First();
-            ApplyMetadataToTracks(disc, selectedRelease);
-
-            _logger.LogInformation("Applied metadata from release: {Artist} - {Title}", 
-                selectedRelease.Artist, selectedRelease.Title);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error searching metadata");
-            CreateTracksWithoutMetadata(disc);
-        }
-    }
-
-    /// <summary>
-    /// Applies metadata from a Release to track view models.
-    /// </summary>
-    /// <param name="disc">The disc with tracks.</param>
-    /// <param name="release">The MusicBrainz release.</param>
-    private void ApplyMetadataToTracks(Disc disc, Release release)
-    {
-        var metadata = _metadataService.CreateTrackMetadata(
-            release,
-            disc.Tracks.Where(t => t.IsAudioTrack).ToList());
-
-        Tracks.Clear();
-        for (int i = 0; i < metadata.Count; i++)
-        {
-            var track = disc.Tracks.Where(t => t.IsAudioTrack).ElementAt(i);
-            
-            // Create TrackViewModel with metadata
-            var trackVm = new TrackViewModel(track, metadata[i]);
-            Tracks.Add(trackVm);
-        }
-
-        _logger.LogInformation("Applied metadata to {Count} tracks from release: {Artist} - {Album}", 
-            Tracks.Count, release.Artist, release.Title);
-    }
-
-    /// <summary>
-    /// Creates track view models without metadata.
-    /// </summary>
-    /// <param name="disc">The disc with tracks.</param>
-    private void CreateTracksWithoutMetadata(Disc disc)
-    {
-        Tracks.Clear();
-        foreach (var track in disc.Tracks.Where(t => t.IsAudioTrack))
-        {
-            Tracks.Add(new TrackViewModel(track));
-        }
-
-        _logger.LogInformation("Created {Count} tracks without metadata", Tracks.Count);
-    }
-
-    #endregion
-
     public void Dispose()
     {
         if (_isDisposed)
             return;
 
-        _logger.LogInformation("Disposing CdRipperViewModel");
+        if (_logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Disposing CdRipperViewModel");
+        }
 
         if (_cancellationTokenSource != null && !_cancellationTokenSource.IsCancellationRequested)
         {
@@ -614,6 +683,9 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
 
     ~CdRipperViewModel()
     {
-        _logger.LogWarning("CdRipperViewModel finalizer called - Dispose was not called properly");
+        if (_logger.IsEnabled(LogLevel.Warning))
+        {
+            _logger.LogWarning("CdRipperViewModel finalizer called - Dispose was not called properly");
+        }
     }
 }
