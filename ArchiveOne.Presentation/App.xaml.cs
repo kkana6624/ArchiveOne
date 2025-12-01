@@ -3,6 +3,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.UI.Xaml;
 using ArchiveOne.Presentation.ViewModels;
 using System.Diagnostics;
+using Polly;
+using System.Net.Http;
+using System.Threading.RateLimiting;
 
 namespace ArchiveOne.Presentation;
 
@@ -47,7 +50,7 @@ public partial class App : Microsoft.UI.Xaml.Application
         // Main Window
         var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
         
-        // アプリケーション終了時のクリーンアップ
+        // \x83A\x83v\x83\x8a\x83P\x81[\x83V\x83\x87\x83\x93\x8fI\x97\xb9\x8e\x9e\x82ﾌク\x83\x8a\x81[\x83\x93\x83A\x83b\x83v
         mainWindow.Closed += (s, e) =>
         {
             Debug.WriteLine("[App] Main window closed - disposing ServiceProvider");
@@ -140,7 +143,32 @@ public partial class App : Microsoft.UI.Xaml.Application
                 // Set timeout
                 client.Timeout = TimeSpan.FromSeconds(30);
             })
-            .SetHandlerLifetime(TimeSpan.FromMinutes(5)); // HttpClient handler lifetime
+            .SetHandlerLifetime(TimeSpan.FromMinutes(5)) // HttpClient handler lifetime
+            .AddResilienceHandler("custom-musicbrainz", builder => 
+            {
+                // 1. Rate Limiter: Strict 1 request per second (Fixed Window)
+                builder.AddConcurrencyLimiter(new ConcurrencyLimiterOptions
+                {
+                    PermitLimit = 1,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                    QueueLimit = 10
+                });
+
+                // 2. Retry: Handle transient errors (429, 503)
+                builder.AddRetry(new Polly.Retry.RetryStrategyOptions<HttpResponseMessage>
+                {
+                    MaxRetryAttempts = 3,
+                    BackoffType = Polly.DelayBackoffType.Exponential,
+                    Delay = TimeSpan.FromSeconds(2),
+                    ShouldHandle = new PredicateBuilder<HttpResponseMessage>()
+                        .Handle<HttpRequestException>()
+                        .HandleResult(r => r.StatusCode == System.Net.HttpStatusCode.TooManyRequests || 
+                                           r.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable)
+                });
+
+                // 3. Timeout: Total request timeout
+                builder.AddTimeout(TimeSpan.FromSeconds(30));
+            });
 
         // Register MusicBrainzClient as Singleton for Rate Limiting
         // This ensures all requests share the same _rateLimiter and _lastRequestTime

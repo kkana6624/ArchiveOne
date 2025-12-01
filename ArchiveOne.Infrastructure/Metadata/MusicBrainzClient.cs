@@ -9,18 +9,15 @@ namespace ArchiveOne.Infrastructure.Metadata;
 
 /// <summary>
 /// MusicBrainz web service client implementation.
-/// Handles DiscID lookups and cover art retrieval with rate limiting.
+/// Handles DiscID lookups and cover art retrieval with resilience provided by Polly via DI.
 /// </summary>
 public sealed class MusicBrainzClient : IMusicBrainzClient
 {
     private readonly HttpClient _httpClient;
     private readonly ILogger<MusicBrainzClient> _logger;
-    private readonly SemaphoreSlim _rateLimiter = new(1, 1);
-    private DateTime _lastRequestTime = DateTime.MinValue;
 
     private const string BaseUrl = "https://musicbrainz.org/ws/2/";
     private const string CoverArtBaseUrl = "https://coverartarchive.org/";
-    private const int MinRequestIntervalMs = 1000; // 1 second
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MusicBrainzClient"/> class.
@@ -43,8 +40,6 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
     {
         try
         {
-            await EnforceRateLimitAsync(cancellationToken);
-
             var url = $"{BaseUrl}discid/{discId}?inc=recordings+artist-credits+release-groups&fmt=json";
 
             _logger.LogInformation("Querying MusicBrainz for DiscID: {DiscId}", discId);
@@ -132,8 +127,6 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
     {
         try
         {
-            await EnforceRateLimitAsync(cancellationToken);
-
             var url = $"{CoverArtBaseUrl}release/{releaseId}";
 
             _logger.LogInformation("Checking cover art for release: {ReleaseId}", releaseId);
@@ -174,8 +167,6 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
     {
         try
         {
-            await EnforceRateLimitAsync(cancellationToken);
-
             _logger.LogInformation("Downloading cover art from: {Url}", coverArtUrl);
 
             var imageData = await _httpClient.GetByteArrayAsync(coverArtUrl, cancellationToken);
@@ -192,32 +183,6 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
                     ErrorCodes.CoverArtDownloadError,
                     $"Cover art download failed: {ex.Message}")
             );
-        }
-    }
-
-    /// <summary>
-    /// Enforces MusicBrainz rate limiting (1 request per second).
-    /// </summary>
-    private async Task EnforceRateLimitAsync(CancellationToken cancellationToken)
-    {
-        await _rateLimiter.WaitAsync(cancellationToken);
-
-        try
-        {
-            var timeSinceLastRequest = DateTime.UtcNow - _lastRequestTime;
-            var delay = MinRequestIntervalMs - (int)timeSinceLastRequest.TotalMilliseconds;
-
-            if (delay > 0)
-            {
-                _logger.LogDebug("Rate limiting: waiting {Delay}ms", delay);
-                await Task.Delay(delay, cancellationToken);
-            }
-
-            _lastRequestTime = DateTime.UtcNow;
-        }
-        finally
-        {
-            _rateLimiter.Release();
         }
     }
 
