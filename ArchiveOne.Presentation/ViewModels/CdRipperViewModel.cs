@@ -102,6 +102,25 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
 
     public int EnabledEncoderCount => EncoderConfigs.Count(e => e.IsEnabled);
 
+    /// <summary>
+    /// Gets the album information display text (Album - Artist).
+    /// Returns empty string if no tracks are loaded.
+    /// </summary>
+    public string AlbumDisplayText
+    {
+        get
+        {
+            if (Tracks.Count == 0)
+                return string.Empty;
+
+            var firstTrack = Tracks.FirstOrDefault();
+            if (firstTrack == null || !firstTrack.HasMetadata)
+                return string.Empty;
+
+            return $"{firstTrack.DisplayAlbum} - {firstTrack.DisplayArtist}";
+        }
+    }
+
     [RelayCommand]
     private async Task LoadDrivesAsync()
     {
@@ -198,20 +217,10 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             await SearchAndApplyMetadataAsync(disc);
 
             CanStartRip = Tracks.Count > 0;
-            
-            // Update status message based on metadata availability
-            var hasMetadata = Tracks.Any(t => t.HasMetadata);
-            if (hasMetadata)
-            {
-                var firstTrackWithMetadata = Tracks.First(t => t.HasMetadata);
-                StatusMessage = $"Loaded: {firstTrackWithMetadata.DisplayArtist} - {firstTrackWithMetadata.DisplayAlbum} ({Tracks.Count} track(s))";
-            }
-            else
-            {
-                StatusMessage = $"Loaded: {Tracks.Count} audio track(s) (no metadata found), Total: {disc.TotalDuration:mm\\:ss}";
-            }
+            StatusMessage = $"Loaded: {Tracks.Count} audio track(s), Total: {disc.TotalDuration:mm\\:ss}";
 
             OnPropertyChanged(nameof(SelectedTrackCountString));
+            OnPropertyChanged(nameof(AlbumDisplayText)); // Notify album info changed
             _logger.LogInformation("Loaded disc with {Count} audio tracks", Tracks.Count);
         }
         catch (Exception ex)
@@ -475,6 +484,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
 
         StatusMessage = value != null ? $"Selected: {value.DisplayName}" : "No drive selected";
         OnPropertyChanged(nameof(SelectedTrackCountString));
+        OnPropertyChanged(nameof(AlbumDisplayText)); // Clear album info when drive changes
     }
 
     partial void OnCanLoadDiscChanged(bool value)
