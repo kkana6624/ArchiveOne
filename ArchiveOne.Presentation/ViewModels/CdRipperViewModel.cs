@@ -487,6 +487,81 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
         CancelRipCommand.NotifyCanExecuteChanged();
     }
 
+    #region Metadata Integration
+
+    /// <summary>
+    /// Searches MusicBrainz for metadata and applies it to tracks.
+    /// </summary>
+    /// <param name="disc">The loaded disc with DiscID.</param>
+    private async Task SearchAndApplyMetadataAsync(Disc disc)
+    {
+        try
+        {
+            // TODO: Phase 6 - Implement DiscID calculation from TOC
+            // For now, skip metadata search and create tracks without metadata
+            _logger.LogInformation("Metadata search not yet implemented (Phase 6). Creating tracks without metadata.");
+            CreateTracksWithoutMetadata(disc);
+            
+            /* Phase 6 implementation:
+            _logger.LogInformation("Searching metadata for DiscID: {DiscId}", disc.DiscId);
+
+            var result = await _metadataService.SearchByDiscIdAsync(disc.DiscId);
+
+            if (result.IsFailure)
+            {
+                _logger.LogWarning("Metadata search failed: {Error}", result.Error!.Value.Message);
+                CreateTracksWithoutMetadata(disc);
+                return;
+            }
+
+            var releases = result.Value;
+
+            if (!releases.Any())
+            {
+                _logger.LogInformation("No releases found for DiscID: {DiscId}", disc.DiscId);
+                CreateTracksWithoutMetadata(disc);
+                return;
+            }
+
+            // TODO: 複数のReleaseがある場合は選択UIを表示（Phase B）
+            // 今は最初のReleaseを自動選択
+            var selectedRelease = releases.First();
+            ApplyMetadataToTracks(disc, selectedRelease);
+
+            _logger.LogInformation("Applied metadata from release: {Title}", selectedRelease.Title);
+            */
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error searching metadata");
+            CreateTracksWithoutMetadata(disc);
+        }
+    }
+
+    /// <summary>
+    /// Applies metadata from a Release to track view models.
+    /// </summary>
+    /// <param name="disc">The disc with tracks.</param>
+    /// <param name="release">The MusicBrainz release.</param>
+    private void ApplyMetadataToTracks(Disc disc, Release release)
+    {
+        // TODO: Phase 6 - Implement metadata application
+        _logger.LogInformation("ApplyMetadataToTracks - To be implemented in Phase 6");
+        CreateTracksWithoutMetadata(disc);
+    }
+
+    /// <summary>
+    /// Creates track view models without metadata.
+    /// </summary>
+    /// <param name="disc">The disc with tracks.</param>
+    private void CreateTracksWithoutMetadata(Disc disc)
+    {
+        // TODO: Phase 6 - Implement
+        _logger.LogInformation("CreateTracksWithoutMetadata - To be implemented");
+    }
+
+    #endregion
+
     public void Dispose()
     {
         if (_isDisposed)
