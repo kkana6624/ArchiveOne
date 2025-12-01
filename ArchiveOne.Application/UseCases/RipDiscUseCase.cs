@@ -31,13 +31,13 @@ public class RipDiscUseCase : IRipDiscUseCase
 
     public async Task<Result> ExecuteAsync(
         CdDriveInfo driveInfo,
-        IEnumerable<Track> tracks,
+        IEnumerable<(Track Track, TrackMetadata? Metadata)> items,
         IEnumerable<EncoderSettings> encoderSettings,
         string outputDirectory,
         IProgress<(int TrackNumber, PipelineProgress Progress)>? progress,
         CancellationToken ct)
     {
-        if (tracks == null || !tracks.Any())
+        if (items == null || !items.Any())
             return Result.Failure(new Error(ErrorCodes.InvalidOperation, "No tracks selected"));
 
         if (encoderSettings == null || !encoderSettings.Any())
@@ -45,7 +45,7 @@ public class RipDiscUseCase : IRipDiscUseCase
 
         try
         {
-            _logger.LogInformation("Starting rip for {TrackCount} tracks to {OutputDirectory}", tracks.Count(), outputDirectory);
+            _logger.LogInformation("Starting rip for {TrackCount} tracks to {OutputDirectory}", items.Count(), outputDirectory);
 
             await _fileStorageService.CreateDirectoryAsync(outputDirectory);
 
@@ -59,10 +59,10 @@ public class RipDiscUseCase : IRipDiscUseCase
             var pipeline = new RippingPipeline(ripper, pipelineLogger);
 
             // Materialize tracks to avoid multiple enumeration
-            var trackList = tracks.ToList();
+            var itemList = items.ToList();
             var settingsList = encoderSettings.ToList();
 
-            foreach (var track in trackList)
+            foreach (var (track, metadata) in itemList)
             {
                 if (ct.IsCancellationRequested)
                 {
@@ -74,11 +74,35 @@ public class RipDiscUseCase : IRipDiscUseCase
 
                 var encoders = new Dictionary<IEncoder, string>();
 
+                // Determine Album Directory
+                string sanitizedAlbumName;
+                if (metadata != null && !string.IsNullOrWhiteSpace(metadata.Album))
+                {
+                    sanitizedAlbumName = SanitizeName(metadata.Album);
+                }
+                else
+                {
+                    sanitizedAlbumName = "Unknown Album";
+                }
+
+                var albumDirectory = Path.Combine(outputDirectory, sanitizedAlbumName);
+                await _fileStorageService.CreateDirectoryAsync(albumDirectory);
+
                 // Initialize encoders for this track
                 foreach (var settings in settingsList)
                 {
-                    var fileName = $"Track{track.Number:D2}{settings.FileExtension}";
-                    var outputPath = Path.Combine(outputDirectory, fileName);
+                    string fileName;
+                    if (metadata != null)
+                    {
+                        var sanitizedTitle = SanitizeName(metadata.Title);
+                        fileName = $"{track.Number:D2}. {sanitizedTitle}{settings.FileExtension}";
+                    }
+                    else
+                    {
+                        fileName = $"Track{track.Number:D2}{settings.FileExtension}";
+                    }
+
+                    var outputPath = Path.Combine(albumDirectory, fileName);
 
                     try
                     {
@@ -136,6 +160,26 @@ public class RipDiscUseCase : IRipDiscUseCase
             _logger.LogError(ex, "Use case execution failed");
             return Result.Failure(new Error(ErrorCodes.UnknownError, ex.Message));
         }
+    }
+
+    private string SanitizeName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return "Unknown";
+
+        var invalidChars = new[] { '<', '>', ':', '"', '/', '\\', '|', '?', '*' };
+        var sanitized = name;
+        foreach (var c in invalidChars)
+        {
+            sanitized = sanitized.Replace(c, '_');
+        }
+
+        sanitized = sanitized.Trim();
+
+        if (string.IsNullOrEmpty(sanitized))
+            return "Unknown";
+
+        return sanitized;
     }
 
     private async Task DeleteIncompleteFilesAsync(IEnumerable<string> filePaths)

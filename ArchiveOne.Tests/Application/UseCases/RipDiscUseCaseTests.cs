@@ -57,6 +57,8 @@ public sealed class RipDiscUseCaseTests
         {
             Track.Create(1, 0, 7500, TrackType.Audio).Value
         };
+        var items = tracks.Select(t => (t, (TrackMetadata?)null));
+
         var settings = new List<EncoderSettings>
         {
             new("WAV", ".wav")
@@ -90,7 +92,7 @@ public sealed class RipDiscUseCaseTests
             .Returns(Result<IEncoderStream>.Success(encoderStream));
 
         // Act
-        var result = await _useCase.ExecuteAsync(driveInfo, tracks, settings, outputDir, progress, CancellationToken.None);
+        var result = await _useCase.ExecuteAsync(driveInfo, items, settings, outputDir, progress, CancellationToken.None);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -104,7 +106,7 @@ public sealed class RipDiscUseCaseTests
     {
         var result = await _useCase.ExecuteAsync(
             new CdDriveInfo("D:", "Drive"),
-            Enumerable.Empty<Track>(),
+            Enumerable.Empty<(Track, TrackMetadata?)>(),
             new List<EncoderSettings> { new("WAV", ".wav") },
             "out",
             null!,
@@ -117,9 +119,12 @@ public sealed class RipDiscUseCaseTests
     [Fact]
     public async Task ExecuteAsync_ShouldFail_WhenNoEncoders()
     {
+        var tracks = new List<Track> { Track.Create(1, 0, 100).Value };
+        var items = tracks.Select(t => (t, (TrackMetadata?)null));
+
         var result = await _useCase.ExecuteAsync(
             new CdDriveInfo("D:", "Drive"),
-            new List<Track> { Track.Create(1, 0, 100).Value },
+            items,
             Enumerable.Empty<EncoderSettings>(),
             "out",
             null!,
@@ -138,12 +143,15 @@ public sealed class RipDiscUseCaseTests
         {
             Track.Create(1, 0, 7500, TrackType.Audio).Value
         };
+        var items = tracks.Select(t => (t, (TrackMetadata?)null));
+
         var settings = new List<EncoderSettings>
         {
             new("WAV", ".wav")
         };
         var outputDir = "/tmp/output";
-        var expectedOutputFile = Path.Combine(outputDir, "Track01.wav");
+        // Update expected path to match new logic: Unknown Album/Track01.wav
+        var expectedOutputFile = Path.Combine(outputDir, "Unknown Album", "Track01.wav");
 
         _drive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
         _drive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
@@ -157,7 +165,7 @@ public sealed class RipDiscUseCaseTests
         _fileStorageService.ExistsAsync(expectedOutputFile).Returns(true);
 
         // Act
-        var result = await _useCase.ExecuteAsync(driveInfo, tracks, settings, outputDir, null!, CancellationToken.None);
+        var result = await _useCase.ExecuteAsync(driveInfo, items, settings, outputDir, null!, CancellationToken.None);
 
         // Assert
         result.IsFailure.Should().BeTrue();
@@ -166,5 +174,133 @@ public sealed class RipDiscUseCaseTests
         // UseCase sees failure and calls DeleteIncompleteFilesAsync.
 
         await _fileStorageService.Received(1).DeleteFileAsync(expectedOutputFile);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldUseMetadata_WhenPresent()
+    {
+        // Arrange
+        var driveInfo = new CdDriveInfo("D:", "Test Drive");
+        var track = Track.Create(1, 0, 7500, TrackType.Audio).Value;
+        var metadata = new TrackMetadata
+        {
+            Title = "Come Together",
+            Album = "Abbey Road",
+            Artist = "The Beatles",
+            Genre = "Rock",
+            Year = 1969,
+            TrackNumber = 1,
+            ArchiveOneId = Guid.NewGuid()
+        };
+        var items = new List<(Track, TrackMetadata?)> { (track, metadata) };
+
+        var settings = new List<EncoderSettings> { new("WAV", ".wav") };
+        var outputDir = "/tmp/output";
+        var expectedAlbumDir = Path.Combine(outputDir, "Abbey Road");
+        var expectedOutputFile = Path.Combine(expectedAlbumDir, "01. Come Together.wav");
+
+        _drive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Success(new byte[2352]));
+
+        var encoderStream = Substitute.For<IEncoderStream>();
+        encoderStream.WriteAsync(Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<IProgress<EncodingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        encoderStream.CompleteAsync(Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+
+        _encoder.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(Result<IEncoderStream>.Success(encoderStream));
+
+        // Act
+        await _useCase.ExecuteAsync(driveInfo, items, settings, outputDir, null, CancellationToken.None);
+
+        // Assert
+        // Verify album directory created
+        await _fileStorageService.Received(1).CreateDirectoryAsync(expectedAlbumDir);
+        // Verify encoder initialized with correct path
+        _encoderFactory.Received(1).Create(Arg.Is<EncoderSettings>(s => s == settings[0]));
+
+        // RippingPipeline calls encoder.BeginStreamAsync with the outputPath.
+        // So we should verify _encoder.BeginStreamAsync was called with expectedOutputFile.
+        await _encoder.Received(1).BeginStreamAsync(expectedOutputFile, Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldUseFallback_WhenMetadataMissing()
+    {
+        // Arrange
+        var driveInfo = new CdDriveInfo("D:", "Test Drive");
+        var track = Track.Create(2, 0, 7500, TrackType.Audio).Value;
+        var items = new List<(Track, TrackMetadata?)> { (track, null) };
+
+        var settings = new List<EncoderSettings> { new("WAV", ".wav") };
+        var outputDir = "/tmp/output";
+        var expectedAlbumDir = Path.Combine(outputDir, "Unknown Album");
+        var expectedOutputFile = Path.Combine(expectedAlbumDir, "Track02.wav");
+
+        _drive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Success(new byte[2352]));
+
+        var encoderStream = Substitute.For<IEncoderStream>();
+        encoderStream.WriteAsync(Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<IProgress<EncodingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        encoderStream.CompleteAsync(Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+
+        _encoder.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(Result<IEncoderStream>.Success(encoderStream));
+
+        // Act
+        await _useCase.ExecuteAsync(driveInfo, items, settings, outputDir, null, CancellationToken.None);
+
+        // Assert
+        await _fileStorageService.Received(1).CreateDirectoryAsync(expectedAlbumDir);
+        await _encoder.Received(1).BeginStreamAsync(expectedOutputFile, Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldSanitizePaths()
+    {
+        // Arrange
+        var driveInfo = new CdDriveInfo("D:", "Test Drive");
+        var track = Track.Create(1, 0, 7500, TrackType.Audio).Value;
+        // Metadata with invalid chars
+        var metadata = new TrackMetadata
+        {
+            Title = "Love/Hate: A Story",
+            Album = "AC/DC",
+            Artist = "Artist",
+            Genre = "Genre",
+            Year = 2020,
+            TrackNumber = 1,
+            ArchiveOneId = Guid.NewGuid()
+        };
+        var items = new List<(Track, TrackMetadata?)> { (track, metadata) };
+
+        var settings = new List<EncoderSettings> { new("WAV", ".wav") };
+        var outputDir = "/tmp/output";
+
+        // Expected sanitization: / -> _, : -> _
+        var expectedAlbumDir = Path.Combine(outputDir, "AC_DC");
+        var expectedOutputFile = Path.Combine(expectedAlbumDir, "01. Love_Hate_ A Story.wav");
+
+        _drive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Success(new byte[2352]));
+
+        var encoderStream = Substitute.For<IEncoderStream>();
+        encoderStream.WriteAsync(Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<IProgress<EncodingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        encoderStream.CompleteAsync(Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+
+        _encoder.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(Result<IEncoderStream>.Success(encoderStream));
+
+        // Act
+        await _useCase.ExecuteAsync(driveInfo, items, settings, outputDir, null, CancellationToken.None);
+
+        // Assert
+        await _fileStorageService.Received(1).CreateDirectoryAsync(expectedAlbumDir);
+        await _encoder.Received(1).BeginStreamAsync(expectedOutputFile, Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
 }
