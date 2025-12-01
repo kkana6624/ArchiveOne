@@ -17,6 +17,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
 {
     private readonly IDriveDetectionService _driveDetectionService;
     private readonly IMetadataService _metadataService;
+    private readonly ISettingsService _settingsService;
     private readonly ILogger<CdRipperViewModel> _logger;
     private readonly IRipDiscUseCase _ripDiscUseCase;
 
@@ -63,28 +64,57 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     public CdRipperViewModel(
         IDriveDetectionService driveDetectionService,
         IMetadataService metadataService,
+        ISettingsService settingsService,
         IRipDiscUseCase ripDiscUseCase,
         ILogger<CdRipperViewModel> logger)
     {
         _driveDetectionService = driveDetectionService;
         _metadataService = metadataService;
+        _settingsService = settingsService;
         _ripDiscUseCase = ripDiscUseCase;
         _logger = logger;
 
-        // Set default output directory
-        OutputDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
-            "ArchiveOne");
+        // Initialize from settings
+        var settings = _settingsService.CurrentSettings;
+        OutputDirectory = settings.DefaultOutputDirectory;
 
         // Initialize encoder configurations
-        InitializeEncoderConfigs();
+        InitializeEncoderConfigs(settings.EncoderSettings);
     }
 
-    private void InitializeEncoderConfigs()
+    private void InitializeEncoderConfigs(List<EncoderSettings> savedSettings)
     {
-        EncoderConfigs.Add(EncoderConfigViewModel.CreateWavConfig());
-        EncoderConfigs.Add(EncoderConfigViewModel.CreateFlacConfig());
-        EncoderConfigs.Add(EncoderConfigViewModel.CreateMp3Config());
+        if (savedSettings != null && savedSettings.Any())
+        {
+            foreach (var setting in savedSettings)
+            {
+                // Reconstruct ViewModels from saved settings
+                // This is a simplification; ideally we'd have a factory method or mapping
+                var config = new EncoderConfigViewModel(setting.EncoderName, setting.FileExtension)
+                {
+                     IsEnabled = true, // We assume saved settings are enabled ones, or we could save IsEnabled state
+                     Mp3Bitrate = setting.Bitrate,
+                     FlacCompressionLevel = setting.CompressionLevel,
+                     FlacVerifyEncoding = setting.Verify,
+                     Mp3Mode = setting.Mp3Mode,
+                     Mp3VbrQuality = setting.Mp3VbrQuality,
+                     Mp3UsePreset = setting.Mp3UsePreset
+                };
+                EncoderConfigs.Add(config);
+            }
+
+            // If essential encoders are missing, add defaults?
+            // For now, let's just ensure we have at least the defaults if nothing was saved properly or if the list is partial?
+            // Actually, the requirements say "Optional: for persisting encoder configs".
+            // If the user saved only specific encoders, we should probably respect that.
+            // But if the list is empty (first run), we add defaults.
+        }
+        else
+        {
+            EncoderConfigs.Add(EncoderConfigViewModel.CreateWavConfig());
+            EncoderConfigs.Add(EncoderConfigViewModel.CreateFlacConfig());
+            EncoderConfigs.Add(EncoderConfigViewModel.CreateMp3Config());
+        }
     }
 
     public int SelectedTrackCount => Tracks.Count(t => t.IsSelected && t.IsAudioTrack);
@@ -293,6 +323,9 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
                 enabledEncoders.Count,
                 encoderNamesList);
 
+            // Save encoder settings for future use
+            await SaveEncoderSettingsAsync();
+
             // Initialize track view models
             foreach (var trackVm in selectedTracks)
             {
@@ -458,6 +491,26 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     {
         // Notify that CancelRip command's CanExecute state has changed
         CancelRipCommand.NotifyCanExecuteChanged();
+    }
+
+    private async Task SaveEncoderSettingsAsync()
+    {
+        try
+        {
+            var encoderSettingsList = MapEncoderSettings().ToList();
+
+            // We need to construct a new AppSettings object with the updated encoder list
+            // while preserving other settings.
+            var currentSettings = _settingsService.CurrentSettings;
+            var newSettings = currentSettings with { EncoderSettings = encoderSettingsList };
+
+            await _settingsService.SaveAsync(newSettings);
+            _logger.LogInformation("Encoder settings saved automatically.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to auto-save encoder settings.");
+        }
     }
 
     #region Metadata Integration

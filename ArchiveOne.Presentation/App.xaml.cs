@@ -85,6 +85,9 @@ public partial class App : Microsoft.UI.Xaml.Application
         services.AddSingleton<ArchiveOne.Application.Interfaces.IFileStorageService,
             ArchiveOne.Infrastructure.Services.LocalFileStorageService>();
 
+        services.AddSingleton<ArchiveOne.Application.Interfaces.ISettingsService,
+            ArchiveOne.Infrastructure.Services.JsonSettingsService>();
+
         // Note: ICdDrive is not registered here because it requires a specific drive path.
         // ViewModels will create instances as needed.
 
