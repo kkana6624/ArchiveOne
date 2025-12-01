@@ -3,489 +3,55 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:ArchiveOne.Presentation"
+    xmlns:views="using:ArchiveOne.Presentation.Views"
     Title="ArchiveOne - CD Ripper">
 
-    <Grid>
-        <Grid.Resources>
-            <local:BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
-        </Grid.Resources>
-        
-        <!-- メインレイアウト: 2カラム -->
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="380"/>
-            <!-- 左サイドバー: 固定幅 (拡大) -->
-            <ColumnDefinition Width="*"/>
-            <!-- メインコンテンツ -->
-        </Grid.ColumnDefinitions>
+    <Pivot x:Name="MainPivot">
+        <!-- ==================================================================================
+             OLD MONOLITH CODE - Tab 1: CD Ripper
+             This tab uses MainViewModel's old properties (duplicated in CdRipperViewModel)
+             TO BE REMOVED after migration is complete
+             ================================================================================== -->
+        <!--
+        <PivotItem Header="CD Ripper">
+            <Grid>
+                <Grid.Resources>
+                    <local:BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+                </Grid.Resources>
+                
+                OLD MONOLITH UI CODE (COMMENTED OUT)
+            </Grid>
+        </PivotItem>
+        -->
 
-        <!-- 左サイドバー: 操作パネル -->
-        <ScrollViewer Grid.Column="0" 
-                      VerticalScrollBarVisibility="Auto"
-                      Background="{ThemeResource LayerFillColorDefaultBrush}">
-            <StackPanel Padding="20,16,20,16">
-                <!-- タイトル -->
-                <TextBlock Text="ArchiveOne" 
-                           FontSize="24" 
-                           FontWeight="Bold" 
-                           Margin="0,0,0,4"/>
-                <TextBlock Text="CD Ripper" 
-                           FontSize="14" 
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                           Margin="0,0,0,20"/>
-
-                <!-- 1. Detect Drives -->
-                <StackPanel Margin="0,0,0,16">
-                    <TextBlock Text="1. Detect CD Drives" 
-                               FontSize="14" 
-                               FontWeight="SemiBold" 
-                               Margin="0,0,0,8"/>
-                    <Button x:Name="DetectDrivesButton" 
-                            Content="Detect Drives" 
-                            HorizontalAlignment="Stretch"
-                            Height="36"/>
-                </StackPanel>
-
-                <!-- 2. Select Drive -->
-                <StackPanel Margin="0,0,0,16">
-                    <TextBlock Text="2. Select Drive" 
-                               FontSize="14" 
-                               FontWeight="SemiBold" 
-                               Margin="0,0,0,8"/>
-                    <ComboBox x:Name="DrivesComboBox" 
-                              DisplayMemberPath="DisplayName"
-                              HorizontalAlignment="Stretch"
-                              Height="36"/>
-                </StackPanel>
-
-                <!-- 3. Load Disc -->
-                <StackPanel Margin="0,0,0,16">
-                    <TextBlock Text="3. Load Disc" 
-                               FontSize="14" 
-                               FontWeight="SemiBold" 
-                               Margin="0,0,0,8"/>
-                    <Button x:Name="LoadDiscButton" 
-                            Content="Load Disc" 
-                            HorizontalAlignment="Stretch"
-                            Height="36"/>
-                </StackPanel>
-
-                <!-- 4. Output Directory -->
-                <StackPanel Margin="0,0,0,16">
-                    <TextBlock Text="4. Output Directory" 
-                               FontSize="14" 
-                               FontWeight="SemiBold" 
-                               Margin="0,0,0,8"/>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        
-                        <TextBox x:Name="OutputDirectoryTextBox" 
-                                 Grid.Column="0"
-                                 Height="36"
-                                 TextWrapping="NoWrap"
-                                 VerticalContentAlignment="Center"
-                                 Margin="0,0,8,0"/>
-                        
-                        <Button x:Name="BrowseOutputDirectoryButton"
-                                Grid.Column="1"
-                                Content="Browse"
-                                MinWidth="70"
-                                Height="36"
-                                Padding="12,5"/>
-                    </Grid>
-                </StackPanel>
-
-                <!-- 5. Output Formats -->
-                <StackPanel Margin="0,0,0,16">
-                    <TextBlock Text="5. Output Formats" 
-                               FontSize="14" 
-                               FontWeight="SemiBold" 
-                               Margin="0,0,0,10"/>
-                    
-                    <ItemsControl x:Name="EncodersItemsControl">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="4"
-                                        Padding="10,8"
-                                        Margin="0,0,0,8">
-                                    <StackPanel>
-                                        <!-- Header -->
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            
-
-                                            <CheckBox Grid.Column="0"
-                                                      IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                                                      VerticalAlignment="Center"
-                                                      Margin="0,0,8,0"/>
-
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding EncoderName}" 
-                                                           FontWeight="SemiBold"
-                                                           FontSize="13"/>
-                                                <TextBlock Text="{Binding Description}" 
-                                                           FontSize="11"
-                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                            </StackPanel>
-                                            
-                                            <!-- Settings Button -->
-                                            <Button Grid.Column="2"
-                                                    Content="&#xE713;"
-                                                    FontFamily="Segoe MDL2 Assets"
-                                                    FontSize="14"
-                                                    Width="28"
-                                                    Height="28"
-                                                    Padding="0"
-                                                    VerticalAlignment="Center"
-                                                    Click="OnSettingsButtonClick"
-                                                    Visibility="{Binding HasSettings, Converter={StaticResource BoolToVisibilityConverter}}"
-                                                    Background="Transparent"
-                                                    BorderThickness="0"/>
-                                        </Grid>
-                                        
-                                        <!-- Settings Panel (Expanded) -->
-                                        <Border Visibility="{Binding IsSettingsExpanded, Converter={StaticResource BoolToVisibilityConverter}}"
-                                                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
-                                                BorderThickness="0,1,0,0"
-                                                Padding="0,10,0,0"
-                                                Margin="0,8,0,0">
-                                            <StackPanel>
-                                                <!-- FLAC Settings -->
-                                                <StackPanel Visibility="{Binding IsFlac, Converter={StaticResource BoolToVisibilityConverter}}">
-                                                    <TextBlock Text="Compression Level"
-                                                               FontSize="12"
-                                                               FontWeight="SemiBold"
-                                                               Margin="0,0,0,4"/>
-                                                    <Slider Value="{Binding FlacCompressionLevel, Mode=TwoWay}"
-                                                            Minimum="0"
-                                                            Maximum="8"
-                                                            StepFrequency="1"
-                                                            TickFrequency="1"
-                                                            TickPlacement="BottomRight"
-                                                            Margin="0,0,0,4"/>
-                                                    <TextBlock Text="{Binding FlacCompressionDescription}"
-                                                               FontSize="10"
-                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                               TextWrapping="Wrap"
-                                                               Margin="0,0,0,8"/>
-                                                    
-                                                    <CheckBox IsChecked="{Binding FlacVerifyEncoding, Mode=TwoWay}"
-                                                              Content="Verify after encoding"
-                                                              FontSize="11"/>
-                                                </StackPanel>
-                                                
-
-                                                <!-- MP3 Settings -->
-                                                <StackPanel Visibility="{Binding IsMp3, Converter={StaticResource BoolToVisibilityConverter}}">
-                                                    <TextBlock Text="Encoding Mode"
-                                                               FontSize="12"
-                                                               FontWeight="SemiBold"
-                                                               Margin="0,0,0,6"/>
-                                                    <StackPanel Spacing="6" Margin="0,0,0,10">
-                                                        <RadioButton Content="VBR (Variable Bitrate)"
-                                                                     IsChecked="{Binding IsVbrMode, Mode=TwoWay}"
-                                                                     FontSize="11"/>
-                                                        <RadioButton Content="CBR (Constant Bitrate)"
-                                                                     IsChecked="{Binding IsCbrMode, Mode=TwoWay}"
-                                                                     FontSize="11"/>
-                                                        <RadioButton Content="ABR (Average Bitrate)"
-                                                                     IsChecked="{Binding IsAbrMode, Mode=TwoWay}"
-                                                                     FontSize="11"/>
-                                                    </StackPanel>
-                                    
-                                                    <!-- VBR Settings -->
-                                                    <StackPanel Visibility="{Binding IsVbrMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                                                        <TextBlock Text="VBR Quality"
-                                                                   FontSize="12"
-                                                                   FontWeight="SemiBold"
-                                                                   Margin="0,0,0,4"/>
-                                                        <Slider Value="{Binding Mp3VbrQuality, Mode=TwoWay}"
-                                                                Minimum="0"
-                                                                Maximum="9"
-                                                                StepFrequency="1"
-                                                                TickFrequency="1"
-                                                                TickPlacement="BottomRight"
-                                                                Margin="0,0,0,4"/>
-                                                        <TextBlock Text="{Binding Mp3VbrDescription}"
-                                                                   FontSize="10"
-                                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                                   TextWrapping="Wrap"/>
-                                                    </StackPanel>
-                                                    
-                                                    <!-- CBR Settings -->
-                                                    <StackPanel Visibility="{Binding IsCbrMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                                                        <TextBlock Text="Constant Bitrate"
-                                                                   FontSize="12"
-                                                                   FontWeight="SemiBold"
-                                                                   Margin="0,0,0,4"/>
-                                                        <ComboBox SelectedValue="{Binding Mp3Bitrate, Mode=TwoWay}"
-                                                                  SelectedValuePath="Tag"
-                                                                  HorizontalAlignment="Stretch"
-                                                                  FontSize="11">
-                                                            <ComboBoxItem Content="128 kbps" Tag="128"/>
-                                                            <ComboBoxItem Content="192 kbps" Tag="192"/>
-                                                            <ComboBoxItem Content="256 kbps" Tag="256"/>
-                                                            <ComboBoxItem Content="320 kbps" Tag="320" IsSelected="True"/>
-                                                        </ComboBox>
-                                                    </StackPanel>
-                                                    
-                                                    <!-- ABR Settings -->
-                                                    <StackPanel Visibility="{Binding IsAbrMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                                                        <TextBlock Text="Average Bitrate"
-                                                                   FontSize="12"
-                                                                   FontWeight="SemiBold"
-                                                                   Margin="0,0,0,4"/>
-                                                        <Slider Value="{Binding Mp3Bitrate, Mode=TwoWay}"
-                                                                Minimum="128"
-                                                                Maximum="320"
-                                                                StepFrequency="32"
-                                                                Margin="0,0,0,4"/>
-                                                        <StackPanel Orientation="Horizontal">
-                                                            <TextBlock Text="{Binding Mp3Bitrate}"
-                                                                       FontSize="10"
-                                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                            <TextBlock Text=" kbps (average)"
-                                                                       FontSize="10"
-                                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                        </StackPanel>
-                                                    </StackPanel>
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </Border>
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <TextBlock Text="💡 Multiple formats from single read" 
-                               FontSize="11"
-                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                               TextWrapping="Wrap"
-                               Margin="0,4,0,0"/>
-                </StackPanel>
-
-                <!-- Progress -->
-                <StackPanel Margin="0,0,0,16">
-                    <TextBlock Text="Progress" 
-                               FontSize="14" 
-                               FontWeight="SemiBold" 
-                               Margin="0,0,0,8"/>
-                    <ProgressBar x:Name="OverallProgressBar" 
-                                 Height="24" 
-                                 Minimum="0" 
-                                 Maximum="100"
-                                 HorizontalAlignment="Stretch"/>
-                </StackPanel>
-
-                <!-- Start Ripping Button -->
-                <Button x:Name="StartRipButton" 
-                        Content="Start Ripping" 
-                        HorizontalAlignment="Stretch"
-                        Height="44" 
-                        Margin="0,0,0,8"
-                        FontSize="15"
-                        FontWeight="SemiBold"
-                        Style="{StaticResource AccentButtonStyle}"/>
-
-                <!-- Cancel Ripping Button -->
-                <Button x:Name="CancelRipButton" 
-                        Content="Cancel Ripping" 
-                        HorizontalAlignment="Stretch"
-                        Height="44" 
-                        Margin="0,0,0,16"
-                        FontSize="15"
-                        FontWeight="SemiBold"
-                        Background="{ThemeResource SystemFillColorCriticalBrush}"/>
-
-                <!-- Status -->
-                <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="4"
-                        Padding="12,10">
-                    <StackPanel>
-                        <TextBlock Text="Status" 
-                                   FontSize="12" 
-                                   FontWeight="SemiBold"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                   Margin="0,0,0,4"/>
-                        <TextBlock x:Name="StatusTextBlock" 
-                                   Text="Ready" 
-                                   FontSize="13"
-                                   TextWrapping="Wrap"/>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
-
-        <!-- メインコンテンツ: トラックリスト -->
-        <Grid Grid.Column="1">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <!-- ヘッダー -->
-                <RowDefinition Height="*"/>
-                <!-- トラックリスト -->
-            </Grid.RowDefinitions>
-
-            <!-- ヘッダー: タイトルとアクションボタン -->
-            <Grid Grid.Row="0" 
-                  Padding="20,20,20,10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock Text="Track Selection" 
-                               FontSize="20" 
-                               FontWeight="SemiBold"/>
-                    <TextBlock x:Name="TrackCountTextBlock"
-                               Text="Select tracks to rip" 
-                               FontSize="12"
+        <!-- Tab 2: Metadata (Empty for now) -->
+        <PivotItem Header="Metadata">
+            <Grid Padding="40">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Text="Metadata Editor"
+                               FontSize="32"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center"
+                               Margin="0,0,0,20"/>
+                    <TextBlock Text="Coming soon..."
+                               FontSize="16"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               Margin="0,2,0,0"/>
-                </StackPanel>
-
-                <StackPanel Grid.Column="1" 
-                            Orientation="Horizontal" 
-                            Spacing="10"
-                            VerticalAlignment="Center">
-                    <Button x:Name="SelectAllButton" 
-                            Content="Select All" 
-                            MinWidth="100" 
-                            Height="32"
-                            Padding="12,5"/>
-                    <Button x:Name="DeselectAllButton" 
-                            Content="Deselect All" 
-                            MinWidth="100" 
-                            Height="32"
-                            Padding="12,5"/>
+                               HorizontalAlignment="Center"/>
                 </StackPanel>
             </Grid>
+        </PivotItem>
 
-            <!-- トラックリスト -->
-            <Border Grid.Row="1" 
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" 
-                    BorderThickness="1,0,0,0"
-                    Background="{ThemeResource LayerFillColorDefaultBrush}">
-                <ListView x:Name="TracksListView" 
-                          SelectionMode="None"
-                          IsItemClickEnabled="False"
-                          Padding="20,10,20,20">
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <Grid Padding="0,8" MinHeight="44">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <!-- チェックボックス -->
-                                    <ColumnDefinition Width="60"/>
-                                    <!-- トラック番号 -->
-                                    <ColumnDefinition Width="80"/>
-                                    <!-- 時間 -->
-                                    <ColumnDefinition Width="*" MinWidth="450"/>
-                                    <!-- エンコーダーステータス (動的、最小幅確保) -->
-                                    <ColumnDefinition Width="140"/>
-                                    <!-- 全体ステータス -->
-                                </Grid.ColumnDefinitions>
+        <!-- New Components (Strangler Fig Pattern) -->
+        <PivotItem Header="New CD Ripper">
+            <views:CdRipperView DataContext="{x:Bind ViewModel.CdRipperVM}" />
+        </PivotItem>
 
-                                <CheckBox Grid.Column="0" 
-                                          IsChecked="{Binding IsSelected, Mode=TwoWay}" 
-                                          VerticalAlignment="Center"
-                                          Margin="0,0,12,0"/>
+        <PivotItem Header="New Metadata">
+            <views:MetadataView DataContext="{x:Bind ViewModel.MetadataVM}" />
+        </PivotItem>
 
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding TrackNumber}" 
-                                               FontWeight="SemiBold"
-                                               FontSize="14"/>
-                                </StackPanel>
-
-                                <TextBlock Grid.Column="2" 
-                                           Text="{Binding DurationString}" 
-                                           VerticalAlignment="Center"
-                                           FontSize="13"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-
-                                <!-- 各エンコーダーのステータス列 -->
-                                <ItemsControl Grid.Column="3" 
-                                              ItemsSource="{Binding EncoderStatuses}"
-                                              VerticalAlignment="Center"
-                                              Margin="12,0">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal" Spacing="8"/>
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                                    BorderThickness="1"
-                                                    CornerRadius="4"
-                                                    Padding="8,4"
-                                                    MinWidth="100">
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding EncoderName}" 
-                                                               FontSize="10"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                               HorizontalAlignment="Center"/>
-                                                    <TextBlock Text="{Binding Status}" 
-                                                               FontSize="11"
-                                                               HorizontalAlignment="Center"
-                                                               Margin="0,2,0,0"/>
-                                                </StackPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-
-                                <!-- 全体ステータス -->
-                                <TextBlock Grid.Column="4" 
-                                           Text="{Binding Status}" 
-                                           VerticalAlignment="Center"
-                                           FontSize="13"
-                                           FontWeight="SemiBold"
-                                           TextTrimming="CharacterEllipsis"
-                                           Margin="12,0,0,0">
-                                    <ToolTipService.ToolTip>
-                                        <ToolTip Content="{Binding Status}"/>
-                                    </ToolTipService.ToolTip>
-                                </TextBlock>
-                            </Grid>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                    <ListView.ItemContainerStyle>
-                        <Style TargetType="ListViewItem">
-                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                            <Setter Property="Padding" Value="0"/>
-                        </Style>
-                    </ListView.ItemContainerStyle>
-                </ListView>
-            </Border>
-        </Grid>
-
-        <!-- VisualStateManager: レスポンシブ対応 -->
-        <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup>
-                <VisualState x:Name="WideLayout">
-                    <VisualState.StateTriggers>
-                        <AdaptiveTrigger MinWindowWidth="700"/>
-                    </VisualState.StateTriggers>
-                </VisualState>
-                <VisualState x:Name="NarrowLayout">
-                    <VisualState.StateTriggers>
-                        <AdaptiveTrigger MinWindowWidth="0"/>
-                    </VisualState.StateTriggers>
-                </VisualState>
-            </VisualStateGroup>
-        </VisualStateManager.VisualStateGroups>
-    </Grid>
+        <PivotItem Header="Settings">
+            <views:SettingsView DataContext="{x:Bind ViewModel.SettingsVM}" />
+        </PivotItem>
+    </Pivot>
 </Window>

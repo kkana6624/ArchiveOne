@@ -1,0 +1,266 @@
+using FluentAssertions;
+using NSubstitute;
+using ArchiveOne.Application.Interfaces;
+using ArchiveOne.Application.Services;
+using ArchiveOne.Domain.Common;
+using ArchiveOne.Domain.Entities;
+
+namespace ArchiveOne.Tests.Application.Services;
+
+/// <summary>
+/// Tests for MetadataService implementation.
+/// Ensures metadata retrieval and TrackMetadata creation work correctly.
+/// </summary>
+public class MetadataServiceTests
+{
+    [Fact]
+    public async Task SearchByDiscIdAsync_ShouldCallMusicBrainzClient()
+    {
+        // Arrange
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var discId = "IeldkVfIh1wep_M8CMuDvMUWsqM-";
+        var expectedReleases = CreateSampleReleases();
+
+        musicBrainzClient.LookupDiscAsync(discId, Arg.Any<CancellationToken>())
+            .Returns(Result<IReadOnlyList<Release>>.Success(expectedReleases));
+
+        // Act
+        var result = await service.SearchByDiscIdAsync(discId);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        await musicBrainzClient.Received(1).LookupDiscAsync(discId, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SearchByDiscIdAsync_ShouldReturnReleases()
+    {
+        // Arrange
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var discId = "test-disc-id";
+        var expectedReleases = CreateSampleReleases();
+
+        musicBrainzClient.LookupDiscAsync(discId, Arg.Any<CancellationToken>())
+            .Returns(Result<IReadOnlyList<Release>>.Success(expectedReleases));
+
+        // Act
+        var result = await service.SearchByDiscIdAsync(discId);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().HaveCount(2);
+        result.Value.First().Title.Should().Be("Abbey Road");
+    }
+
+    [Fact]
+    public async Task SearchByDiscIdAsync_ShouldPropagateError()
+    {
+        // Arrange
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var discId = "unknown-disc-id";
+        var error = new Error(ErrorCodes.MetadataNotFound, "No releases found");
+
+        musicBrainzClient.LookupDiscAsync(discId, Arg.Any<CancellationToken>())
+            .Returns(Result<IReadOnlyList<Release>>.Failure(error));
+
+        // Act
+        var result = await service.SearchByDiscIdAsync(discId);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.MetadataNotFound);
+    }
+
+    [Fact]
+    public void CreateTrackMetadata_ShouldGenerateMetadataForEachTrack()
+    {
+        // Arrange
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var release = CreateSampleRelease();
+        var tracks = CreateSampleTracks(3);
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks);
+
+        // Assert
+        result.Should().HaveCount(3);
+        result.Should().AllSatisfy(m =>
+        {
+            m.ArchiveOneId.Should().NotBe(Guid.Empty);
+            m.Album.Should().Be("Abbey Road");
+            m.Artist.Should().Be("The Beatles");
+        });
+    }
+
+    [Fact]
+    public void CreateTrackMetadata_ShouldAssignUniqueUuids()
+    {
+        // Arrange
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var release = CreateSampleRelease();
+        var tracks = CreateSampleTracks(5);
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks);
+
+        // Assert
+        var uuids = result.Select(m => m.ArchiveOneId).ToList();
+        uuids.Should().OnlyHaveUniqueItems("Each track should have a unique UUID");
+    }
+
+    [Fact]
+    public void CreateTrackMetadata_ShouldMapRecordingToTrack()
+    {
+        // Arrange
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var release = CreateSampleRelease();
+        var tracks = CreateSampleTracks(2);
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks);
+
+        // Assert
+        result[0].Title.Should().Be("Come Together");
+        result[0].TrackNumber.Should().Be(1);
+        result[1].Title.Should().Be("Something");
+        result[1].TrackNumber.Should().Be(2);
+    }
+
+    [Fact]
+    public void CreateTrackMetadata_ShouldSetMusicBrainzIds()
+    {
+        // Arrange
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var release = CreateSampleRelease();
+        var tracks = CreateSampleTracks(2);
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks);
+
+        // Assert
+        result[0].MusicBrainzReleaseId.Should().Be(release.Id);
+        result[0].MusicBrainzRecordingId.Should().Be("rec-1");
+        result[1].MusicBrainzRecordingId.Should().Be("rec-2");
+    }
+
+    [Fact]
+    public async Task GetCoverArtAsync_ShouldCallMusicBrainzClient()
+    {
+        // Arrange
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var releaseId = "123e4567-e89b-12d3-a456-426614174000";
+        var imageData = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 };
+
+        musicBrainzClient.GetCoverArtUrlAsync(releaseId, Arg.Any<CancellationToken>())
+            .Returns(Result<string>.Success("https://coverartarchive.org/release/123/front-500"));
+        musicBrainzClient.DownloadCoverArtAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Success(imageData));
+
+        // Act
+        var result = await service.GetCoverArtAsync(releaseId);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().BeEquivalentTo(imageData);
+        await musicBrainzClient.Received(1).GetCoverArtUrlAsync(releaseId, Arg.Any<CancellationToken>());
+        await musicBrainzClient.Received(1).DownloadCoverArtAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task GetCoverArtAsync_ShouldReturnError_WhenUrlFetchFails()
+    {
+        // Arrange
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var releaseId = "123e4567-e89b-12d3-a456-426614174000";
+        var error = new Error(ErrorCodes.CoverArtNotFound, "No cover art available");
+
+        musicBrainzClient.GetCoverArtUrlAsync(releaseId, Arg.Any<CancellationToken>())
+            .Returns(Result<string>.Failure(error));
+
+        // Act
+        var result = await service.GetCoverArtAsync(releaseId);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.CoverArtNotFound);
+    }
+
+    [Fact]
+    public void Constructor_ShouldRequireMusicBrainzClient()
+    {
+        // Act
+        Action act = () => new MetadataService(null!);
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>()
+            .WithParameterName("musicBrainzClient");
+    }
+
+    // Helper methods
+    private static IReadOnlyList<Release> CreateSampleReleases()
+    {
+        return new List<Release>
+        {
+            CreateSampleRelease(),
+            CreateSampleRelease() with { Title = "Let It Be", Id = "different-id" }
+        }.AsReadOnly();
+    }
+
+    private static Release CreateSampleRelease()
+    {
+        var recordings = new List<Recording>
+        {
+            new Recording
+            {
+                Id = "rec-1",
+                Title = "Come Together",
+                Artist = "The Beatles",
+                Position = 1,
+                Duration = TimeSpan.FromSeconds(259)
+            },
+            new Recording
+            {
+                Id = "rec-2",
+                Title = "Something",
+                Artist = "The Beatles",
+                Position = 2,
+                Duration = TimeSpan.FromSeconds(183)
+            }
+        };
+
+        return new Release
+        {
+            Id = "123e4567-e89b-12d3-a456-426614174000",
+            Title = "Abbey Road",
+            Artist = "The Beatles",
+            ReleaseDate = new DateTime(1969, 9, 26),
+            Barcode = "5099969945250",
+            Recordings = recordings.AsReadOnly()
+        };
+    }
+
+    private static IReadOnlyList<Track> CreateSampleTracks(int count)
+    {
+        var tracks = new List<Track>();
+        for (int i = 0; i < count; i++)
+        {
+            tracks.Add(new Track
+            {
+                Number = i + 1,
+                StartFrame = i * 7500,
+                EndFrame = (i + 1) * 7500,
+                Type = TrackType.Audio
+            });
+        }
+        return tracks.AsReadOnly();
+    }
+}

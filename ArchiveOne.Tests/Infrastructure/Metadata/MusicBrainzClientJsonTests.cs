@@ -1,0 +1,267 @@
+using System.Net;
+using FluentAssertions;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
+using ArchiveOne.Infrastructure.Metadata;
+
+namespace ArchiveOne.Tests.Infrastructure.Metadata;
+
+/// <summary>
+/// Tests for MusicBrainzClient JSON parsing.
+/// Uses sample JSON responses from MusicBrainz API.
+/// </summary>
+public class MusicBrainzClientJsonTests
+{
+    [Fact]
+    public async Task LookupDiscAsync_ShouldParseValidJson()
+    {
+        // Arrange
+        var sampleJson = GetAbbeyRoadSampleJson();
+        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, sampleJson);
+        var httpClient = new HttpClient(handler);
+        var logger = Substitute.For<ILogger<MusicBrainzClient>>();
+        var client = new MusicBrainzClient(httpClient, logger);
+
+        // Act
+        var result = await client.LookupDiscAsync("IeldkVfIh1wep_M8CMuDvMUWsqM-");
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public async Task LookupDiscAsync_ShouldParseReleaseTitle()
+    {
+        // Arrange
+        var sampleJson = GetAbbeyRoadSampleJson();
+        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, sampleJson);
+        var httpClient = new HttpClient(handler);
+        var logger = Substitute.For<ILogger<MusicBrainzClient>>();
+        var client = new MusicBrainzClient(httpClient, logger);
+
+        // Act
+        var result = await client.LookupDiscAsync("test-disc-id");
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        var release = result.Value.First();
+        release.Title.Should().Be("Abbey Road");
+    }
+
+    [Fact]
+    public async Task LookupDiscAsync_ShouldParseArtistName()
+    {
+        // Arrange
+        var sampleJson = GetAbbeyRoadSampleJson();
+        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, sampleJson);
+        var httpClient = new HttpClient(handler);
+        var logger = Substitute.For<ILogger<MusicBrainzClient>>();
+        var client = new MusicBrainzClient(httpClient, logger);
+
+        // Act
+        var result = await client.LookupDiscAsync("test-disc-id");
+
+        // Assert
+        var release = result.Value.First();
+        release.Artist.Should().Be("The Beatles");
+    }
+
+    [Fact]
+    public async Task LookupDiscAsync_ShouldParseReleaseDate()
+    {
+        // Arrange
+        var sampleJson = GetAbbeyRoadSampleJson();
+        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, sampleJson);
+        var httpClient = new HttpClient(handler);
+        var logger = Substitute.For<ILogger<MusicBrainzClient>>();
+        var client = new MusicBrainzClient(httpClient, logger);
+
+        // Act
+        var result = await client.LookupDiscAsync("test-disc-id");
+
+        // Assert
+        var release = result.Value.First();
+        release.ReleaseDate.Should().Be(new DateTime(1969, 9, 26));
+    }
+
+    [Fact]
+    public async Task LookupDiscAsync_ShouldParseRecordings()
+    {
+        // Arrange
+        var sampleJson = GetAbbeyRoadSampleJson();
+        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, sampleJson);
+        var httpClient = new HttpClient(handler);
+        var logger = Substitute.For<ILogger<MusicBrainzClient>>();
+        var client = new MusicBrainzClient(httpClient, logger);
+
+        // Act
+        var result = await client.LookupDiscAsync("test-disc-id");
+
+        // Assert
+        var release = result.Value.First();
+        release.Recordings.Should().HaveCount(2);
+        release.Recordings.First().Title.Should().Be("Come Together");
+        release.Recordings.Last().Title.Should().Be("Something");
+    }
+
+    [Fact]
+    public async Task LookupDiscAsync_ShouldParseRecordingDuration()
+    {
+        // Arrange
+        var sampleJson = GetAbbeyRoadSampleJson();
+        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, sampleJson);
+        var httpClient = new HttpClient(handler);
+        var logger = Substitute.For<ILogger<MusicBrainzClient>>();
+        var client = new MusicBrainzClient(httpClient, logger);
+
+        // Act
+        var result = await client.LookupDiscAsync("test-disc-id");
+
+        // Assert
+        var recordings = result.Value.First().Recordings;
+        recordings.First().Duration.Should().Be(TimeSpan.FromMilliseconds(259000));
+    }
+
+    [Fact]
+    public async Task LookupDiscAsync_ShouldHandleEmptyReleases()
+    {
+        // Arrange
+        var emptyJson = @"{""releases"":[]}";
+        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, emptyJson);
+        var httpClient = new HttpClient(handler);
+        var logger = Substitute.For<ILogger<MusicBrainzClient>>();
+        var client = new MusicBrainzClient(httpClient, logger);
+
+        // Act
+        var result = await client.LookupDiscAsync("test-disc-id");
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task LookupDiscAsync_ShouldHandleMultipleReleases()
+    {
+        // Arrange
+        var multipleReleasesJson = GetMultipleReleasesSampleJson();
+        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, multipleReleasesJson);
+        var httpClient = new HttpClient(handler);
+        var logger = Substitute.For<ILogger<MusicBrainzClient>>();
+        var client = new MusicBrainzClient(httpClient, logger);
+
+        // Act
+        var result = await client.LookupDiscAsync("test-disc-id");
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().HaveCount(2);
+        result.Value.First().Title.Should().Be("Abbey Road");
+        result.Value.Last().Title.Should().Be("Abbey Road (Remastered)");
+    }
+
+    // Sample JSON data
+    private static string GetAbbeyRoadSampleJson()
+    {
+        return @"{
+            ""releases"": [
+                {
+                    ""id"": ""123e4567-e89b-12d3-a456-426614174000"",
+                    ""title"": ""Abbey Road"",
+                    ""date"": ""1969-09-26"",
+                    ""country"": ""GB"",
+                    ""barcode"": ""5099969945250"",
+                    ""artist-credit"": [
+                        {
+                            ""name"": ""The Beatles"",
+                            ""artist"": {
+                                ""id"": ""b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d"",
+                                ""name"": ""The Beatles""
+                            }
+                        }
+                    ],
+                    ""media"": [
+                        {
+                            ""format"": ""CD"",
+                            ""track-count"": 2,
+                            ""tracks"": [
+                                {
+                                    ""id"": ""track-1"",
+                                    ""position"": 1,
+                                    ""title"": ""Come Together"",
+                                    ""length"": 259000,
+                                    ""recording"": {
+                                        ""id"": ""rec-1"",
+                                        ""title"": ""Come Together"",
+                                        ""length"": 259000
+                                    }
+                                },
+                                {
+                                    ""id"": ""track-2"",
+                                    ""position"": 2,
+                                    ""title"": ""Something"",
+                                    ""length"": 183000,
+                                    ""recording"": {
+                                        ""id"": ""rec-2"",
+                                        ""title"": ""Something"",
+                                        ""length"": 183000
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }";
+    }
+
+    private static string GetMultipleReleasesSampleJson()
+    {
+        return @"{
+            ""releases"": [
+                {
+                    ""id"": ""123e4567-e89b-12d3-a456-426614174000"",
+                    ""title"": ""Abbey Road"",
+                    ""date"": ""1969-09-26"",
+                    ""artist-credit"": [{""name"": ""The Beatles""}],
+                    ""media"": [{""tracks"": []}]
+                },
+                {
+                    ""id"": ""different-release-id"",
+                    ""title"": ""Abbey Road (Remastered)"",
+                    ""date"": ""2009-09-09"",
+                    ""artist-credit"": [{""name"": ""The Beatles""}],
+                    ""media"": [{""tracks"": []}]
+                }
+            ]
+        }";
+    }
+}
+
+/// <summary>
+/// Fake HTTP message handler that returns JSON content.
+/// </summary>
+internal class FakeJsonHttpMessageHandler : HttpMessageHandler
+{
+    private readonly HttpStatusCode _statusCode;
+    private readonly string _jsonContent;
+
+    public FakeJsonHttpMessageHandler(HttpStatusCode statusCode, string jsonContent)
+    {
+        _statusCode = statusCode;
+        _jsonContent = jsonContent;
+    }
+
+    protected override Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
+    {
+        var response = new HttpResponseMessage(_statusCode)
+        {
+            Content = new StringContent(_jsonContent, System.Text.Encoding.UTF8, "application/json")
+        };
+
+        return Task.FromResult(response);
+    }
+}
