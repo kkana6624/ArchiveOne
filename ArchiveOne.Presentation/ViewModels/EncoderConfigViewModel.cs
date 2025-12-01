@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using ArchiveOne.Infrastructure.Encoders;
+using AppMp3Mode = ArchiveOne.Application.Enums.Mp3EncodingMode;
 
 namespace ArchiveOne.Presentation.ViewModels;
 
@@ -35,7 +36,7 @@ public partial class EncoderConfigViewModel : ObservableObject
 
     // MP3-specific settings
     [ObservableProperty]
-    private Mp3EncodingMode _mp3Mode = Mp3EncodingMode.CBR;
+    private AppMp3Mode _mp3Mode = AppMp3Mode.CBR;
 
     [ObservableProperty]
     private int _mp3Bitrate = 320;
@@ -87,12 +88,12 @@ public partial class EncoderConfigViewModel : ObservableObject
     /// </summary>
     public bool IsVbrMode
     {
-        get => Mp3Mode == Mp3EncodingMode.VBR;
+        get => Mp3Mode == AppMp3Mode.VBR;
         set
         {
-            if (value && Mp3Mode != Mp3EncodingMode.VBR)
+            if (value && Mp3Mode != AppMp3Mode.VBR)
             {
-                Mp3Mode = Mp3EncodingMode.VBR;
+                Mp3Mode = AppMp3Mode.VBR;
             }
         }
     }
@@ -102,12 +103,12 @@ public partial class EncoderConfigViewModel : ObservableObject
     /// </summary>
     public bool IsCbrMode
     {
-        get => Mp3Mode == Mp3EncodingMode.CBR;
+        get => Mp3Mode == AppMp3Mode.CBR;
         set
         {
-            if (value && Mp3Mode != Mp3EncodingMode.CBR)
+            if (value && Mp3Mode != AppMp3Mode.CBR)
             {
-                Mp3Mode = Mp3EncodingMode.CBR;
+                Mp3Mode = AppMp3Mode.CBR;
             }
         }
     }
@@ -117,12 +118,12 @@ public partial class EncoderConfigViewModel : ObservableObject
     /// </summary>
     public bool IsAbrMode
     {
-        get => Mp3Mode == Mp3EncodingMode.ABR;
+        get => Mp3Mode == AppMp3Mode.ABR;
         set
         {
-            if (value && Mp3Mode != Mp3EncodingMode.ABR)
+            if (value && Mp3Mode != AppMp3Mode.ABR)
             {
-                Mp3Mode = Mp3EncodingMode.ABR;
+                Mp3Mode = AppMp3Mode.ABR;
             }
         }
     }
@@ -187,18 +188,18 @@ public partial class EncoderConfigViewModel : ObservableObject
     }
 
     // Property change notifications for computed properties
-    partial void OnMp3ModeChanged(Mp3EncodingMode value)
+    partial void OnMp3ModeChanged(AppMp3Mode value)
     {
         // Reset bitrate to appropriate default when mode changes
         switch (value)
         {
-            case Mp3EncodingMode.VBR:
+            case AppMp3Mode.VBR:
                 Mp3VbrQuality = 2; // V2 (recommended)
                 break;
-            case Mp3EncodingMode.CBR:
+            case AppMp3Mode.CBR:
                 Mp3Bitrate = 320; // 320 kbps (highest quality)
                 break;
-            case Mp3EncodingMode.ABR:
+            case AppMp3Mode.ABR:
                 Mp3Bitrate = 192; // 192 kbps (balanced)
                 break;
         }
@@ -249,10 +250,24 @@ public partial class EncoderConfigViewModel : ObservableObject
     {
         return new Mp3EncoderOptions
         {
-            Mode = Mp3Mode,
+            Mode = ConvertToInfrastructureMode(Mp3Mode),
             Bitrate = Mp3Bitrate,
             VbrQuality = Mp3VbrQuality,
             UsePreset = Mp3UsePreset
+        };
+    }
+
+    /// <summary>
+    /// Converts Application Mp3EncodingMode to Infrastructure Mp3EncodingMode.
+    /// </summary>
+    private static Infrastructure.Encoders.Mp3EncodingMode ConvertToInfrastructureMode(AppMp3Mode mode)
+    {
+        return mode switch
+        {
+            AppMp3Mode.CBR => Infrastructure.Encoders.Mp3EncodingMode.CBR,
+            AppMp3Mode.VBR => Infrastructure.Encoders.Mp3EncodingMode.VBR,
+            AppMp3Mode.ABR => Infrastructure.Encoders.Mp3EncodingMode.ABR,
+            _ => Infrastructure.Encoders.Mp3EncodingMode.CBR
         };
     }
 
@@ -300,7 +315,7 @@ public partial class EncoderConfigViewModel : ObservableObject
             FileExtension = ".mp3",
             IsEnabled = false, // Disabled by default
             HasSettings = true,
-            Mp3Mode = Mp3EncodingMode.CBR,
+            Mp3Mode = AppMp3Mode.CBR,
             Mp3Bitrate = 320,
             Mp3VbrQuality = 2,
             Mp3UsePreset = true

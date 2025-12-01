@@ -1,4 +1,5 @@
 using ArchiveOne.Application.DTOs;
+using ArchiveOne.Application.Enums;
 using ArchiveOne.Application.Interfaces;
 using ArchiveOne.Infrastructure.Encoders;
 using Microsoft.Extensions.Logging;
