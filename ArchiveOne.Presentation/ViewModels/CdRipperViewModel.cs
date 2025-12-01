@@ -6,8 +6,6 @@ using ArchiveOne.Application.Interfaces;
 using ArchiveOne.Application.Services;
 using ArchiveOne.Domain.Entities;
 using ArchiveOne.Domain.Common;
-using ArchiveOne.Infrastructure.Hardware;
-using ArchiveOne.Infrastructure.Encoders;
 
 namespace ArchiveOne.Presentation.ViewModels;
 
@@ -16,7 +14,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     private readonly IDriveDetectionService _driveDetectionService;
     private readonly IMetadataService _metadataService;
     private readonly ILogger<CdRipperViewModel> _logger;
-    private readonly ILoggerFactory _loggerFactory;
+    private readonly IRipDiscUseCase _ripDiscUseCase;
 
     [ObservableProperty]
     private string _statusMessage = "Ready";
@@ -61,13 +59,13 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     public CdRipperViewModel(
         IDriveDetectionService driveDetectionService,
         IMetadataService metadataService,
-        ILogger<CdRipperViewModel> logger,
-        ILoggerFactory loggerFactory)
+        IRipDiscUseCase ripDiscUseCase,
+        ILogger<CdRipperViewModel> logger)
     {
         _driveDetectionService = driveDetectionService;
         _metadataService = metadataService;
+        _ripDiscUseCase = ripDiscUseCase;
         _logger = logger;
-        _loggerFactory = loggerFactory;
 
         // Set default output directory
         OutputDirectory = Path.Combine(
