@@ -33,12 +33,16 @@ public partial class App : Microsoft.UI.Xaml.Application
     /// Invoked when the application is launched.
     /// </summary>
     /// <param name="args">Details about the launch request and process.</param>
-    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
         // DI Container setup
         var services = new ServiceCollection();
         ConfigureServices(services);
         _serviceProvider = services.BuildServiceProvider();
+
+        // Load settings before showing UI
+        var settingsService = _serviceProvider.GetRequiredService<ArchiveOne.Application.Interfaces.ISettingsService>();
+        await settingsService.LoadAsync();
 
         // Main Window
         var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
@@ -84,6 +88,9 @@ public partial class App : Microsoft.UI.Xaml.Application
 
         services.AddSingleton<ArchiveOne.Application.Interfaces.IFileStorageService,
             ArchiveOne.Infrastructure.Services.LocalFileStorageService>();
+
+        services.AddSingleton<ArchiveOne.Application.Interfaces.ISettingsService,
+            ArchiveOne.Infrastructure.Services.JsonSettingsService>();
 
         // Note: ICdDrive is not registered here because it requires a specific drive path.
         // ViewModels will create instances as needed.
