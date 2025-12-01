@@ -35,12 +35,34 @@ public static class DiscIdCalculator
         // Build the TOC string for SHA-1 hashing
         var tocString = BuildTocString(audioTracks);
 
+        // Debug logging
+        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] TOC String: {tocString}");
+        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] TOC Length: {tocString.Length} (expected: 804)");
+        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] First Track: {audioTracks[0].Number}");
+        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] Last Track: {audioTracks[^1].Number}");
+        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] Lead-out: {audioTracks[^1].EndFrame + 150}");
+        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] Track 1 Offset: {audioTracks[0].StartFrame + 150}");
+
         // Calculate SHA-1 hash
         var hash = SHA1.HashData(Encoding.ASCII.GetBytes(tocString));
 
+        // Debug: Show raw hash
+        var hashHex = BitConverter.ToString(hash).Replace("-", "");
+        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] SHA-1 Hash (hex): {hashHex}");
+
         // Convert to Base64 and make URL-safe
         var base64 = Convert.ToBase64String(hash);
+        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] Base64 (before URL-safe): {base64}");
+
         var urlSafeBase64 = MakeUrlSafe(base64);
+        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] DiscID (URL-safe): {urlSafeBase64}");
+        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] DiscID Length: {urlSafeBase64.Length}");
+
+        // Validate result
+        if (!IsValidDiscId(urlSafeBase64))
+        {
+            System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] WARNING: Generated DiscID is invalid!");
+        }
 
         return urlSafeBase64;
     }
@@ -80,49 +102,61 @@ public static class DiscIdCalculator
 
     /// <summary>
     /// Builds the TOC string for MusicBrainz DiscID calculation.
-    /// Format: "01 TrackCount LeadOut Offset1 Offset2 ... OffsetN"
+    /// Format: Fixed 804-character string without spaces.
+    /// "01TrackCountLeadOutOffset1Offset2...Offset99" (all in hexadecimal)
     /// </summary>
     private static string BuildTocString(List<Track> audioTracks)
     {
-        var sb = new StringBuilder();
+        // MusicBrainz DiscID requires exactly 804 characters:
+        // 2 (first track) + 2 (track count) + 8 (lead-out) + 99 * 8 (offsets) = 804
+        var sb = new StringBuilder(804);
 
-        // First track number (always 1 for standard CDs)
-        sb.Append($"{FIRST_TRACK_NUMBER:X2} ");
+        // First track number (always 01 for standard CDs)
+        sb.AppendFormat("{0:X2}", FIRST_TRACK_NUMBER);
 
         // Number of tracks
-        sb.Append($"{audioTracks.Count:X2} ");
+        sb.AppendFormat("{0:X2}", audioTracks.Count);
 
         // Lead-out offset (end of last track + 150 frames pregap)
         var lastTrack = audioTracks[^1];
         var leadOutOffset = lastTrack.EndFrame + 150; // Add standard pregap
-        sb.Append($"{leadOutOffset:X8} ");
+        sb.AppendFormat("{0:X8}", leadOutOffset);
 
         // Track offsets (start frame + 150 frames pregap for each track)
-        foreach (var track in audioTracks)
+        // Pad to exactly 99 tracks
+        for (int i = 0; i < 99; i++)
         {
-            var offset = track.StartFrame + 150;
-            sb.Append($"{offset:X8} ");
+            if (i < audioTracks.Count)
+            {
+                var offset = audioTracks[i].StartFrame + 150;
+                sb.AppendFormat("{0:X8}", offset);
+            }
+            else
+            {
+                // Pad remaining slots with zeros
+                sb.Append("00000000");
+            }
         }
 
-        // Pad with zeros to exactly 100 entries (99 possible tracks + lead-out)
-        var remainingSlots = 100 - audioTracks.Count;
-        for (int i = 0; i < remainingSlots; i++)
-        {
-            sb.Append("00000000 ");
-        }
+        var result = sb.ToString();
+        
+        // Debug assertion: verify the string length is exactly 804
+        System.Diagnostics.Debug.Assert(result.Length == 804, 
+            $"TOC string length must be exactly 804 characters, got {result.Length}");
 
-        return sb.ToString().TrimEnd();
+        return result;
     }
 
     /// <summary>
-    /// Makes a Base64 string URL-safe by replacing + with ., / with _, and removing =.
+    /// Makes a Base64 string URL-safe by replacing + with ., / with _, and = with -.
+    /// This follows the MusicBrainz DiscID specification.
     /// </summary>
     private static string MakeUrlSafe(string base64)
     {
         return base64
             .Replace('+', '.')
             .Replace('/', '_')
-            .Replace("=", string.Empty);
+            .Replace('=', '-'); // Convert padding to hyphen (MusicBrainz spec)
     }
 
     /// <summary>

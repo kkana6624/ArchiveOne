@@ -31,70 +31,13 @@ public sealed class MetadataService : IMetadataService
     /// <exception cref="ArgumentException">Thrown when the disc does not contain audio tracks.</exception>
     public string CalculateDiscId(Disc disc)
     {
-        if (disc.Tracks.Count == 0)
-        {
-            throw new ArgumentException("Disc must contain at least one track", nameof(disc));
-        }
-
-        var audioTracks = disc.Tracks.Where(t => t.IsAudioTrack).ToList();
-        if (audioTracks.Count == 0)
-        {
-            throw new ArgumentException("Disc must contain at least one audio track", nameof(disc));
-        }
-
-        // MusicBrainz DiscID calculation
-        // Format: first_track last_track leadout_offset track1_offset track2_offset ... (99 tracks total)
-        // All values are in hexadecimal without spaces, resulting in exactly 804 characters
+        // Delegate to Domain layer implementation
+        var discId = Domain.Services.DiscIdCalculator.Calculate(disc);
         
-        int firstTrack = audioTracks.First().Number;
-        int lastTrack = audioTracks.Last().Number;
+        // Debug logging
+        System.Diagnostics.Debug.WriteLine($"[MetadataService] Calculated DiscID: {discId}");
         
-        // Lead-out is the end of the last track + 150 (2-second pregap)
-        int leadOutOffset = audioTracks.Last().EndFrame + 150;
-
-        // Build the string to hash (fixed length: 804 characters)
-        var sb = new StringBuilder(804);
-        
-        // IMPORTANT: No spaces between values (MusicBrainz specification)
-        sb.AppendFormat("{0:X2}{1:X2}{2:X8}", firstTrack, lastTrack, leadOutOffset);
-
-        // Add offset for each track (exactly 99 tracks, padding with zeros)
-        for (int i = 0; i < 99; i++)
-        {
-            if (i < audioTracks.Count)
-            {
-                // +150 for pregap (assuming StartFrame is LBA with 0 origin)
-                // NOTE: If StartFrame is already MSF-based (150 origin), remove +150
-                sb.AppendFormat("{0:X8}", audioTracks[i].StartFrame + 150);
-            }
-            else
-            {
-                // Pad with zeros for remaining tracks
-                sb.Append("00000000");
-            }
-        }
-
-        // Calculate SHA-1 hash
-        var input = sb.ToString();
-        
-        // Debug logging to verify the input string
-        System.Diagnostics.Debug.WriteLine($"[DiscID] First Track: {firstTrack}, Last Track: {lastTrack}, Lead-out: {leadOutOffset}");
-        System.Diagnostics.Debug.WriteLine($"[DiscID] Track 1 StartFrame: {audioTracks[0].StartFrame} (with +150: {audioTracks[0].StartFrame + 150})");
-        System.Diagnostics.Debug.WriteLine($"[DiscID] Hash Input: {input}");
-        System.Diagnostics.Debug.WriteLine($"[DiscID] Input Length: {input.Length} (expected: 804)");
-        
-        var inputBytes = Encoding.ASCII.GetBytes(input);
-        var hashBytes = SHA1.HashData(inputBytes);
-
-        // Convert to Base64 (URL-safe)
-        var base64 = Convert.ToBase64String(hashBytes)
-            .Replace('+', '.')
-            .Replace('/', '_')
-            .Replace('=', '-');
-
-        System.Diagnostics.Debug.WriteLine($"[DiscID] Calculated DiscID: {base64}");
-
-        return base64;
+        return discId;
     }
 
     /// <inheritdoc/>
