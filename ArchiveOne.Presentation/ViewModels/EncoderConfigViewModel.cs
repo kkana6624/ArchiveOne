@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using ArchiveOne.Infrastructure.Encoders;
 using AppMp3Mode = ArchiveOne.Application.Enums.Mp3EncodingMode;
+using ArchiveOne.Application.DTOs;
 
 namespace ArchiveOne.Presentation.ViewModels;
 
