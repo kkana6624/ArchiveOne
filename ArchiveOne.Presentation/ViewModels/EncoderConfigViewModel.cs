@@ -272,6 +272,48 @@ public partial class EncoderConfigViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Creates an EncoderConfigViewModel from a DTO.
+    /// </summary>
+    public static EncoderConfigViewModel FromSettings(EncoderSettings settings)
+    {
+        var vm = new EncoderConfigViewModel
+        {
+            EncoderName = settings.EncoderName,
+            FileExtension = settings.FileExtension,
+            IsEnabled = true, // Settings present implies it was saved/enabled, or we default to true if loaded
+            Mp3Bitrate = settings.Bitrate,
+            FlacCompressionLevel = settings.CompressionLevel,
+            FlacVerifyEncoding = settings.Verify,
+            Mp3Mode = settings.Mp3Mode,
+            Mp3VbrQuality = settings.Mp3VbrQuality,
+            Mp3UsePreset = settings.Mp3UsePreset
+        };
+
+        // Set descriptions and other flags based on encoder name
+        switch (settings.EncoderName.ToUpperInvariant())
+        {
+            case "WAV":
+                vm.Description = "Uncompressed PCM";
+                vm.HasSettings = false;
+                break;
+            case "FLAC":
+                vm.Description = "Lossless Compression";
+                vm.HasSettings = true;
+                break;
+            case "MP3":
+                vm.Description = "Lossy Compression";
+                vm.HasSettings = true;
+                break;
+            default:
+                vm.Description = "Custom Encoder";
+                vm.HasSettings = false;
+                break;
+        }
+
+        return vm;
+    }
+
+    /// <summary>
     /// Creates a pre-configured WAV encoder configuration.
     /// </summary>
     public static EncoderConfigViewModel CreateWavConfig()
