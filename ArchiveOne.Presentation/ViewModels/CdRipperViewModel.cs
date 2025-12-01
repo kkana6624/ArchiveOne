@@ -198,7 +198,18 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             await SearchAndApplyMetadataAsync(disc);
 
             CanStartRip = Tracks.Count > 0;
-            StatusMessage = $"Loaded: {Tracks.Count} audio track(s), Total: {disc.TotalDuration:mm\\:ss}";
+            
+            // Update status message based on metadata availability
+            var hasMetadata = Tracks.Any(t => t.HasMetadata);
+            if (hasMetadata)
+            {
+                var firstTrackWithMetadata = Tracks.First(t => t.HasMetadata);
+                StatusMessage = $"Loaded: {firstTrackWithMetadata.DisplayArtist} - {firstTrackWithMetadata.DisplayAlbum} ({Tracks.Count} track(s))";
+            }
+            else
+            {
+                StatusMessage = $"Loaded: {Tracks.Count} audio track(s) (no metadata found), Total: {disc.TotalDuration:mm\\:ss}";
+            }
 
             OnPropertyChanged(nameof(SelectedTrackCountString));
             _logger.LogInformation("Loaded disc with {Count} audio tracks", Tracks.Count);
@@ -549,13 +560,13 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
         {
             var track = disc.Tracks.Where(t => t.IsAudioTrack).ElementAt(i);
             
-            // TODO: Step 7.3-7c - Use TrackViewModel constructor with metadata
-            // For now, create without metadata
-            var trackVm = new TrackViewModel(track);
+            // Create TrackViewModel with metadata
+            var trackVm = new TrackViewModel(track, metadata[i]);
             Tracks.Add(trackVm);
         }
 
-        _logger.LogInformation("Applied metadata to {Count} tracks", Tracks.Count);
+        _logger.LogInformation("Applied metadata to {Count} tracks from release: {Artist} - {Album}", 
+            Tracks.Count, release.Artist, release.Title);
     }
 
     /// <summary>
