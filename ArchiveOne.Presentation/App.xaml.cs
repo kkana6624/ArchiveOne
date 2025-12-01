@@ -76,15 +76,83 @@ public partial class App : Microsoft.UI.Xaml.Application
         services.AddSingleton<ArchiveOne.Application.Interfaces.IDriveDetectionService, 
             ArchiveOne.Infrastructure.Hardware.WindowsDriveDetectionService>();
 
+        services.AddSingleton<ArchiveOne.Application.Interfaces.ICdDriveFactory,
+            ArchiveOne.Infrastructure.Factories.CdDriveFactory>();
+
+        services.AddSingleton<ArchiveOne.Application.Interfaces.IEncoderFactory,
+            ArchiveOne.Infrastructure.Factories.EncoderFactory>();
+
+        services.AddSingleton<ArchiveOne.Application.Interfaces.IFileStorageService,
+            ArchiveOne.Infrastructure.Services.LocalFileStorageService>();
+
         // Note: ICdDrive is not registered here because it requires a specific drive path.
         // ViewModels will create instances as needed.
+
+        // Use Cases
+        services.AddTransient<ArchiveOne.Application.Interfaces.IRipDiscUseCase,
+            ArchiveOne.Application.UseCases.RipDiscUseCase>();
 
         // Encoders
         services.AddTransient<ArchiveOne.Application.Interfaces.IEncoder, 
             ArchiveOne.Infrastructure.Encoders.WavEncoder>();
 
+        // Phase 6: Metadata Services
+        services.AddScoped<ArchiveOne.Application.Services.IMetadataService, 
+            ArchiveOne.Application.Services.MetadataService>();
+        services.AddScoped<ArchiveOne.Application.Interfaces.ITagWriter, 
+            ArchiveOne.Infrastructure.Metadata.TagLibWriter>();
+
+        // HttpClient for MusicBrainzClient with explicit named client
+        // Note: Using Named Client pattern to ensure User-Agent is applied correctly
+        const string MusicBrainzClientName = "MusicBrainz";
+        
+        services.AddHttpClient(MusicBrainzClientName)
+            .ConfigurePrimaryHttpMessageHandler(() =>
+            {
+                var handler = new System.Net.Http.HttpClientHandler();
+                
+                // Force TLS 1.2 or higher
+                handler.SslProtocols = System.Security.Authentication.SslProtocols.Tls12 | 
+                                      System.Security.Authentication.SslProtocols.Tls13;
+                
+                // Enable automatic decompression (MusicBrainz recommended)
+                handler.AutomaticDecompression = System.Net.DecompressionMethods.GZip | 
+                                                System.Net.DecompressionMethods.Deflate;
+                
+                return handler;
+            })
+            .ConfigureHttpClient((sp, client) =>
+            {
+                // Set User-Agent (MusicBrainz requirement)
+                // Format: AppName/Version (Contact)
+                client.DefaultRequestHeaders.UserAgent.Clear();
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(
+                    "ArchiveOne/0.6.0 ( k.kanase1547@outlook.jp )"
+                );
+                
+                // Set timeout
+                client.Timeout = TimeSpan.FromSeconds(30);
+            })
+            .SetHandlerLifetime(TimeSpan.FromMinutes(5)); // HttpClient handler lifetime
+
+        // Register MusicBrainzClient as Singleton for Rate Limiting
+        // This ensures all requests share the same _rateLimiter and _lastRequestTime
+        services.AddSingleton<ArchiveOne.Application.Interfaces.IMusicBrainzClient>(sp =>
+        {
+            var httpClientFactory = sp.GetRequiredService<System.Net.Http.IHttpClientFactory>();
+            
+            // IMPORTANT: Use the same name as defined above to get the configured client
+            var httpClient = httpClientFactory.CreateClient(MusicBrainzClientName);
+            
+            var logger = sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<ArchiveOne.Infrastructure.Metadata.MusicBrainzClient>>();
+            return new ArchiveOne.Infrastructure.Metadata.MusicBrainzClient(httpClient, logger);
+        });
+
         // ViewModels
         services.AddTransient<MainViewModel>();
+        services.AddTransient<CdRipperViewModel>();
+        services.AddTransient<MetadataViewModel>();
+        services.AddTransient<SettingsViewModel>();
 
         // Views
         services.AddTransient<MainWindow>();
