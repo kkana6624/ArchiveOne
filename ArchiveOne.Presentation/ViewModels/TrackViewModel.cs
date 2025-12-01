@@ -23,17 +23,29 @@ public partial class TrackViewModel : ObservableObject
     [ObservableProperty]
     private ObservableCollection<EncoderStatusViewModel> _encoderStatuses = new();
 
+    [ObservableProperty]
+    private TrackMetadata? _metadata;
+
     /// <summary>
-    /// Initializes a new instance of the TrackViewModel class.
+    /// Initializes a new instance of the TrackViewModel class without metadata.
     /// </summary>
     /// <param name="track">The track entity.</param>
     public TrackViewModel(Track track)
     {
         _track = track;
         _isSelected = true; // Default: all tracks selected
-
-        // Initialize encoder statuses (will be populated when ripping starts)
         EncoderStatuses = new ObservableCollection<EncoderStatusViewModel>();
+    }
+
+    /// <summary>
+    /// Initializes a new instance of the TrackViewModel class with metadata.
+    /// </summary>
+    /// <param name="track">The track entity.</param>
+    /// <param name="metadata">The track metadata.</param>
+    public TrackViewModel(Track track, TrackMetadata metadata)
+        : this(track)
+    {
+        Metadata = metadata;
     }
 
     /// <summary>
@@ -42,9 +54,29 @@ public partial class TrackViewModel : ObservableObject
     public int TrackNumber => _track.Number;
 
     /// <summary>
-    /// Gets the track title (default format for now).
+    /// Gets the track title (uses metadata if available, otherwise defaults to "Track XX").
     /// </summary>
-    public string Title => $"Track {_track.Number:D2}";
+    public string Title => DisplayTitle;
+
+    /// <summary>
+    /// Gets the display title (metadata-aware).
+    /// </summary>
+    public string DisplayTitle => Metadata?.Title ?? $"Track {_track.Number:D2}";
+
+    /// <summary>
+    /// Gets the display artist (metadata-aware).
+    /// </summary>
+    public string DisplayArtist => Metadata?.Artist ?? "Unknown Artist";
+
+    /// <summary>
+    /// Gets the display album (metadata-aware).
+    /// </summary>
+    public string DisplayAlbum => Metadata?.Album ?? "Unknown Album";
+
+    /// <summary>
+    /// Gets whether this track has metadata.
+    /// </summary>
+    public bool HasMetadata => Metadata != null;
 
     /// <summary>
     /// Gets the track duration.
@@ -75,6 +107,16 @@ public partial class TrackViewModel : ObservableObject
     /// Gets the underlying track entity.
     /// </summary>
     public Track Track => _track;
+
+    partial void OnMetadataChanged(TrackMetadata? value)
+    {
+        // Notify display properties that metadata has changed
+        OnPropertyChanged(nameof(DisplayTitle));
+        OnPropertyChanged(nameof(DisplayArtist));
+        OnPropertyChanged(nameof(DisplayAlbum));
+        OnPropertyChanged(nameof(HasMetadata));
+        OnPropertyChanged(nameof(Title));
+    }
 
     /// <summary>
     /// Initializes encoder status tracking for enabled encoders.
