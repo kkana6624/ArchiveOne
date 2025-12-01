@@ -137,6 +137,9 @@ public partial class App : Microsoft.UI.Xaml.Application
 
         // ViewModels
         services.AddTransient<MainViewModel>();
+        services.AddTransient<CdRipperViewModel>();
+        services.AddTransient<MetadataViewModel>();
+        services.AddTransient<SettingsViewModel>();
 
         // Views
         services.AddTransient<MainWindow>();
