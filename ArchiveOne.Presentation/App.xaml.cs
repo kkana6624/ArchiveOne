@@ -76,8 +76,21 @@ public partial class App : Microsoft.UI.Xaml.Application
         services.AddSingleton<ArchiveOne.Application.Interfaces.IDriveDetectionService, 
             ArchiveOne.Infrastructure.Hardware.WindowsDriveDetectionService>();
 
+        services.AddSingleton<ArchiveOne.Application.Interfaces.ICdDriveFactory,
+            ArchiveOne.Infrastructure.Factories.CdDriveFactory>();
+
+        services.AddSingleton<ArchiveOne.Application.Interfaces.IEncoderFactory,
+            ArchiveOne.Infrastructure.Factories.EncoderFactory>();
+
+        services.AddSingleton<ArchiveOne.Application.Interfaces.IFileStorageService,
+            ArchiveOne.Infrastructure.Services.LocalFileStorageService>();
+
         // Note: ICdDrive is not registered here because it requires a specific drive path.
         // ViewModels will create instances as needed.
+
+        // Use Cases
+        services.AddTransient<ArchiveOne.Application.Interfaces.IRipDiscUseCase,
+            ArchiveOne.Application.UseCases.RipDiscUseCase>();
 
         // Encoders
         services.AddTransient<ArchiveOne.Application.Interfaces.IEncoder, 
@@ -137,6 +150,9 @@ public partial class App : Microsoft.UI.Xaml.Application
 
         // ViewModels
         services.AddTransient<MainViewModel>();
+        services.AddTransient<CdRipperViewModel>();
+        services.AddTransient<MetadataViewModel>();
+        services.AddTransient<SettingsViewModel>();
 
         // Views
         services.AddTransient<MainWindow>();

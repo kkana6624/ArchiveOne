@@ -7,17 +7,6 @@ using ArchiveOne.Domain.Entities;
 
 namespace ArchiveOne.Application.UseCases;
 
-public interface IRipDiscUseCase
-{
-    Task<Result> ExecuteAsync(
-        CdDriveInfo driveInfo,
-        IEnumerable<Track> tracks,
-        IEnumerable<EncoderSettings> encoderSettings,
-        string outputDirectory,
-        IProgress<(int TrackNumber, PipelineProgress Progress)> progress,
-        CancellationToken ct);
-}
-
 public class RipDiscUseCase : IRipDiscUseCase
 {
     private readonly ICdDriveFactory _cdDriveFactory;
@@ -45,7 +34,7 @@ public class RipDiscUseCase : IRipDiscUseCase
         IEnumerable<Track> tracks,
         IEnumerable<EncoderSettings> encoderSettings,
         string outputDirectory,
-        IProgress<(int TrackNumber, PipelineProgress Progress)> progress,
+        IProgress<(int TrackNumber, PipelineProgress Progress)>? progress,
         CancellationToken ct)
     {
         if (tracks == null || !tracks.Any())

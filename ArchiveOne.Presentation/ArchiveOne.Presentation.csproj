@@ -9,11 +9,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Platforms>x64</Platforms>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- Enable Windows targeting on non-Windows platforms (for build verification) -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <!-- Enable self-contained Windows App SDK for unpackaged deployment -->
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <SelfContained>true</SelfContained>
     <!-- Enable unsafe blocks for WinRT generic type marshalling -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	<WindowsPackageType>None</WindowsPackageType>
   </PropertyGroup>
 
   <ItemGroup>
