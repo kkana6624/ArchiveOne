@@ -7,7 +7,7 @@ namespace ArchiveOne.Application.Interfaces;
 /// Interface for CD drive operations.
 /// This abstraction allows for hardware-independent testing.
 /// </summary>
-public interface ICdDrive
+public interface ICdDrive : IDisposable
 {
     /// <summary>
     /// Gets the drive letter (e.g., "D:").
