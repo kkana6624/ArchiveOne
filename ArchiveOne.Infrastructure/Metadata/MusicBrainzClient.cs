@@ -32,11 +32,8 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
-        // Set required User-Agent as per MusicBrainz API guidelines
-        _httpClient.DefaultRequestHeaders.UserAgent.Clear();
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "ArchiveOne/0.6.0 (https://github.com/yourorg/archiveone; contact@example.com)"
-        );
+        // User-Agent is configured via DI (App.xaml.cs)
+        // No need to set it here to avoid overwriting the DI configuration
     }
 
     /// <inheritdoc/>
@@ -51,11 +48,22 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             var url = $"{BaseUrl}discid/{discId}?inc=recordings+artist-credits+release-groups&fmt=json";
 
             _logger.LogInformation("Querying MusicBrainz for DiscID: {DiscId}", discId);
+            System.Diagnostics.Debug.WriteLine($"[MusicBrainzClient] Request URL: {url}");
+            System.Diagnostics.Debug.WriteLine($"[MusicBrainzClient] DiscID Length: {discId.Length}");
+
+            // Log individual characters of DiscID with their integer values
+            System.Diagnostics.Debug.WriteLine($"[MusicBrainzClient] DiscID Characters: {string.Join(", ", discId.Select(c => $"'{c}'({(int)c})"))}");
 
             var response = await _httpClient.GetAsync(url, cancellationToken);
 
+            System.Diagnostics.Debug.WriteLine($"[MusicBrainzClient] Response Status: {(int)response.StatusCode} {response.StatusCode}");
+
             if (!response.IsSuccessStatusCode)
             {
+                // Log response body for debugging
+                var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
+                System.Diagnostics.Debug.WriteLine($"[MusicBrainzClient] Error Response Body: {errorBody}");
+
                 if (response.StatusCode == HttpStatusCode.NotFound)
                 {
                     _logger.LogWarning("No releases found for DiscID: {DiscId}", discId);
@@ -63,6 +71,16 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
                         new Error(
                             ErrorCodes.MetadataNotFound,
                             "No releases found in MusicBrainz database")
+                    );
+                }
+
+                if (response.StatusCode == HttpStatusCode.BadRequest)
+                {
+                    _logger.LogError("Bad Request (400) for DiscID: {DiscId}. Response: {Response}", discId, errorBody);
+                    return Result<IReadOnlyList<Release>>.Failure(
+                        new Error(
+                            ErrorCodes.MetadataServiceError,
+                            $"Invalid DiscID format: {errorBody}")
                     );
                 }
 

@@ -355,6 +355,15 @@
                     <TextBlock Text="Track Selection"
                                FontSize="20"
                                FontWeight="SemiBold"/>
+                    
+                    <!-- Album Info -->
+                    <TextBlock Text="{Binding AlbumDisplayText}"
+                               FontSize="14"
+                               Foreground="{ThemeResource SystemAccentColor}"
+                               Margin="0,4,0,0"
+                               TextTrimming="CharacterEllipsis"
+                               Visibility="{Binding AlbumDisplayText, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    
                     <TextBlock Text="{Binding SelectedTrackCountString}"
                                FontSize="12"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -389,11 +398,13 @@
                         <DataTemplate>
                             <Grid Padding="0,8" MinHeight="44">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="60"/>
-                                    <ColumnDefinition Width="80"/>
-                                    <ColumnDefinition Width="*" MinWidth="450"/>
-                                    <ColumnDefinition Width="140"/>
+                                    <ColumnDefinition Width="Auto"/>      <!-- CheckBox -->
+                                    <ColumnDefinition Width="50"/>        <!-- Track # -->
+                                    <ColumnDefinition Width="220"/>       <!-- Title -->
+                                    <ColumnDefinition Width="160"/>       <!-- Artist (NEW) -->
+                                    <ColumnDefinition Width="70"/>        <!-- Duration -->
+                                    <ColumnDefinition Width="*" MinWidth="300"/> <!-- Encoder Statuses -->
+                                    <ColumnDefinition Width="110"/>       <!-- Status -->
                                 </Grid.ColumnDefinitions>
 
                                 <CheckBox Grid.Column="0"
@@ -407,13 +418,32 @@
                                            FontSize="14"
                                            VerticalAlignment="Center"/>
 
+                                <!-- Title Column -->
                                 <TextBlock Grid.Column="2"
+                                           Text="{Binding DisplayTitle}"
+                                           FontWeight="SemiBold"
+                                           FontSize="13"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"
+                                           Margin="12,0,0,0"/>
+
+                                <!-- NEW: Artist Column -->
+                                <TextBlock Grid.Column="3"
+                                           Text="{Binding DisplayArtist}"
+                                           FontSize="12"
+                                           VerticalAlignment="Center"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextTrimming="CharacterEllipsis"
+                                           Margin="12,0,0,0"/>
+
+                                <TextBlock Grid.Column="4"
                                            Text="{Binding DurationString}"
                                            VerticalAlignment="Center"
                                            FontSize="13"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           Margin="12,0,0,0"/>
 
-                                <ItemsControl Grid.Column="3"
+                                <ItemsControl Grid.Column="5"
                                               ItemsSource="{Binding EncoderStatuses}"
                                               VerticalAlignment="Center"
                                               Margin="12,0">
@@ -446,7 +476,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
 
-                                <TextBlock Grid.Column="4"
+                                <TextBlock Grid.Column="6"
                                            Text="{Binding Status}"
                                            VerticalAlignment="Center"
                                            FontSize="13"

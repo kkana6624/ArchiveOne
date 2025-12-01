@@ -14,6 +14,7 @@ namespace ArchiveOne.Presentation.ViewModels;
 public partial class CdRipperViewModel : ObservableObject, IDisposable
 {
     private readonly IDriveDetectionService _driveDetectionService;
+    private readonly IMetadataService _metadataService;
     private readonly ILogger<CdRipperViewModel> _logger;
     private readonly ILoggerFactory _loggerFactory;
 
@@ -59,10 +60,12 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
 
     public CdRipperViewModel(
         IDriveDetectionService driveDetectionService,
+        IMetadataService metadataService,
         ILogger<CdRipperViewModel> logger,
         ILoggerFactory loggerFactory)
     {
         _driveDetectionService = driveDetectionService;
+        _metadataService = metadataService;
         _logger = logger;
         _loggerFactory = loggerFactory;
 
@@ -98,6 +101,25 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     }
 
     public int EnabledEncoderCount => EncoderConfigs.Count(e => e.IsEnabled);
+
+    /// <summary>
+    /// Gets the album information display text (Album - Artist).
+    /// Returns empty string if no tracks are loaded.
+    /// </summary>
+    public string AlbumDisplayText
+    {
+        get
+        {
+            if (Tracks.Count == 0)
+                return string.Empty;
+
+            var firstTrack = Tracks.FirstOrDefault();
+            if (firstTrack == null || !firstTrack.HasMetadata)
+                return string.Empty;
+
+            return $"{firstTrack.DisplayAlbum} - {firstTrack.DisplayArtist}";
+        }
+    }
 
     [RelayCommand]
     private async Task LoadDrivesAsync()
@@ -191,16 +213,14 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             var disc = tocResult.Value;
             LoadedDisc = disc;
 
-            Tracks.Clear();
-            foreach (var track in disc.Tracks.Where(t => t.IsAudioTrack))
-            {
-                Tracks.Add(new TrackViewModel(track));
-            }
+            // Automatically search for metadata
+            await SearchAndApplyMetadataAsync(disc);
 
             CanStartRip = Tracks.Count > 0;
             StatusMessage = $"Loaded: {Tracks.Count} audio track(s), Total: {disc.TotalDuration:mm\\:ss}";
 
             OnPropertyChanged(nameof(SelectedTrackCountString));
+            OnPropertyChanged(nameof(AlbumDisplayText)); // Notify album info changed
             _logger.LogInformation("Loaded disc with {Count} audio tracks", Tracks.Count);
         }
         catch (Exception ex)
@@ -464,6 +484,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
 
         StatusMessage = value != null ? $"Selected: {value.DisplayName}" : "No drive selected";
         OnPropertyChanged(nameof(SelectedTrackCountString));
+        OnPropertyChanged(nameof(AlbumDisplayText)); // Clear album info when drive changes
     }
 
     partial void OnCanLoadDiscChanged(bool value)
@@ -483,6 +504,97 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
         // Notify that CancelRip command's CanExecute state has changed
         CancelRipCommand.NotifyCanExecuteChanged();
     }
+
+    #region Metadata Integration
+
+    /// <summary>
+    /// Searches MusicBrainz for metadata and applies it to tracks.
+    /// </summary>
+    /// <param name="disc">The loaded disc with TOC information.</param>
+    private async Task SearchAndApplyMetadataAsync(Disc disc)
+    {
+        try
+        {
+            // Calculate MusicBrainz DiscID from TOC
+            var discId = _metadataService.CalculateDiscId(disc);
+            _logger.LogInformation("Calculated DiscID: {DiscId}", discId);
+
+            StatusMessage = "Searching MusicBrainz...";
+
+            var result = await _metadataService.SearchByDiscIdAsync(discId);
+
+            if (result.IsFailure)
+            {
+                _logger.LogWarning("Metadata search failed: {Error}", result.Error!.Value.Message);
+                CreateTracksWithoutMetadata(disc);
+                return;
+            }
+
+            var releases = result.Value;
+
+            if (!releases.Any())
+            {
+                _logger.LogInformation("No releases found for DiscID: {DiscId}", discId);
+                CreateTracksWithoutMetadata(disc);
+                return;
+            }
+
+            // TODO: Phase 7 - Multiple Release selection UI
+            // For now, automatically select the first release
+            var selectedRelease = releases.First();
+            ApplyMetadataToTracks(disc, selectedRelease);
+
+            _logger.LogInformation("Applied metadata from release: {Artist} - {Title}", 
+                selectedRelease.Artist, selectedRelease.Title);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error searching metadata");
+            CreateTracksWithoutMetadata(disc);
+        }
+    }
+
+    /// <summary>
+    /// Applies metadata from a Release to track view models.
+    /// </summary>
+    /// <param name="disc">The disc with tracks.</param>
+    /// <param name="release">The MusicBrainz release.</param>
+    private void ApplyMetadataToTracks(Disc disc, Release release)
+    {
+        var metadata = _metadataService.CreateTrackMetadata(
+            release,
+            disc.Tracks.Where(t => t.IsAudioTrack).ToList());
+
+        Tracks.Clear();
+        for (int i = 0; i < metadata.Count; i++)
+        {
+            var track = disc.Tracks.Where(t => t.IsAudioTrack).ElementAt(i);
+            
+            // Create TrackViewModel with metadata
+            var trackVm = new TrackViewModel(track, metadata[i]);
+            Tracks.Add(trackVm);
+        }
+
+        _logger.LogInformation("Applied metadata to {Count} tracks from release: {Artist} - {Album}", 
+            Tracks.Count, release.Artist, release.Title);
+    }
+
+    /// <summary>
+    /// Creates track view models without metadata.
+    /// </summary>
+    /// <param name="disc">The disc with tracks.</param>
+    private void CreateTracksWithoutMetadata(Disc disc)
+    {
+        Tracks.Clear();
+        foreach (var track in disc.Tracks.Where(t => t.IsAudioTrack))
+        {
+            Tracks.Add(new TrackViewModel(track));
+        }
+
+        _logger.LogInformation("Created {Count} tracks without metadata", Tracks.Count);
+    }
+
+    #endregion
 
     public void Dispose()
     {
