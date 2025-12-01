@@ -13,7 +13,7 @@ public interface IRipDiscUseCase
     /// Executes the ripping operation for selected tracks.
     /// </summary>
     /// <param name="driveInfo">CD drive information.</param>
-    /// <param name="tracks">Tracks to rip.</param>
+    /// <param name="items">Tracks to rip with optional metadata.</param>
     /// <param name="encoderSettings">Encoder configurations.</param>
     /// <param name="outputDirectory">Output directory path.</param>
     /// <param name="progress">Progress reporter.</param>
@@ -21,7 +21,7 @@ public interface IRipDiscUseCase
     /// <returns>Result of the operation.</returns>
     Task<Result> ExecuteAsync(
         CdDriveInfo driveInfo,
-        IEnumerable<Track> tracks,
+        IEnumerable<(Track Track, TrackMetadata? Metadata)> items,
         IEnumerable<EncoderSettings> encoderSettings,
         string outputDirectory,
         IProgress<(int TrackNumber, PipelineProgress Progress)>? progress,

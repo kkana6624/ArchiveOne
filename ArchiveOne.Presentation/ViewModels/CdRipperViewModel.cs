@@ -392,7 +392,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
 
             var result = await _ripDiscUseCase.ExecuteAsync(
                 SelectedDrive,
-                selectedTracks.Select(t => t.Track),
+                selectedTracks.Select(t => (t.Track, t.Metadata)),
                 MapEncoderSettings(),
                 OutputDirectory,
                 progress,
