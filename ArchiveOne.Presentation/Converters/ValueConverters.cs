@@ -7,25 +7,39 @@ namespace ArchiveOne.Presentation;
 /// <summary>
 /// Converts boolean to Visibility.
 /// Supports "Inverse" parameter to invert the logic.
+/// Also supports string values: non-empty strings are treated as true.
 /// </summary>
 public class BooleanToVisibilityConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language)
     {
-        if (value is bool boolValue)
+        bool boolValue;
+        
+        // Handle boolean values
+        if (value is bool b)
         {
-            // Check if we should invert the logic
-            bool shouldInvert = parameter is string paramStr && 
-                               paramStr.Equals("Inverse", StringComparison.OrdinalIgnoreCase);
-            
-            if (shouldInvert)
-            {
-                return boolValue ? Visibility.Collapsed : Visibility.Visible;
-            }
-            
-            return boolValue ? Visibility.Visible : Visibility.Collapsed;
+            boolValue = b;
         }
-        return Visibility.Collapsed;
+        // Handle string values (non-empty = true, empty = false)
+        else if (value is string str)
+        {
+            boolValue = !string.IsNullOrEmpty(str);
+        }
+        else
+        {
+            return Visibility.Collapsed;
+        }
+        
+        // Check if we should invert the logic
+        bool shouldInvert = parameter is string paramStr && 
+                           paramStr.Equals("Inverse", StringComparison.OrdinalIgnoreCase);
+        
+        if (shouldInvert)
+        {
+            return boolValue ? Visibility.Collapsed : Visibility.Visible;
+        }
+        
+        return boolValue ? Visibility.Visible : Visibility.Collapsed;
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, string language)

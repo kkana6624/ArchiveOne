@@ -356,15 +356,13 @@
                                FontSize="20"
                                FontWeight="SemiBold"/>
                     
-                    <!-- Album Info (NEW) -->
-                    <TextBlock FontSize="14"
+                    <!-- Album Info -->
+                    <TextBlock Text="{Binding AlbumDisplayText}"
+                               FontSize="14"
                                Foreground="{ThemeResource SystemAccentColor}"
                                Margin="0,4,0,0"
-                               TextTrimming="CharacterEllipsis">
-                        <Run Text="{Binding Tracks[0].DisplayAlbum, FallbackValue=''}" FontWeight="SemiBold"/>
-                        <Run Text=" - " FontWeight="Normal"/>
-                        <Run Text="{Binding Tracks[0].DisplayArtist, FallbackValue=''}" FontWeight="Normal"/>
-                    </TextBlock>
+                               TextTrimming="CharacterEllipsis"
+                               Visibility="{Binding AlbumDisplayText, Converter={StaticResource BoolToVisibilityConverter}}"/>
                     
                     <TextBlock Text="{Binding SelectedTrackCountString}"
                                FontSize="12"

@@ -32,11 +32,8 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
-        // Set required User-Agent as per MusicBrainz API guidelines
-        _httpClient.DefaultRequestHeaders.UserAgent.Clear();
-        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd(
-            "ArchiveOne/0.6.0 (https://github.com/yourorg/archiveone; contact@example.com)"
-        );
+        // User-Agent is configured via DI (App.xaml.cs)
+        // No need to set it here to avoid overwriting the DI configuration
     }
 
     /// <inheritdoc/>
