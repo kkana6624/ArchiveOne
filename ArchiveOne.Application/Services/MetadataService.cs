@@ -1,6 +1,8 @@
 using ArchiveOne.Application.Interfaces;
 using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace ArchiveOne.Application.Services;
 
@@ -19,6 +21,23 @@ public sealed class MetadataService : IMetadataService
     public MetadataService(IMusicBrainzClient musicBrainzClient)
     {
         _musicBrainzClient = musicBrainzClient ?? throw new ArgumentNullException(nameof(musicBrainzClient));
+    }
+
+    /// <summary>
+    /// Calculates the MusicBrainz Disc ID for the given disc.
+    /// </summary>
+    /// <param name="disc">The disc information.</param>
+    /// <returns>The calculated Disc ID.</returns>
+    /// <exception cref="ArgumentException">Thrown when the disc does not contain audio tracks.</exception>
+    public string CalculateDiscId(Disc disc)
+    {
+        // Delegate to Domain layer implementation
+        var discId = Domain.Services.DiscIdCalculator.Calculate(disc);
+        
+        // Debug logging
+        System.Diagnostics.Debug.WriteLine($"[MetadataService] Calculated DiscID: {discId}");
+        
+        return discId;
     }
 
     /// <inheritdoc/>
