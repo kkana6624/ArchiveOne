@@ -1,6 +1,8 @@
 using ArchiveOne.Application.Interfaces;
 using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace ArchiveOne.Application.Services;
 
@@ -19,6 +21,64 @@ public sealed class MetadataService : IMetadataService
     public MetadataService(IMusicBrainzClient musicBrainzClient)
     {
         _musicBrainzClient = musicBrainzClient ?? throw new ArgumentNullException(nameof(musicBrainzClient));
+    }
+
+    /// <summary>
+    /// Calculates the MusicBrainz Disc ID for the given disc.
+    /// </summary>
+    /// <param name="disc">The disc information.</param>
+    /// <returns>The calculated Disc ID.</returns>
+    /// <exception cref="ArgumentException">Thrown when the disc does not contain audio tracks.</exception>
+    public string CalculateDiscId(Disc disc)
+    {
+        if (disc.Tracks.Count == 0)
+        {
+            throw new ArgumentException("Disc must contain at least one track", nameof(disc));
+        }
+
+        var audioTracks = disc.Tracks.Where(t => t.IsAudioTrack).ToList();
+        if (audioTracks.Count == 0)
+        {
+            throw new ArgumentException("Disc must contain at least one audio track", nameof(disc));
+        }
+
+        // MusicBrainz DiscID calculation
+        // Format: first_track last_track leadout_offset track1_offset track2_offset ...
+        
+        int firstTrack = audioTracks.First().Number;
+        int lastTrack = audioTracks.Last().Number;
+        
+        // Lead-out is the end of the last track + 150 (2-second gap)
+        int leadOutOffset = audioTracks.Last().EndFrame + 150;
+
+        // Build the string to hash
+        var sb = new StringBuilder();
+        sb.AppendFormat("{0:X2} {1:X2} {2:X8}", firstTrack, lastTrack, leadOutOffset);
+
+        // Add offset for each track (up to 99 tracks)
+        for (int i = 0; i < Math.Min(99, audioTracks.Count); i++)
+        {
+            sb.AppendFormat(" {0:X8}", audioTracks[i].StartFrame + 150); // +150 for pregap
+        }
+
+        // Pad with zeros if less than 99 tracks
+        for (int i = audioTracks.Count; i < 99; i++)
+        {
+            sb.Append(" 00000000");
+        }
+
+        // Calculate SHA-1 hash
+        var input = sb.ToString();
+        var inputBytes = Encoding.ASCII.GetBytes(input);
+        var hashBytes = SHA1.HashData(inputBytes);
+
+        // Convert to Base64 (URL-safe)
+        var base64 = Convert.ToBase64String(hashBytes)
+            .Replace('+', '.')
+            .Replace('/', '_')
+            .Replace('=', '-');
+
+        return base64;
     }
 
     /// <inheritdoc/>
