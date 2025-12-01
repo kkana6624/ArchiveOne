@@ -10,6 +10,13 @@ namespace ArchiveOne.Application.Services;
 public interface IMetadataService
 {
     /// <summary>
+    /// Calculates the MusicBrainz DiscID from disc TOC information.
+    /// </summary>
+    /// <param name="disc">The disc with TOC information.</param>
+    /// <returns>The MusicBrainz DiscID string.</returns>
+    string CalculateDiscId(Disc disc);
+
+    /// <summary>
     /// Searches MusicBrainz by DiscID and returns matching releases.
     /// </summary>
     /// <param name="discId">The MusicBrainz DiscID to search for.</param>
