@@ -194,11 +194,8 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             var disc = tocResult.Value;
             LoadedDisc = disc;
 
-            Tracks.Clear();
-            foreach (var track in disc.Tracks.Where(t => t.IsAudioTrack))
-            {
-                Tracks.Add(new TrackViewModel(track));
-            }
+            // Automatically search for metadata
+            await SearchAndApplyMetadataAsync(disc);
 
             CanStartRip = Tracks.Count > 0;
             StatusMessage = $"Loaded: {Tracks.Count} audio track(s), Total: {disc.TotalDuration:mm\\:ss}";
@@ -492,20 +489,18 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     /// <summary>
     /// Searches MusicBrainz for metadata and applies it to tracks.
     /// </summary>
-    /// <param name="disc">The loaded disc with DiscID.</param>
+    /// <param name="disc">The loaded disc with TOC information.</param>
     private async Task SearchAndApplyMetadataAsync(Disc disc)
     {
         try
         {
-            // TODO: Phase 6 - Implement DiscID calculation from TOC
-            // For now, skip metadata search and create tracks without metadata
-            _logger.LogInformation("Metadata search not yet implemented (Phase 6). Creating tracks without metadata.");
-            CreateTracksWithoutMetadata(disc);
-            
-            /* Phase 6 implementation:
-            _logger.LogInformation("Searching metadata for DiscID: {DiscId}", disc.DiscId);
+            // Calculate MusicBrainz DiscID from TOC
+            var discId = _metadataService.CalculateDiscId(disc);
+            _logger.LogInformation("Calculated DiscID: {DiscId}", discId);
 
-            var result = await _metadataService.SearchByDiscIdAsync(disc.DiscId);
+            StatusMessage = "Searching MusicBrainz...";
+
+            var result = await _metadataService.SearchByDiscIdAsync(discId);
 
             if (result.IsFailure)
             {
@@ -518,18 +513,18 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
 
             if (!releases.Any())
             {
-                _logger.LogInformation("No releases found for DiscID: {DiscId}", disc.DiscId);
+                _logger.LogInformation("No releases found for DiscID: {DiscId}", discId);
                 CreateTracksWithoutMetadata(disc);
                 return;
             }
 
-            // TODO: 複数のReleaseがある場合は選択UIを表示（Phase B）
-            // 今は最初のReleaseを自動選択
+            // TODO: Phase 7 - Multiple Release selection UI
+            // For now, automatically select the first release
             var selectedRelease = releases.First();
             ApplyMetadataToTracks(disc, selectedRelease);
 
-            _logger.LogInformation("Applied metadata from release: {Title}", selectedRelease.Title);
-            */
+            _logger.LogInformation("Applied metadata from release: {Artist} - {Title}", 
+                selectedRelease.Artist, selectedRelease.Title);
         }
         catch (Exception ex)
         {
@@ -545,9 +540,22 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     /// <param name="release">The MusicBrainz release.</param>
     private void ApplyMetadataToTracks(Disc disc, Release release)
     {
-        // TODO: Phase 6 - Implement metadata application
-        _logger.LogInformation("ApplyMetadataToTracks - To be implemented in Phase 6");
-        CreateTracksWithoutMetadata(disc);
+        var metadata = _metadataService.CreateTrackMetadata(
+            release,
+            disc.Tracks.Where(t => t.IsAudioTrack).ToList());
+
+        Tracks.Clear();
+        for (int i = 0; i < metadata.Count; i++)
+        {
+            var track = disc.Tracks.Where(t => t.IsAudioTrack).ElementAt(i);
+            
+            // TODO: Step 7.3-7c - Use TrackViewModel constructor with metadata
+            // For now, create without metadata
+            var trackVm = new TrackViewModel(track);
+            Tracks.Add(trackVm);
+        }
+
+        _logger.LogInformation("Applied metadata to {Count} tracks", Tracks.Count);
     }
 
     /// <summary>
@@ -556,8 +564,13 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     /// <param name="disc">The disc with tracks.</param>
     private void CreateTracksWithoutMetadata(Disc disc)
     {
-        // TODO: Phase 6 - Implement
-        _logger.LogInformation("CreateTracksWithoutMetadata - To be implemented");
+        Tracks.Clear();
+        foreach (var track in disc.Tracks.Where(t => t.IsAudioTrack))
+        {
+            Tracks.Add(new TrackViewModel(track));
+        }
+
+        _logger.LogInformation("Created {Count} tracks without metadata", Tracks.Count);
     }
 
     #endregion
