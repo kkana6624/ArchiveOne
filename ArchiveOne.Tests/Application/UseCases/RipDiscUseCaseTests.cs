@@ -66,7 +66,7 @@ public sealed class RipDiscUseCaseTests
         {
             new("WAV", ".wav")
         };
-        var outputDir = "/tmp/output";
+        var outputDir = Path.Combine(Path.GetTempPath(), "output");
         var progress = Substitute.For<IProgress<(int, PipelineProgress)>>();
 
         // Setup Drive behavior
@@ -156,8 +156,8 @@ public sealed class RipDiscUseCaseTests
         {
             new("WAV", ".wav")
         };
-        var outputDir = "/tmp/output";
-        var mockRelativePath = "MockAlbum/Track01.wav";
+        var outputDir = Path.Combine(Path.GetTempPath(), "output");
+        var mockRelativePath = Path.Combine("MockAlbum", "Track01.wav");
         var expectedOutputFile = Path.Combine(outputDir, mockRelativePath);
 
         _drive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
@@ -206,10 +206,10 @@ public sealed class RipDiscUseCaseTests
         var items = new List<(Track, TrackMetadata?)> { (track, metadata) };
 
         var settings = new List<EncoderSettings> { new("WAV", ".wav") };
-        var outputDir = "/tmp/output";
-        var mockRelativePath = "Abbey Road/01. Come Together.wav";
-        var expectedAlbumDir = Path.Combine(outputDir, "Abbey Road");
+        var outputDir = Path.Combine(Path.GetTempPath(), "output");
+        var mockRelativePath = Path.Combine("Abbey Road", "01. Come Together.wav");
         var expectedOutputFile = Path.Combine(outputDir, mockRelativePath);
+        var expectedAlbumDir = Path.GetDirectoryName(expectedOutputFile);
 
         _drive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result<byte[]>.Success(new byte[2352]));
@@ -254,10 +254,10 @@ public sealed class RipDiscUseCaseTests
         var items = new List<(Track, TrackMetadata?)> { (track, null) };
 
         var settings = new List<EncoderSettings> { new("WAV", ".wav") };
-        var outputDir = "/tmp/output";
-        var mockRelativePath = "Unknown Album/Track02.wav";
-        var expectedAlbumDir = Path.Combine(outputDir, "Unknown Album");
+        var outputDir = Path.Combine(Path.GetTempPath(), "output");
+        var mockRelativePath = Path.Combine("Unknown Album", "Track02.wav");
         var expectedOutputFile = Path.Combine(outputDir, mockRelativePath);
+        var expectedAlbumDir = Path.GetDirectoryName(expectedOutputFile);
 
         _drive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result<byte[]>.Success(new byte[2352]));
@@ -307,12 +307,12 @@ public sealed class RipDiscUseCaseTests
         var items = new List<(Track, TrackMetadata?)> { (track, metadata) };
 
         var settings = new List<EncoderSettings> { new("WAV", ".wav") };
-        var outputDir = "/tmp/output";
+        var outputDir = Path.Combine(Path.GetTempPath(), "output");
 
         // Strategy is responsible for sanitization now, so we just mock the result
-        var mockRelativePath = "AC_DC/01. Love_Hate_ A Story.wav";
-        var expectedAlbumDir = Path.Combine(outputDir, "AC_DC");
+        var mockRelativePath = Path.Combine("AC_DC", "01. Love_Hate_ A Story.wav");
         var expectedOutputFile = Path.Combine(outputDir, mockRelativePath);
+        var expectedAlbumDir = Path.GetDirectoryName(expectedOutputFile);
 
         _drive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(Result<byte[]>.Success(new byte[2352]));
