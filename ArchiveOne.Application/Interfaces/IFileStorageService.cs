@@ -37,4 +37,12 @@ public interface IFileStorageService
         FileAccess access,
         FileShare share,
         FileMode mode);
+
+    /// <summary>
+    /// Moves a file from source to destination, optionally overwriting the destination.
+    /// </summary>
+    /// <param name="sourceFileName">The source file path.</param>
+    /// <param name="destFileName">The destination file path.</param>
+    /// <param name="overwrite">True to overwrite the destination file if it exists; otherwise, false.</param>
+    Task MoveFileAsync(string sourceFileName, string destFileName, bool overwrite);
 }

@@ -55,4 +55,18 @@ public sealed class LocalFileStorageService : IFileStorageService
             return new FileStream(path, mode, access, share, bufferSize: 4096, useAsync: true);
         });
     }
+
+    public Task MoveFileAsync(string sourceFileName, string destFileName, bool overwrite)
+    {
+        return Task.Run(() =>
+        {
+            var directory = Path.GetDirectoryName(destFileName);
+            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            File.Move(sourceFileName, destFileName, overwrite);
+        });
+    }
 }
