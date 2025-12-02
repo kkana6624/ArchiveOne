@@ -4,6 +4,7 @@ using ArchiveOne.Infrastructure.Factories;
 using ArchiveOne.Infrastructure.Hardware;
 using ArchiveOne.Infrastructure.Metadata;
 using ArchiveOne.Infrastructure.Services;
+using ArchiveOne.Infrastructure.Strategies;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Logging;
@@ -23,6 +24,9 @@ public static class DependencyInjection
         services.AddSingleton<IEncoderFactory, EncoderFactory>();
         services.AddSingleton<IFileStorageService, LocalFileStorageService>();
         services.AddSingleton<ISettingsService, JsonSettingsService>();
+
+        // Strategies
+        services.AddSingleton<IOutputPathStrategy, StandardOutputPathStrategy>();
 
         // Metadata & Tagging
         services.AddScoped<ITagWriter, TagLibWriter>();
