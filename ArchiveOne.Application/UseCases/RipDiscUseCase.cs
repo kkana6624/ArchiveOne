@@ -12,6 +12,7 @@ public class RipDiscUseCase : IRipDiscUseCase
     private readonly ICdDriveFactory _cdDriveFactory;
     private readonly IEncoderFactory _encoderFactory;
     private readonly IFileStorageService _fileStorageService;
+    private readonly IOutputPathStrategy _outputPathStrategy;
     private readonly ILogger<RipDiscUseCase> _logger;
     private readonly ILoggerFactory _loggerFactory;
 
@@ -19,12 +20,14 @@ public class RipDiscUseCase : IRipDiscUseCase
         ICdDriveFactory cdDriveFactory,
         IEncoderFactory encoderFactory,
         IFileStorageService fileStorageService,
+        IOutputPathStrategy outputPathStrategy,
         ILogger<RipDiscUseCase> logger,
         ILoggerFactory loggerFactory)
     {
         _cdDriveFactory = cdDriveFactory ?? throw new ArgumentNullException(nameof(cdDriveFactory));
         _encoderFactory = encoderFactory ?? throw new ArgumentNullException(nameof(encoderFactory));
         _fileStorageService = fileStorageService ?? throw new ArgumentNullException(nameof(fileStorageService));
+        _outputPathStrategy = outputPathStrategy ?? throw new ArgumentNullException(nameof(outputPathStrategy));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerFactory = loggerFactory ?? throw new ArgumentNullException(nameof(loggerFactory));
     }
@@ -74,40 +77,22 @@ public class RipDiscUseCase : IRipDiscUseCase
 
                 var encoders = new Dictionary<IEncoder, string>();
 
-                // Determine Album Directory
-                string sanitizedAlbumName;
-                if (metadata != null && !string.IsNullOrWhiteSpace(metadata.Album))
-                {
-                    sanitizedAlbumName = SanitizeName(metadata.Album);
-                }
-                else
-                {
-                    sanitizedAlbumName = "Unknown Album";
-                }
-
-                var albumDirectory = Path.Combine(outputDirectory, sanitizedAlbumName);
-                await _fileStorageService.CreateDirectoryAsync(albumDirectory);
-
                 // Initialize encoders for this track
                 foreach (var settings in settingsList)
                 {
-                    string fileName;
-                    if (metadata != null)
-                    {
-                        var sanitizedTitle = SanitizeName(metadata.Title);
-                        fileName = $"{track.Number:D2}. {sanitizedTitle}{settings.FileExtension}";
-                    }
-                    else
-                    {
-                        fileName = $"Track{track.Number:D2}{settings.FileExtension}";
-                    }
+                    var relativePath = _outputPathStrategy.GenerateRelativePath(track, metadata, settings.FileExtension);
+                    var fullPath = Path.Combine(outputDirectory, relativePath);
 
-                    var outputPath = Path.Combine(albumDirectory, fileName);
+                    var directoryPath = Path.GetDirectoryName(fullPath);
+                    if (directoryPath != null)
+                    {
+                        await _fileStorageService.CreateDirectoryAsync(directoryPath);
+                    }
 
                     try
                     {
                         var encoder = _encoderFactory.Create(settings);
-                        encoders[encoder] = outputPath;
+                        encoders[encoder] = fullPath;
                     }
                     catch (Exception ex)
                     {
@@ -160,26 +145,6 @@ public class RipDiscUseCase : IRipDiscUseCase
             _logger.LogError(ex, "Use case execution failed");
             return Result.Failure(new Error(ErrorCodes.UnknownError, ex.Message));
         }
-    }
-
-    private string SanitizeName(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-            return "Unknown";
-
-        var invalidChars = new[] { '<', '>', ':', '"', '/', '\\', '|', '?', '*' };
-        var sanitized = name;
-        foreach (var c in invalidChars)
-        {
-            sanitized = sanitized.Replace(c, '_');
-        }
-
-        sanitized = sanitized.Trim();
-
-        if (string.IsNullOrEmpty(sanitized))
-            return "Unknown";
-
-        return sanitized;
     }
 
     private async Task DeleteIncompleteFilesAsync(IEnumerable<string> filePaths)
