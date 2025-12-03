@@ -233,8 +233,8 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
     {
         try
         {
-            var id = releaseElement.GetProperty("id").GetString();
-            var title = releaseElement.GetProperty("title").GetString();
+            var id = releaseElement.TryGetProperty("id", out var idElement) ? idElement.GetString() : null;
+            var title = releaseElement.TryGetProperty("title", out var titleElement) ? titleElement.GetString() : null;
 
             if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(title))
             {
@@ -343,9 +343,15 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
                 return null;
             }
 
-            var id = recordingElement.GetProperty("id").GetString();
-            var title = trackElement.GetProperty("title").GetString();
-            var position = trackElement.GetProperty("position").GetInt32();
+            var id = recordingElement.TryGetProperty("id", out var idElement) ? idElement.GetString() : null;
+            var title = trackElement.TryGetProperty("title", out var titleElement) ? titleElement.GetString() : null;
+
+            // Safe parsing for position
+            int position = 0;
+            if (trackElement.TryGetProperty("position", out var posProp) && posProp.ValueKind == JsonValueKind.Number)
+            {
+                position = posProp.GetInt32();
+            }
 
             if (string.IsNullOrEmpty(id) || string.IsNullOrEmpty(title))
             {
@@ -354,7 +360,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
 
             // Parse duration (in milliseconds)
             TimeSpan? duration = null;
-            if (trackElement.TryGetProperty("length", out var lengthElement))
+            if (trackElement.TryGetProperty("length", out var lengthElement) && lengthElement.ValueKind == JsonValueKind.Number)
             {
                 var lengthMs = lengthElement.GetInt32();
                 duration = TimeSpan.FromMilliseconds(lengthMs);
