@@ -59,6 +59,11 @@ public partial class ReleaseViewModel : ObservableObject
     private BitmapImage? _coverArtImage;
 
     /// <summary>
+    /// Gets the raw cover art bytes for persistence.
+    /// </summary>
+    public byte[]? CoverArtBytes { get; private set; }
+
+    /// <summary>
     /// Gets a display-friendly text for ComboBox binding.
     /// Format: "Title - Artist (Date, Country)"
     /// </summary>
@@ -92,6 +97,9 @@ public partial class ReleaseViewModel : ObservableObject
     {
         if (imageData == null || imageData.Length == 0)
             return;
+
+        // Cache raw bytes immediately (thread-safe)
+        CoverArtBytes = imageData;
 
         void LoadImage()
         {

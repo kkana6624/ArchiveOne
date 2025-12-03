@@ -360,6 +360,15 @@ public partial class MetadataViewModel : ObservableObject
     {
         // Convert ViewModel back to Entity
         var metadataList = TrackMetadata.Select(vm => vm.ToTrackMetadata()).ToList();
+
+        // Inject Cover Art if available from the selected release
+        if (SelectedRelease?.CoverArtBytes != null)
+        {
+            var coverArt = SelectedRelease.CoverArtBytes;
+            // Re-assign the list with updated records (TrackMetadata is immutable)
+            metadataList = metadataList.Select(m => m with { CoverArt = coverArt }).ToList();
+        }
+
         MetadataConfirmed?.Invoke(this, new MetadataConfirmedEventArgs(metadataList));
     }
 
