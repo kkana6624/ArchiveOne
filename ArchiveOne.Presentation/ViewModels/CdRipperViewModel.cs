@@ -289,7 +289,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
 
             var trackCount = Tracks.Count;
             CanStartRip = trackCount > 0;
-            StatusMessage = $"Loaded: {trackCount} audio track(s), Total: {disc.TotalDuration:mm\\:ss}";
+            StatusMessage = $"Loaded: {trackCount} audio track(s), Total: {(int)disc.TotalDuration.TotalMinutes:D2}:{disc.TotalDuration.Seconds:D2}";
 
             OnPropertyChanged(nameof(SelectedTrackCountString));
             OnPropertyChanged(nameof(AlbumTitle));

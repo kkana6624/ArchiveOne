@@ -96,6 +96,17 @@ public sealed class TagLibTagWriter : ITagWriter
             // Write format-specific custom tags
             WriteCustomTags(file, metadata);
 
+            // Write cover art
+            if (metadata.CoverArt != null && metadata.CoverArt.Length > 0)
+            {
+                var pic = new TagLib.Picture(new TagLib.ByteVector(metadata.CoverArt))
+                {
+                    Type = TagLib.PictureType.FrontCover,
+                    Description = "Cover Art"
+                };
+                file.Tag.Pictures = [pic];
+            }
+
             // Save changes
             file.Save();
 
