@@ -4,19 +4,160 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:local="using:ArchiveOne.Presentation"
     mc:Ignorable="d">
 
-    <Grid Padding="40">
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-            <TextBlock Text="Metadata Editor (New)"
-                       FontSize="32"
-                       FontWeight="SemiBold"
-                       HorizontalAlignment="Center"
-                       Margin="0,0,0,20"/>
-            <TextBlock Text="Coming soon..."
-                       FontSize="16"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       HorizontalAlignment="Center"/>
-        </StackPanel>
+    <UserControl.Resources>
+        <local:BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
+        <local:BoolNegationConverter x:Key="BoolNegationConverter"/>
+    </UserControl.Resources>
+
+    <Grid Padding="12" ColumnSpacing="24">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="320"/>
+            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Column: Search & Results -->
+        <Grid Grid.Column="0" RowSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Text="MusicBrainz Search" Style="{StaticResource TitleTextBlockStyle}" />
+
+            <!-- Input -->
+            <Grid Grid.Row="1" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBox Text="{Binding DiscId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         PlaceholderText="Enter Disc ID"
+                         IsEnabled="{Binding IsSearching, Converter={StaticResource BoolNegationConverter}}"/>
+                <Button Grid.Column="1" Content="Search" Command="{Binding SearchByDiscIdCommand}"/>
+            </Grid>
+
+            <!-- Results List -->
+            <ListView Grid.Row="2"
+                      ItemsSource="{Binding SearchResults}"
+                      SelectedItem="{Binding SelectedRelease, Mode=TwoWay}"
+                      SelectionMode="Single">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="0,4">
+                            <TextBlock Text="{Binding Title}" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Artist}" TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <TextBlock Text="{Binding ReleaseDate}"/>
+                                <TextBlock Text="•"/>
+                                <TextBlock Text="{Binding Country}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Grid>
+
+        <!-- Center Column: Release Details -->
+        <ScrollViewer Grid.Column="1">
+            <StackPanel Spacing="16">
+                <!-- Cover Art -->
+                <Grid CornerRadius="4" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                    <Image Source="{Binding SelectedRelease.CoverArtImage}"
+                           Stretch="Uniform"
+                           MaxHeight="300"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"/>
+
+                    <!-- Fallback / No Image Text -->
+                    <TextBlock Text="No Cover Art"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Visibility="{Binding SelectedRelease.CoverArtImage, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Inverse}"/>
+                </Grid>
+
+                <Button Content="Generate Metadata"
+                        Command="{Binding GenerateMetadataCommand}"
+                        HorizontalAlignment="Stretch"
+                        Style="{StaticResource AccentButtonStyle}"/>
+
+                <!-- Details -->
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Title" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <TextBlock Text="{Binding SelectedRelease.Title}" TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+
+                    <TextBlock Text="Artist" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <TextBlock Text="{Binding SelectedRelease.Artist}" TextWrapping="Wrap"/>
+
+                    <TextBlock Text="Label" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <TextBlock Text="{Binding SelectedRelease.Release.Label}" TextWrapping="Wrap"/>
+
+                    <TextBlock Text="Barcode" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <TextBlock Text="{Binding SelectedRelease.Barcode}"/>
+
+                    <TextBlock Text="Country / Date" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Text="{Binding SelectedRelease.Country}"/>
+                        <TextBlock Text="/"/>
+                        <TextBlock Text="{Binding SelectedRelease.ReleaseDate}"/>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Right Column: Track Editor -->
+        <Grid Grid.Column="2" RowSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Text="Track Metadata (Editable)" Style="{StaticResource TitleTextBlockStyle}"/>
+
+            <ListView Grid.Row="1"
+                      ItemsSource="{Binding TrackMetadata}"
+                      SelectionMode="Single">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <Grid ColumnSpacing="8" Padding="0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="60"/>
+                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="60"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Track # -->
+                            <TextBlock Text="{Binding TrackNumberDisplay}" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+
+                            <!-- Title (Editable) -->
+                            <TextBox Grid.Column="1" Text="{Binding Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Title"/>
+
+                            <!-- Artist (Editable) -->
+                            <TextBox Grid.Column="2" Text="{Binding Artist, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Artist"/>
+
+                            <!-- Duration -->
+                            <TextBlock Grid.Column="3" Text="{Binding DurationDisplay}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                    </Style>
+                </ListView.ItemContainerStyle>
+            </ListView>
+
+            <!-- Footer Actions -->
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+                <Button Content="Cancel" Command="{Binding CancelCommand}"/>
+                <Button Content="Apply to Ripper" Command="{Binding ConfirmCommand}" Style="{StaticResource AccentButtonStyle}"/>
+            </StackPanel>
+        </Grid>
     </Grid>
 </UserControl>

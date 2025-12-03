@@ -25,9 +25,10 @@ public class BooleanToVisibilityConverter : IValueConverter
         {
             boolValue = !string.IsNullOrEmpty(str);
         }
+        // Handle other objects (null check)
         else
         {
-            return Visibility.Collapsed;
+            boolValue = value != null;
         }
         
         // Check if we should invert the logic
