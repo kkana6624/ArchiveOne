@@ -54,6 +54,9 @@ public partial class MetadataViewModel : ObservableObject
     private bool _isSearching;
 
     [ObservableProperty]
+    private bool _isLoadingCoverArt;
+
+    [ObservableProperty]
     private string _statusMessage = "Ready";
 
     /// <summary>
@@ -265,6 +268,7 @@ public partial class MetadataViewModel : ObservableObject
 
         try
         {
+            IsLoadingCoverArt = true;
             var coverArtResult = await _metadataService.GetCoverArtAsync(releaseVm.ReleaseId);
             if (coverArtResult.IsSuccess)
             {
@@ -274,6 +278,10 @@ public partial class MetadataViewModel : ObservableObject
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to fetch cover art for release {Id}", releaseVm.ReleaseId);
+        }
+        finally
+        {
+            IsLoadingCoverArt = false;
         }
     }
 
@@ -365,8 +373,20 @@ public partial class MetadataViewModel : ObservableObject
         if (SelectedRelease?.CoverArtBytes != null)
         {
             var coverArt = SelectedRelease.CoverArtBytes;
+            _logger.LogInformation("Injecting cover art (Length: {Length}) from selected release", coverArt.Length);
+
             // Re-assign the list with updated records (TrackMetadata is immutable)
             metadataList = metadataList.Select(m => m with { CoverArt = coverArt }).ToList();
+        }
+        else
+        {
+            _logger.LogInformation("No cover art selected to inject");
+        }
+
+        if (metadataList.Count > 0)
+        {
+             _logger.LogInformation("First track metadata cover art length after injection: {Length}",
+                 metadataList[0].CoverArt?.Length ?? 0);
         }
 
         MetadataConfirmed?.Invoke(this, new MetadataConfirmedEventArgs(metadataList));
