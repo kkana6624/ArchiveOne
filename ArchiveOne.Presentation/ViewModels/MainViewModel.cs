@@ -16,6 +16,9 @@ public partial class MainViewModel : ObservableObject, IDisposable
     public MetadataViewModel MetadataVM { get; }
     public SettingsViewModel SettingsVM { get; }
 
+    [ObservableProperty]
+    private int _selectedViewIndex;
+
     private bool _isDisposed;
 
     /// <summary>
@@ -32,7 +35,32 @@ public partial class MainViewModel : ObservableObject, IDisposable
         SettingsVM = settingsVM;
         _logger = logger;
 
+        // Wire up events for coordination
+        CdRipperVM.MetadataEditRequested += OnMetadataEditRequested;
+        MetadataVM.MetadataConfirmed += OnMetadataConfirmed;
+        MetadataVM.EditCancelled += OnEditCancelled;
+
         _logger.LogInformation("MainViewModel initialized with injected child ViewModels");
+    }
+
+    private void OnMetadataEditRequested(object? sender, Domain.Entities.Disc disc)
+    {
+        _logger.LogInformation("Switching to Metadata view for editing");
+        MetadataVM.Initialize(disc, CdRipperVM.Tracks);
+        SelectedViewIndex = 1; // Switch to Metadata view
+    }
+
+    private void OnMetadataConfirmed(object? sender, MetadataConfirmedEventArgs e)
+    {
+        _logger.LogInformation("Metadata confirmed, applying changes and switching back to Ripper");
+        CdRipperVM.ApplyMetadataChanges(e.Metadata);
+        SelectedViewIndex = 0; // Switch back to Ripper
+    }
+
+    private void OnEditCancelled(object? sender, EventArgs e)
+    {
+        _logger.LogInformation("Metadata edit cancelled, switching back to Ripper");
+        SelectedViewIndex = 0; // Switch back to Ripper
     }
 
     /// <summary>
@@ -45,6 +73,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         _logger.LogInformation("Disposing MainViewModel");
         System.Diagnostics.Debug.WriteLine("[MainViewModel] Dispose called");
+
+        // Unsubscribe from events
+        if (CdRipperVM != null) CdRipperVM.MetadataEditRequested -= OnMetadataEditRequested;
+        if (MetadataVM != null)
+        {
+            MetadataVM.MetadataConfirmed -= OnMetadataConfirmed;
+            MetadataVM.EditCancelled -= OnEditCancelled;
+        }
 
         // Dispose child view models if they implement IDisposable
         // Note: Since they are injected as Transient, we are responsible for them if we own the scope,

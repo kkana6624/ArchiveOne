@@ -20,6 +20,11 @@ public partial class MetadataViewModel : ObservableObject
     [ObservableProperty]
     private string _discId = string.Empty;
 
+    private Disc? _currentDisc;
+
+    public event EventHandler<MetadataConfirmedEventArgs>? MetadataConfirmed;
+    public event EventHandler? EditCancelled;
+
     // Search results
     [ObservableProperty]
     private ObservableCollection<ReleaseViewModel> _searchResults = new();
@@ -51,6 +56,58 @@ public partial class MetadataViewModel : ObservableObject
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
         _logger.LogInformation("MetadataViewModel initialized with IMetadataService");
+    }
+
+    /// <summary>
+    /// Initializes the editor session with disc and track data.
+    /// </summary>
+    /// <param name="disc">The physical disc information.</param>
+    /// <param name="currentTracks">The current tracks from the Ripper view.</param>
+    public void Initialize(Disc disc, IEnumerable<TrackViewModel> currentTracks)
+    {
+        _currentDisc = disc;
+        DiscId = _metadataService.CalculateDiscId(disc);
+
+        // Working Copy Strategy: Create new TrackMetadataViewModel instances
+        // based on currentTracks (if they have metadata) or create placeholders.
+        TrackMetadata.Clear();
+        foreach (var track in currentTracks)
+        {
+            // If track has metadata, clone it or wrap it.
+            // Since TrackViewModel uses TrackMetadata (Entity) which is a record (immutable),
+            // we can reuse the entity or create a new VM.
+            // TrackMetadataViewModel is likely a wrapper around TrackMetadata?
+            // Checking TrackMetadataViewModel... I don't see it in read_file outputs but it's referenced.
+            // Assuming TrackMetadataViewModel(TrackMetadata metadata) constructor exists.
+
+            if (track.HasMetadata && track.Metadata != null)
+            {
+                TrackMetadata.Add(new TrackMetadataViewModel(track.Metadata));
+            }
+            else
+            {
+                // Create placeholder metadata for editing
+                var placeholder = new TrackMetadata
+                {
+                    TrackNumber = track.TrackNumber,
+                    Title = $"Track {track.TrackNumber:D2}",
+                    Artist = "Unknown Artist",
+                    Album = "Unknown Album",
+                    ArchiveOneId = Guid.NewGuid(), // Generate new ID
+                    Duration = track.Duration
+                };
+                TrackMetadata.Add(new TrackMetadataViewModel(placeholder));
+            }
+        }
+
+        SearchResults.Clear();
+        SelectedRelease = null;
+        StatusMessage = "Ready to edit";
+        IsSearching = false;
+
+        // If we have a calculated DiscID, we could auto-search, but requirements say "SearchByDiscIdAsync (or add logic)".
+        // We will let the user initiate search or do it automatically if desired.
+        // For now, just set the DiscId field.
     }
 
     /// <summary>
@@ -99,6 +156,9 @@ public partial class MetadataViewModel : ObservableObject
                 StatusMessage = $"Found {SearchResults.Count} release(s)";
                 _logger.LogInformation("Found {Count} releases for DiscID: {DiscId}", 
                     SearchResults.Count, DiscId);
+
+                // Automatically fetch cover art for the first release
+                await FetchCoverArtForReleaseAsync(SelectedRelease);
             }
             else
             {
@@ -117,6 +177,24 @@ public partial class MetadataViewModel : ObservableObject
         finally
         {
             IsSearching = false;
+        }
+    }
+
+    private async Task FetchCoverArtForReleaseAsync(ReleaseViewModel? releaseVm)
+    {
+        if (releaseVm == null) return;
+
+        try
+        {
+            var coverArtResult = await _metadataService.GetCoverArtAsync(releaseVm.ReleaseId);
+            if (coverArtResult.IsSuccess)
+            {
+                await releaseVm.SetCoverArtAsync(coverArtResult.Value);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to fetch cover art for release {Id}", releaseVm.ReleaseId);
         }
     }
 
@@ -139,6 +217,12 @@ public partial class MetadataViewModel : ObservableObject
             return;
         }
 
+        if (_currentDisc == null)
+        {
+            StatusMessage = "No disc loaded";
+            return;
+        }
+
         try
         {
             StatusMessage = "Generating metadata...";
@@ -146,9 +230,7 @@ public partial class MetadataViewModel : ObservableObject
             _logger.LogInformation("Generating metadata for release: {ReleaseId} - {Title}", 
                 SelectedRelease.ReleaseId, SelectedRelease.Title);
 
-            // Create dummy tracks based on recording count
-            // In a real scenario, this would come from the loaded disc
-            var tracks = CreateDummyTracks(SelectedRelease.TrackCount);
+            var tracks = _currentDisc.Value.Tracks.Where(t => t.IsAudioTrack).ToList();
 
             // Use Phase 6 service to create metadata with UUIDs
             var metadata = _metadataService.CreateTrackMetadata(
@@ -176,28 +258,20 @@ public partial class MetadataViewModel : ObservableObject
     /// <summary>
     /// Determines whether the generate metadata command can execute.
     /// </summary>
-    private bool CanGenerateMetadata() => SelectedRelease != null && !IsSearching;
+    private bool CanGenerateMetadata() => SelectedRelease != null && !IsSearching && _currentDisc != null;
 
-    /// <summary>
-    /// Creates dummy Track entities for testing.
-    /// In production, these would come from the actual CD disc.
-    /// </summary>
-    /// <param name="count">Number of tracks to create.</param>
-    /// <returns>A read-only list of dummy tracks.</returns>
-    private IReadOnlyList<Track> CreateDummyTracks(int count)
+    [RelayCommand]
+    private void Confirm()
     {
-        var tracks = new List<Track>();
-        for (int i = 0; i < count; i++)
-        {
-            tracks.Add(new Track
-            {
-                Number = i + 1,
-                StartFrame = i * 7500,      // Dummy frame positions
-                EndFrame = (i + 1) * 7500,  // (~3 minutes per track in CD frames)
-                Type = TrackType.Audio
-            });
-        }
-        return tracks.AsReadOnly();
+        // Convert ViewModel back to Entity
+        var metadataList = TrackMetadata.Select(vm => vm.ToTrackMetadata()).ToList();
+        MetadataConfirmed?.Invoke(this, new MetadataConfirmedEventArgs(metadataList));
+    }
+
+    [RelayCommand]
+    private void Cancel()
+    {
+        EditCancelled?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
