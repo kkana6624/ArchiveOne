@@ -59,6 +59,9 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _isRipping;
 
+    [ObservableProperty]
+    private string _currentDiscId = string.Empty;
+
     public event EventHandler<Disc>? MetadataEditRequested;
 
     private bool _isDisposed;
@@ -516,6 +519,8 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
         {
             // Calculate MusicBrainz DiscID from TOC
             var discId = _metadataService.CalculateDiscId(disc);
+            CurrentDiscId = discId; // Expose to UI
+
             if (_logger.IsEnabled(LogLevel.Information))
             {
                 _logger.LogInformation("Calculated DiscID: {DiscId}", discId);
