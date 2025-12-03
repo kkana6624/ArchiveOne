@@ -35,8 +35,10 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBox Text="{Binding DiscId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                         PlaceholderText="Enter Disc ID"
+                <!-- Made ReadOnly as it is calculated from disc. User can copy it but not edit manually. -->
+                <TextBox Text="{Binding DiscId, Mode=OneWay}"
+                         PlaceholderText="Disc ID"
+                         IsReadOnly="True"
                          IsEnabled="{Binding IsSearching, Converter={StaticResource BoolNegationConverter}}"/>
                 <Button Grid.Column="1" Content="Search" Command="{Binding SearchByDiscIdCommand}"/>
             </Grid>
@@ -85,8 +87,29 @@
                         HorizontalAlignment="Stretch"
                         Style="{StaticResource AccentButtonStyle}"/>
 
-                <!-- Details -->
+                <!-- Common Album Tags Form -->
                 <StackPanel Spacing="8">
+                    <TextBlock Text="Album Details (Common)" Style="{StaticResource SubtitleTextBlockStyle}"/>
+
+                    <TextBox Header="Album Title" Text="{Binding AlbumTitleInput, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Header="Album Artist" Text="{Binding AlbumArtistInput, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Header="Year" Text="{Binding YearInput, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Header="Genre" Text="{Binding GenreInput, UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+
+                    <Button Content="Apply to All Tracks" Command="{Binding ApplyCommonTagsCommand}" HorizontalAlignment="Stretch"/>
+                </StackPanel>
+
+                <!-- MusicBrainz Release Details (Reference) -->
+                <StackPanel Spacing="8" Visibility="{Binding SelectedRelease, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock Text="MusicBrainz Release Details" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,8,0,0"/>
+
                     <TextBlock Text="Title" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                     <TextBlock Text="{Binding SelectedRelease.Title}" TextWrapping="Wrap" Style="{StaticResource BodyStrongTextBlockStyle}"/>
 
