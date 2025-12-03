@@ -59,6 +59,8 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _isRipping;
 
+    public event EventHandler<Disc>? MetadataEditRequested;
+
     private bool _isDisposed;
 
     public CdRipperViewModel(
@@ -605,6 +607,44 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// Requests to edit metadata for the currently loaded disc.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanEditMetadata))]
+    private void EditMetadata()
+    {
+        if (LoadedDisc != null)
+        {
+            MetadataEditRequested?.Invoke(this, LoadedDisc.Value);
+        }
+    }
+
+    private bool CanEditMetadata() => LoadedDisc != null && !IsRipping;
+
+    /// <summary>
+    /// Applies new metadata to the tracks.
+    /// </summary>
+    /// <param name="newMetadata">The new metadata.</param>
+    public void ApplyMetadataChanges(IEnumerable<TrackMetadata> newMetadata)
+    {
+        if (Tracks.Count == 0) return;
+
+        foreach (var meta in newMetadata)
+        {
+            var trackVm = Tracks.FirstOrDefault(t => t.TrackNumber == meta.TrackNumber);
+            if (trackVm != null)
+            {
+                // We need to update the existing VM or create a new one.
+                // TrackViewModel has a Metadata property.
+                // However, TrackViewModel constructor sets it. Property setter calls OnMetadataChanged.
+                // So we can just set it.
+                trackVm.Metadata = meta;
+            }
+        }
+
+        OnPropertyChanged(nameof(AlbumDisplayText));
+    }
+
     [RelayCommand]
     private void SelectAllTracks()
     {
@@ -657,6 +697,12 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     {
         // Notify that CancelRip command's CanExecute state has changed
         CancelRipCommand.NotifyCanExecuteChanged();
+        EditMetadataCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnLoadedDiscChanged(Disc? value)
+    {
+        EditMetadataCommand.NotifyCanExecuteChanged();
     }
 
     public void Dispose()
