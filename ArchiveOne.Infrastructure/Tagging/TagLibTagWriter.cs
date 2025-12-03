@@ -97,14 +97,18 @@ public sealed class TagLibTagWriter : ITagWriter
             WriteCustomTags(file, metadata);
 
             // Write cover art
+            _logger.LogInformation("Cover art status: {HasCoverArt}, Length: {Length}",
+                metadata.CoverArt != null, metadata.CoverArt?.Length ?? 0);
+
             if (metadata.CoverArt != null && metadata.CoverArt.Length > 0)
             {
                 var pic = new TagLib.Picture(new TagLib.ByteVector(metadata.CoverArt))
                 {
                     Type = TagLib.PictureType.FrontCover,
-                    Description = "Cover Art"
+                    Description = "Cover Art",
+                    MimeType = "image/jpeg"
                 };
-                file.Tag.Pictures = [pic];
+                file.Tag.Pictures = new TagLib.IPicture[] { pic };
             }
 
             // Save changes

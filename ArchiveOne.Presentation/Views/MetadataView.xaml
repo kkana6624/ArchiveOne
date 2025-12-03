@@ -79,6 +79,12 @@
                                HorizontalAlignment="Center"
                                VerticalAlignment="Center"
                                Visibility="{Binding SelectedRelease.CoverArtImage, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=Inverse}"/>
+
+                    <ProgressRing IsActive="{Binding IsLoadingCoverArt, Mode=OneWay}"
+                                  Visibility="{Binding IsLoadingCoverArt, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Width="50" Height="50"/>
                 </Grid>
 
                 <Button Content="Generate Metadata"

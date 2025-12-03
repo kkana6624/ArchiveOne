@@ -77,12 +77,12 @@ public partial class EncoderConfigViewModel : ObservableObject
     /// <summary>
     /// Gets whether this is a FLAC encoder.
     /// </summary>
-    public bool IsFlac => EncoderName == "FLAC";
+    public bool IsFlac => EncoderName.Equals("FLAC", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Gets whether this is an MP3 encoder.
     /// </summary>
-    public bool IsMp3 => EncoderName == "MP3";
+    public bool IsMp3 => EncoderName.Equals("MP3", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Gets whether MP3 is in VBR mode.
