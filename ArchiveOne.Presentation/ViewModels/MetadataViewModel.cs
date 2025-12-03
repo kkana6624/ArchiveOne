@@ -20,6 +20,19 @@ public partial class MetadataViewModel : ObservableObject
     [ObservableProperty]
     private string _discId = string.Empty;
 
+    // Common Album Tags properties
+    [ObservableProperty]
+    private string _albumTitleInput = string.Empty;
+
+    [ObservableProperty]
+    private string _albumArtistInput = string.Empty;
+
+    [ObservableProperty]
+    private string _yearInput = string.Empty;
+
+    [ObservableProperty]
+    private string _genreInput = string.Empty;
+
     private Disc? _currentDisc;
 
     public event EventHandler<MetadataConfirmedEventArgs>? MetadataConfirmed;
@@ -65,49 +78,97 @@ public partial class MetadataViewModel : ObservableObject
     /// <param name="currentTracks">The current tracks from the Ripper view.</param>
     public void Initialize(Disc disc, IEnumerable<TrackViewModel> currentTracks)
     {
+        _logger.LogInformation("Initializing MetadataViewModel with disc and tracks");
+
         _currentDisc = disc;
         DiscId = _metadataService.CalculateDiscId(disc);
 
         // Working Copy Strategy: Create new TrackMetadataViewModel instances
         // based on currentTracks (if they have metadata) or create placeholders.
         TrackMetadata.Clear();
-        foreach (var track in currentTracks)
-        {
-            // If track has metadata, clone it or wrap it.
-            // Since TrackViewModel uses TrackMetadata (Entity) which is a record (immutable),
-            // we can reuse the entity or create a new VM.
-            // TrackMetadataViewModel is likely a wrapper around TrackMetadata?
-            // Checking TrackMetadataViewModel... I don't see it in read_file outputs but it's referenced.
-            // Assuming TrackMetadataViewModel(TrackMetadata metadata) constructor exists.
 
-            if (track.HasMetadata && track.Metadata != null)
+        if (currentTracks != null)
+        {
+            foreach (var track in currentTracks)
             {
-                TrackMetadata.Add(new TrackMetadataViewModel(track.Metadata));
-            }
-            else
-            {
-                // Create placeholder metadata for editing
-                var placeholder = new TrackMetadata
+                // If track has metadata, clone it or wrap it.
+                // Since TrackViewModel uses TrackMetadata (Entity) which is a record (immutable),
+                // we can reuse the entity or create a new VM.
+
+                if (track.HasMetadata && track.Metadata != null)
                 {
-                    TrackNumber = track.TrackNumber,
-                    Title = $"Track {track.TrackNumber:D2}",
-                    Artist = "Unknown Artist",
-                    Album = "Unknown Album",
-                    ArchiveOneId = Guid.NewGuid(), // Generate new ID
-                    Duration = track.Duration
-                };
-                TrackMetadata.Add(new TrackMetadataViewModel(placeholder));
+                    TrackMetadata.Add(new TrackMetadataViewModel(track.Metadata));
+                }
+                else
+                {
+                    // Create placeholder metadata for editing
+                    var placeholder = new TrackMetadata
+                    {
+                        TrackNumber = track.TrackNumber,
+                        Title = $"Track {track.TrackNumber:D2}",
+                        Artist = "Unknown Artist",
+                        Album = "Unknown Album",
+                        ArchiveOneId = Guid.NewGuid(), // Generate new ID
+                        Duration = track.Duration
+                    };
+                    TrackMetadata.Add(new TrackMetadataViewModel(placeholder));
+                }
             }
         }
+        else
+        {
+            _logger.LogWarning("Initialize called with null currentTracks");
+        }
+
+        _logger.LogInformation("Initialized Metadata Editor with {Count} tracks", TrackMetadata.Count);
 
         SearchResults.Clear();
         SelectedRelease = null;
         StatusMessage = "Ready to edit";
         IsSearching = false;
 
-        // If we have a calculated DiscID, we could auto-search, but requirements say "SearchByDiscIdAsync (or add logic)".
-        // We will let the user initiate search or do it automatically if desired.
-        // For now, just set the DiscId field.
+        // Initialize Common Album Tags from the first track if available
+        if (TrackMetadata.Any())
+        {
+            var firstTrack = TrackMetadata.First();
+            AlbumTitleInput = firstTrack.Album ?? string.Empty;
+            AlbumArtistInput = firstTrack.AlbumArtist ?? firstTrack.Artist ?? string.Empty;
+            YearInput = firstTrack.Year?.ToString() ?? string.Empty;
+            GenreInput = firstTrack.Genre ?? string.Empty;
+        }
+        else
+        {
+            AlbumTitleInput = string.Empty;
+            AlbumArtistInput = string.Empty;
+            YearInput = string.Empty;
+            GenreInput = string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Applies common tags to all tracks.
+    /// </summary>
+    [RelayCommand]
+    private void ApplyCommonTags()
+    {
+        _logger.LogInformation("Applying common tags to {Count} tracks", TrackMetadata.Count);
+
+        int? parsedYear = null;
+        if (int.TryParse(YearInput, out int yearVal))
+        {
+            parsedYear = yearVal;
+        }
+
+        foreach (var track in TrackMetadata)
+        {
+            track.Album = AlbumTitleInput;
+            track.Artist = AlbumArtistInput;
+            track.AlbumArtist = AlbumArtistInput;
+            track.Genre = GenreInput;
+            track.Year = parsedYear;
+        }
+
+        StatusMessage = "Common tags applied to all tracks";
     }
 
     /// <summary>
@@ -246,6 +307,22 @@ public partial class MetadataViewModel : ObservableObject
 
             StatusMessage = $"Generated metadata for {TrackMetadata.Count} track(s)";
             _logger.LogInformation("Generated {Count} track metadata with UUIDs", TrackMetadata.Count);
+
+            // Update Common Album Tags inputs from the selected release
+            AlbumTitleInput = SelectedRelease.Title ?? string.Empty;
+            AlbumArtistInput = SelectedRelease.Artist ?? string.Empty;
+            // Assuming the release date format includes year, simplistic parsing
+            // ReleaseDate is likely a string like "2000-01-01" or "2000"
+            if (!string.IsNullOrEmpty(SelectedRelease.ReleaseDate) && SelectedRelease.ReleaseDate.Length >= 4)
+            {
+                YearInput = SelectedRelease.ReleaseDate.Substring(0, 4);
+            }
+            else
+            {
+                YearInput = string.Empty;
+            }
+            // Genre is not always available in release info directly, use blank or existing
+            GenreInput = string.Empty;
         }
         catch (Exception ex)
         {
