@@ -125,9 +125,37 @@ public partial class TrackViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Gets the display album (metadata-aware).
+    /// Gets or sets the display album (metadata-aware).
+    /// Uses lazy initialization to create metadata only when written to.
     /// </summary>
-    public string DisplayAlbum => Metadata?.Album ?? "Unknown Album";
+    public string DisplayAlbum
+    {
+        get => Metadata?.Album ?? "Unknown Album";
+        set
+        {
+            if (DisplayAlbum == value) return;
+
+            if (Metadata == null)
+            {
+                // Lazy Init: Create NEW instance
+                Metadata = new TrackMetadata
+                {
+                    Title = $"Track {TrackNumber:D2}",
+                    Artist = "Unknown Artist",
+                    Album = value,
+                    TrackNumber = this.TrackNumber,
+                    ArchiveOneId = Guid.NewGuid(),
+                    Duration = this.Duration
+                };
+            }
+            else
+            {
+                // Immutability Update: Create COPY with modification
+                Metadata = Metadata with { Album = value };
+            }
+            OnPropertyChanged();
+        }
+    }
 
     /// <summary>
     /// Gets whether this track has metadata.

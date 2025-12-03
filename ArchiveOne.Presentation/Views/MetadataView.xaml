@@ -35,10 +35,9 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <!-- Made ReadOnly as it is calculated from disc. User can copy it but not edit manually. -->
-                <TextBox Text="{Binding DiscId, Mode=OneWay}"
+                <TextBox Text="{Binding DiscId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                          PlaceholderText="Disc ID"
-                         IsReadOnly="True"
+                         IsReadOnly="False"
                          IsEnabled="{Binding IsSearching, Converter={StaticResource BoolNegationConverter}}"/>
                 <Button Grid.Column="1" Content="Search" Command="{Binding SearchByDiscIdCommand}"/>
             </Grid>
