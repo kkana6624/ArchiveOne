@@ -20,6 +20,19 @@ public partial class MetadataViewModel : ObservableObject
     [ObservableProperty]
     private string _discId = string.Empty;
 
+    // Common Album Tags properties
+    [ObservableProperty]
+    private string _albumTitleInput = string.Empty;
+
+    [ObservableProperty]
+    private string _albumArtistInput = string.Empty;
+
+    [ObservableProperty]
+    private string _yearInput = string.Empty;
+
+    [ObservableProperty]
+    private string _genreInput = string.Empty;
+
     private Disc? _currentDisc;
 
     public event EventHandler<MetadataConfirmedEventArgs>? MetadataConfirmed;
@@ -108,6 +121,49 @@ public partial class MetadataViewModel : ObservableObject
         // If we have a calculated DiscID, we could auto-search, but requirements say "SearchByDiscIdAsync (or add logic)".
         // We will let the user initiate search or do it automatically if desired.
         // For now, just set the DiscId field.
+
+        // Initialize Common Album Tags from the first track if available
+        if (TrackMetadata.Any())
+        {
+            var firstTrack = TrackMetadata.First();
+            AlbumTitleInput = firstTrack.Album ?? string.Empty;
+            AlbumArtistInput = firstTrack.AlbumArtist ?? firstTrack.Artist ?? string.Empty;
+            YearInput = firstTrack.Year?.ToString() ?? string.Empty;
+            GenreInput = firstTrack.Genre ?? string.Empty;
+        }
+        else
+        {
+            AlbumTitleInput = string.Empty;
+            AlbumArtistInput = string.Empty;
+            YearInput = string.Empty;
+            GenreInput = string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Applies common tags to all tracks.
+    /// </summary>
+    [RelayCommand]
+    private void ApplyCommonTags()
+    {
+        _logger.LogInformation("Applying common tags to {Count} tracks", TrackMetadata.Count);
+
+        int? parsedYear = null;
+        if (int.TryParse(YearInput, out int yearVal))
+        {
+            parsedYear = yearVal;
+        }
+
+        foreach (var track in TrackMetadata)
+        {
+            track.Album = AlbumTitleInput;
+            track.Artist = AlbumArtistInput;
+            track.AlbumArtist = AlbumArtistInput;
+            track.Genre = GenreInput;
+            track.Year = parsedYear;
+        }
+
+        StatusMessage = "Common tags applied to all tracks";
     }
 
     /// <summary>
@@ -246,6 +302,22 @@ public partial class MetadataViewModel : ObservableObject
 
             StatusMessage = $"Generated metadata for {TrackMetadata.Count} track(s)";
             _logger.LogInformation("Generated {Count} track metadata with UUIDs", TrackMetadata.Count);
+
+            // Update Common Album Tags inputs from the selected release
+            AlbumTitleInput = SelectedRelease.Title ?? string.Empty;
+            AlbumArtistInput = SelectedRelease.Artist ?? string.Empty;
+            // Assuming the release date format includes year, simplistic parsing
+            // ReleaseDate is likely a string like "2000-01-01" or "2000"
+            if (!string.IsNullOrEmpty(SelectedRelease.ReleaseDate) && SelectedRelease.ReleaseDate.Length >= 4)
+            {
+                YearInput = SelectedRelease.ReleaseDate.Substring(0, 4);
+            }
+            else
+            {
+                YearInput = string.Empty;
+            }
+            // Genre is not always available in release info directly, use blank or existing
+            GenreInput = string.Empty;
         }
         catch (Exception ex)
         {
