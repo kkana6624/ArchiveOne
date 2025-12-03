@@ -6,47 +6,12 @@
     xmlns:views="using:ArchiveOne.Presentation.Views"
     Title="ArchiveOne - CD Ripper">
 
-    <Pivot x:Name="MainPivot">
-        <!-- ==================================================================================
-             OLD MONOLITH CODE - Tab 1: CD Ripper
-             This tab uses MainViewModel's old properties (duplicated in CdRipperViewModel)
-             TO BE REMOVED after migration is complete
-             ================================================================================== -->
-        <!--
+    <Pivot x:Name="MainPivot" SelectedIndex="{x:Bind ViewModel.SelectedViewIndex, Mode=TwoWay}">
         <PivotItem Header="CD Ripper">
-            <Grid>
-                <Grid.Resources>
-                    <local:BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
-                </Grid.Resources>
-                
-                OLD MONOLITH UI CODE (COMMENTED OUT)
-            </Grid>
-        </PivotItem>
-        -->
-
-        <!-- Tab 2: Metadata (Empty for now) -->
-        <PivotItem Header="Metadata">
-            <Grid Padding="40">
-                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <TextBlock Text="Metadata Editor"
-                               FontSize="32"
-                               FontWeight="SemiBold"
-                               HorizontalAlignment="Center"
-                               Margin="0,0,0,20"/>
-                    <TextBlock Text="Coming soon..."
-                               FontSize="16"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               HorizontalAlignment="Center"/>
-                </StackPanel>
-            </Grid>
-        </PivotItem>
-
-        <!-- New Components (Strangler Fig Pattern) -->
-        <PivotItem Header="New CD Ripper">
             <views:CdRipperView DataContext="{x:Bind ViewModel.CdRipperVM}" />
         </PivotItem>
 
-        <PivotItem Header="New Metadata">
+        <PivotItem Header="Metadata">
             <views:MetadataView DataContext="{x:Bind ViewModel.MetadataVM}" />
         </PivotItem>
 
