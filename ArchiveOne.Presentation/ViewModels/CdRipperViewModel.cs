@@ -63,6 +63,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     private string _currentDiscId = string.Empty;
 
     public event EventHandler<Disc>? MetadataEditRequested;
+    public event EventHandler<Disc>? DiscLoaded;
 
     private bool _isDisposed;
 
@@ -129,21 +130,40 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     public int EnabledEncoderCount => EncoderConfigs.Count(e => e.IsEnabled);
 
     /// <summary>
-    /// Gets the album information display text (Album - Artist).
-    /// Returns empty string if no tracks are loaded.
+    /// Gets or sets the bulk album title.
+    /// Updates all tracks when set.
     /// </summary>
-    public string AlbumDisplayText
+    public string AlbumTitle
     {
-        get
+        get => Tracks.FirstOrDefault()?.DisplayAlbum ?? string.Empty;
+        set
         {
-            if (Tracks.Count == 0)
-                return string.Empty;
+            if (AlbumTitle == value) return;
 
-            var firstTrack = Tracks.FirstOrDefault();
-            if (firstTrack == null || !firstTrack.HasMetadata)
-                return string.Empty;
+            foreach (var track in Tracks)
+            {
+                track.DisplayAlbum = value;
+            }
+            OnPropertyChanged();
+        }
+    }
 
-            return $"{firstTrack.DisplayAlbum} - {firstTrack.DisplayArtist}";
+    /// <summary>
+    /// Gets or sets the bulk album artist.
+    /// Updates all tracks when set.
+    /// </summary>
+    public string AlbumArtist
+    {
+        get => Tracks.FirstOrDefault()?.DisplayArtist ?? string.Empty;
+        set
+        {
+            if (AlbumArtist == value) return;
+
+            foreach (var track in Tracks)
+            {
+                track.DisplayArtist = value;
+            }
+            OnPropertyChanged();
         }
     }
 
@@ -272,11 +292,15 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             StatusMessage = $"Loaded: {trackCount} audio track(s), Total: {disc.TotalDuration:mm\\:ss}";
 
             OnPropertyChanged(nameof(SelectedTrackCountString));
-            OnPropertyChanged(nameof(AlbumDisplayText)); // Notify album info changed
+            OnPropertyChanged(nameof(AlbumTitle));
+            OnPropertyChanged(nameof(AlbumArtist));
             if (_logger.IsEnabled(LogLevel.Information))
             {
                 _logger.LogInformation("Loaded disc with {Count} audio tracks", trackCount);
             }
+
+            // Notify listeners (e.g. MainViewModel -> MetadataViewModel)
+            DiscLoaded?.Invoke(this, disc);
         }
         catch (Exception ex)
         {
@@ -647,7 +671,8 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             }
         }
 
-        OnPropertyChanged(nameof(AlbumDisplayText));
+        OnPropertyChanged(nameof(AlbumTitle));
+        OnPropertyChanged(nameof(AlbumArtist));
     }
 
     [RelayCommand]
@@ -683,7 +708,8 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
 
         StatusMessage = value != null ? $"Selected: {value.DisplayName}" : "No drive selected";
         OnPropertyChanged(nameof(SelectedTrackCountString));
-        OnPropertyChanged(nameof(AlbumDisplayText)); // Clear album info when drive changes
+        OnPropertyChanged(nameof(AlbumTitle)); // Clear album info when drive changes
+        OnPropertyChanged(nameof(AlbumArtist));
     }
 
     partial void OnCanLoadDiscChanged(bool value)

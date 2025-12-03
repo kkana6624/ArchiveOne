@@ -370,17 +370,21 @@
                                FontWeight="SemiBold"/>
                     
                     <!-- Album Info -->
-                    <TextBlock Text="{Binding AlbumDisplayText}"
-                               FontSize="14"
-                               Foreground="{ThemeResource SystemAccentColor}"
-                               Margin="0,4,0,0"
-                               TextTrimming="CharacterEllipsis"
-                               Visibility="{Binding AlbumDisplayText, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                    <StackPanel Margin="0,4,0,0">
+                         <TextBox Text="{Binding AlbumTitle, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                  PlaceholderText="Album Title"
+                                  FontWeight="SemiBold"
+                                  FontSize="14"/>
+                         <TextBox Text="{Binding AlbumArtist, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                  PlaceholderText="Album Artist"
+                                  FontSize="12"
+                                  Margin="0,4,0,0"/>
+                    </StackPanel>
                     
                     <TextBlock Text="{Binding SelectedTrackCountString}"
                                FontSize="12"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               Margin="0,2,0,0"/>
+                               Margin="0,8,0,0"/>
                 </StackPanel>
 
                 <StackPanel Grid.Column="1"

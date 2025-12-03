@@ -37,10 +37,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         // Wire up events for coordination
         CdRipperVM.MetadataEditRequested += OnMetadataEditRequested;
+        CdRipperVM.DiscLoaded += OnDiscLoaded;
         MetadataVM.MetadataConfirmed += OnMetadataConfirmed;
         MetadataVM.EditCancelled += OnEditCancelled;
 
         _logger.LogInformation("MainViewModel initialized with injected child ViewModels");
+    }
+
+    private void OnDiscLoaded(object? sender, Domain.Entities.Disc disc)
+    {
+        _logger.LogInformation("Disc loaded, initializing Metadata view in background");
+        MetadataVM.Initialize(disc, CdRipperVM.Tracks);
     }
 
     private void OnMetadataEditRequested(object? sender, Domain.Entities.Disc disc)
@@ -75,7 +82,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         System.Diagnostics.Debug.WriteLine("[MainViewModel] Dispose called");
 
         // Unsubscribe from events
-        if (CdRipperVM != null) CdRipperVM.MetadataEditRequested -= OnMetadataEditRequested;
+        if (CdRipperVM != null)
+        {
+            CdRipperVM.MetadataEditRequested -= OnMetadataEditRequested;
+            CdRipperVM.DiscLoaded -= OnDiscLoaded;
+        }
         if (MetadataVM != null)
         {
             MetadataVM.MetadataConfirmed -= OnMetadataConfirmed;
