@@ -59,14 +59,70 @@ public partial class TrackViewModel : ObservableObject
     public string Title => DisplayTitle;
 
     /// <summary>
-    /// Gets the display title (metadata-aware).
+    /// Gets or sets the display title.
+    /// Uses lazy initialization to create metadata only when written to.
     /// </summary>
-    public string DisplayTitle => Metadata?.Title ?? $"Track {_track.Number:D2}";
+    public string DisplayTitle
+    {
+        get => Metadata?.Title ?? $"Track {_track.Number:D2}";
+        set
+        {
+            if (DisplayTitle == value) return; // No change
+
+            if (Metadata == null)
+            {
+                // Lazy Init: Create NEW instance
+                Metadata = new TrackMetadata
+                {
+                    Title = value,
+                    Artist = "Unknown Artist",
+                    Album = "Unknown Album",
+                    TrackNumber = this.TrackNumber,
+                    ArchiveOneId = Guid.NewGuid(),
+                    Duration = this.Duration
+                };
+            }
+            else
+            {
+                // Immutability Update: Create COPY with modification
+                Metadata = Metadata with { Title = value };
+            }
+            OnPropertyChanged();
+        }
+    }
 
     /// <summary>
-    /// Gets the display artist (metadata-aware).
+    /// Gets or sets the display artist.
+    /// Uses lazy initialization to create metadata only when written to.
     /// </summary>
-    public string DisplayArtist => Metadata?.Artist ?? "Unknown Artist";
+    public string DisplayArtist
+    {
+        get => Metadata?.Artist ?? "Unknown Artist";
+        set
+        {
+            if (DisplayArtist == value) return;
+
+            if (Metadata == null)
+            {
+                // Lazy Init: Create NEW instance
+                Metadata = new TrackMetadata
+                {
+                    Title = $"Track {TrackNumber:D2}",
+                    Artist = value,
+                    Album = "Unknown Album",
+                    TrackNumber = this.TrackNumber,
+                    ArchiveOneId = Guid.NewGuid(),
+                    Duration = this.Duration
+                };
+            }
+            else
+            {
+                // Immutability Update: Create COPY with modification
+                Metadata = Metadata with { Artist = value };
+            }
+            OnPropertyChanged();
+        }
+    }
 
     /// <summary>
     /// Gets the display album (metadata-aware).

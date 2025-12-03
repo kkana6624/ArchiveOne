@@ -76,6 +76,19 @@
                                 Height="36"/>
                     </StackPanel>
 
+                    <!-- Disc ID (New) -->
+                    <StackPanel Margin="0,0,0,16"
+                                Visibility="{Binding CurrentDiscId, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Text="Disc ID"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Margin="0,0,0,8"/>
+                        <TextBox Text="{Binding CurrentDiscId, Mode=OneWay}"
+                                 IsReadOnly="True"
+                                 HorizontalAlignment="Stretch"
+                                 Height="36"/>
+                    </StackPanel>
+
                     <!-- 4. Output Directory -->
                     <StackPanel Margin="0,0,0,16">
                         <TextBlock Text="4. Output Directory"
@@ -419,22 +432,17 @@
                                            VerticalAlignment="Center"/>
 
                                 <!-- Title Column -->
-                                <TextBlock Grid.Column="2"
-                                           Text="{Binding DisplayTitle}"
-                                           FontWeight="SemiBold"
-                                           FontSize="13"
-                                           VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis"
-                                           Margin="12,0,0,0"/>
+                                <TextBox Grid.Column="2"
+                                         Text="{Binding DisplayTitle, Mode=TwoWay}"
+                                         VerticalAlignment="Center"
+                                         Margin="12,0,8,0"/>
 
                                 <!-- NEW: Artist Column -->
-                                <TextBlock Grid.Column="3"
-                                           Text="{Binding DisplayArtist}"
-                                           FontSize="12"
-                                           VerticalAlignment="Center"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           TextTrimming="CharacterEllipsis"
-                                           Margin="12,0,0,0"/>
+                                <TextBox Grid.Column="3"
+                                         Text="{Binding DisplayArtist, Mode=TwoWay}"
+                                         PlaceholderText="Artist"
+                                         VerticalAlignment="Center"
+                                         Margin="4,0,8,0"/>
 
                                 <TextBlock Grid.Column="4"
                                            Text="{Binding DurationString}"
