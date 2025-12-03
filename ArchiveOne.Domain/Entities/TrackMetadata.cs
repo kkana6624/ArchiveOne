@@ -107,6 +107,11 @@ public record TrackMetadata
     public string? Comment { get; init; }
 
     /// <summary>
+    /// Gets the cover art image data.
+    /// </summary>
+    public byte[]? CoverArt { get; init; }
+
+    /// <summary>
     /// Creates TrackMetadata from a Recording and Release.
     /// </summary>
     public static TrackMetadata FromRecording(Recording recording, Release release, Guid archiveOneId)
