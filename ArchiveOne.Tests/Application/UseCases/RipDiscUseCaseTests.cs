@@ -16,6 +16,7 @@ public sealed class RipDiscUseCaseTests
     private readonly IEncoderFactory _encoderFactory;
     private readonly IFileStorageService _fileStorageService;
     private readonly IOutputPathStrategy _outputPathStrategy;
+    private readonly ITagWriter _tagWriter;
     private readonly ILogger<RipDiscUseCase> _logger;
     private readonly ILoggerFactory _loggerFactory;
     private readonly RipDiscUseCase _useCase;
@@ -28,6 +29,7 @@ public sealed class RipDiscUseCaseTests
         _encoderFactory = Substitute.For<IEncoderFactory>();
         _fileStorageService = Substitute.For<IFileStorageService>();
         _outputPathStrategy = Substitute.For<IOutputPathStrategy>();
+        _tagWriter = Substitute.For<ITagWriter>();
         _logger = Substitute.For<ILogger<RipDiscUseCase>>();
         _loggerFactory = Substitute.For<ILoggerFactory>();
         _loggerFactory.CreateLogger(Arg.Any<string>()).Returns(Substitute.For<ILogger>());
@@ -43,6 +45,7 @@ public sealed class RipDiscUseCaseTests
             _encoderFactory,
             _fileStorageService,
             _outputPathStrategy,
+            _tagWriter,
             _logger,
             _loggerFactory);
     }
@@ -243,6 +246,9 @@ public sealed class RipDiscUseCaseTests
         // RippingPipeline calls encoder.BeginStreamAsync with the outputPath.
         // So we should verify _encoder.BeginStreamAsync was called with expectedOutputFile.
         await _encoder.Received(1).BeginStreamAsync(expectedOutputFile, Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
+
+        // Verify tags written
+        _tagWriter.Received(1).WriteMetadata(expectedOutputFile, metadata);
     }
 
     [Fact]

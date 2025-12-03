@@ -13,6 +13,7 @@ public class RipDiscUseCase : IRipDiscUseCase
     private readonly IEncoderFactory _encoderFactory;
     private readonly IFileStorageService _fileStorageService;
     private readonly IOutputPathStrategy _outputPathStrategy;
+    private readonly ITagWriter _tagWriter;
     private readonly ILogger<RipDiscUseCase> _logger;
     private readonly ILoggerFactory _loggerFactory;
 
@@ -21,6 +22,7 @@ public class RipDiscUseCase : IRipDiscUseCase
         IEncoderFactory encoderFactory,
         IFileStorageService fileStorageService,
         IOutputPathStrategy outputPathStrategy,
+        ITagWriter tagWriter,
         ILogger<RipDiscUseCase> logger,
         ILoggerFactory loggerFactory)
     {
@@ -28,6 +30,7 @@ public class RipDiscUseCase : IRipDiscUseCase
         _encoderFactory = encoderFactory ?? throw new ArgumentNullException(nameof(encoderFactory));
         _fileStorageService = fileStorageService ?? throw new ArgumentNullException(nameof(fileStorageService));
         _outputPathStrategy = outputPathStrategy ?? throw new ArgumentNullException(nameof(outputPathStrategy));
+        _tagWriter = tagWriter ?? throw new ArgumentNullException(nameof(tagWriter));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerFactory = loggerFactory ?? throw new ArgumentNullException(nameof(loggerFactory));
     }
@@ -130,6 +133,21 @@ public class RipDiscUseCase : IRipDiscUseCase
                         _logger.LogError("Failed to rip track {Number}: {Error}", track.Number, result.Error.Value.Message);
                         await DeleteIncompleteFilesAsync(encoders.Values);
                         return result;
+                    }
+                }
+
+                if (metadata != null)
+                {
+                    foreach (var outputPath in encoders.Values)
+                    {
+                        _logger.LogInformation("Writing tags to: {Path}", outputPath);
+                        var tagResult = _tagWriter.WriteMetadata(outputPath, metadata);
+
+                        if (tagResult.IsFailure)
+                        {
+                            _logger.LogWarning("Failed to write tags to {Path}: {Error}",
+                                outputPath, tagResult.Error?.Message);
+                        }
                     }
                 }
             }
