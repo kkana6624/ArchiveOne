@@ -25,6 +25,8 @@ Presentationは既にWinUI 3で実装されていたが、旧画面と新画面�
 
 Windows App SDKは既存1.8系のパッチ更新を適用し、1.8.260921001に固定した。CommunityToolkit.Mvvmは8.4.2へ更新し、observable partial propertiesを使用する。WinUI Analyzer 0.8.0をPrivateAssets=allで導入した。
 
+2026-11-18追記: 後続の[パッケージ更新](../PACKAGE_UPDATES.md)でWindows App SDKを2.7.0へ更新し、ビルドと起動・画面遷移を確認した。
+
 ## 検証方針
 
 UIに依存しないViewModelと設定サービスは、同じソースを既存テストプロジェクトへリンクして検証する。実ファイルのテストではWAVエンコーダ・タグライター・ファイルサービスを実際に使用し、CD I/Oだけを模擬する。
