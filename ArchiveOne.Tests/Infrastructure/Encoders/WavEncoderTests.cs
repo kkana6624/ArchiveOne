@@ -137,7 +137,7 @@ public sealed class WavEncoderTests : IDisposable
         var outputPath = Path.Combine(_testOutputDirectory, "progress_test.wav");
 
         var progressReports = new List<EncodingProgress>();
-        var progress = new Progress<EncodingProgress>(p => progressReports.Add(p));
+        var progress = new ArchiveOne.Tests.Application.Services.InlineProgress<EncodingProgress>(p => progressReports.Add(p));
 
         // Act
         await _encoder.EncodeAsync(audioData, outputPath, format, progress);
@@ -257,7 +257,7 @@ public sealed class WavEncoderTests : IDisposable
         var chunk2 = CreateTestAudioData(200);
 
         var progressReports = new List<EncodingProgress>();
-        var progress = new Progress<EncodingProgress>(p => progressReports.Add(p));
+        var progress = new ArchiveOne.Tests.Application.Services.InlineProgress<EncodingProgress>(p => progressReports.Add(p));
 
         // Act
         var streamResult = await _encoder.BeginStreamAsync(outputPath, format, 300);

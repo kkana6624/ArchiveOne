@@ -16,7 +16,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
     private readonly HttpClient _httpClient;
     private readonly ILogger<MusicBrainzClient> _logger;
     private readonly SemaphoreSlim _rateLimiter = new(1, 1);
-    private DateTime _lastRequestTime = DateTime.MinValue;
+    private long _lastRequestTimestamp;
 
     private const string BaseUrl = "https://musicbrainz.org/ws/2/";
     private const string CoverArtBaseUrl = "https://coverartarchive.org/";
@@ -45,7 +45,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
         {
             await EnforceRateLimitAsync(cancellationToken);
 
-            var url = $"{BaseUrl}discid/{discId}?inc=recordings+artist-credits+release-groups&fmt=json";
+            var url = $"{BaseUrl}discid/{discId}?inc=recordings+artist-credits+release-groups+discids&fmt=json";
 
             _logger.LogInformation("Querying MusicBrainz for DiscID: {DiscId}", discId);
             System.Diagnostics.Debug.WriteLine($"[MusicBrainzClient] Request URL: {url}");
@@ -204,16 +204,13 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
 
         try
         {
-            var timeSinceLastRequest = DateTime.UtcNow - _lastRequestTime;
-            var delay = MinRequestIntervalMs - (int)timeSinceLastRequest.TotalMilliseconds;
-
-            if (delay > 0)
+            if (_lastRequestTimestamp != 0)
             {
-                _logger.LogDebug("Rate limiting: waiting {Delay}ms", delay);
-                await Task.Delay(delay, cancellationToken);
+                double remaining;
+                while ((remaining = MinRequestIntervalMs - System.Diagnostics.Stopwatch.GetElapsedTime(_lastRequestTimestamp).TotalMilliseconds) > 0)
+                    await Task.Delay(TimeSpan.FromMilliseconds(Math.Ceiling(remaining)), cancellationToken);
             }
-
-            _lastRequestTime = DateTime.UtcNow;
+            _lastRequestTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
         }
         finally
         {
@@ -313,7 +310,8 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             }
 
             // Parse recordings from media
-            var recordings = ParseRecordings(releaseElement);
+            var recordings = ParseRecordings(releaseElement, discId);
+            if (recordings is null) return null;
 
             return new Release
             {
@@ -324,7 +322,9 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
                 Barcode = barcode,
                 Country = country,
                 Recordings = recordings,
-                DiscId = discId
+                DiscId = discId,
+                DiscNumber = recordings.FirstOrDefault()?.DiscNumber,
+                TotalDiscs = releaseElement.TryGetProperty("media", out var media) ? media.GetArrayLength() : 1
             };
         }
         catch (Exception ex)
@@ -337,7 +337,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
     /// <summary>
     /// Parses recordings from media tracks.
     /// </summary>
-    private IReadOnlyList<Recording> ParseRecordings(JsonElement releaseElement)
+    private IReadOnlyList<Recording>? ParseRecordings(JsonElement releaseElement, string discId)
     {
         var recordings = new List<Recording>();
 
@@ -346,7 +346,15 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             return recordings.AsReadOnly();
         }
 
-        foreach (var medium in mediaElement.EnumerateArray())
+        var media = mediaElement.EnumerateArray().ToArray();
+        var selected = media.Where(m => m.TryGetProperty("discs", out var discs)
+            && discs.EnumerateArray().Any(d => d.TryGetProperty("id", out var id) && id.GetString() == discId)).ToArray();
+        if (selected.Length == 0)
+        {
+            if (media.Length != 1 || (media[0].TryGetProperty("discs", out var knownDiscs) && knownDiscs.GetArrayLength() > 0)) return null;
+            selected = media; // A single-medium response may omit its disc-id list.
+        }
+        foreach (var medium in selected.Take(1))
         {
             if (!medium.TryGetProperty("tracks", out var tracksElement))
             {
@@ -358,12 +366,21 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
                 var recording = ParseRecording(trackElement);
                 if (recording != null)
                 {
-                    recordings.Add(recording);
+                    recordings.Add(recording with { DiscNumber = medium.TryGetProperty("position", out var number) ? number.GetInt32() : 1 });
                 }
             }
         }
 
         return recordings.AsReadOnly();
+    }
+
+    private static string? ReadArtistCredit(JsonElement element)
+    {
+        if (!element.TryGetProperty("artist-credit", out var credits)) return null;
+        return string.Concat(credits.EnumerateArray().Select(credit =>
+            (credit.TryGetProperty("name", out var name) ? name.GetString()
+                : credit.TryGetProperty("artist", out var artist) && artist.TryGetProperty("name", out var artistName) ? artistName.GetString() : string.Empty)
+            + (credit.TryGetProperty("joinphrase", out var join) ? join.GetString() : string.Empty)));
     }
 
     /// <summary>
@@ -396,7 +413,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             }
 
             // Artist defaults to track artist or empty
-            var artist = "Unknown Artist";
+            var artist = ReadArtistCredit(trackElement) ?? ReadArtistCredit(recordingElement) ?? string.Empty;
 
             return new Recording
             {

@@ -56,6 +56,8 @@ public sealed class TagLibWriter : ITagWriter
 
             // Open file with TagLib#
             using var file = TagLib.File.Create(filePath);
+            // WAV can carry an ID3v2 chunk; RIFF INFO alone cannot store the UUID.
+            if (file is TagLib.Riff.File) file.GetTag(TagLib.TagTypes.Id3v2, true);
             var tag = file.Tag;
 
             // Write standard tags
@@ -66,6 +68,8 @@ public sealed class TagLibWriter : ITagWriter
                 ? new[] { metadata.AlbumArtist }
                 : null;
             tag.Track = (uint)metadata.TrackNumber;
+            tag.Disc = (uint)(metadata.DiscNumber ?? 0);
+            tag.DiscCount = (uint)(metadata.TotalDiscs ?? 0);
             tag.TrackCount = metadata.TotalTracks.HasValue
                 ? (uint)metadata.TotalTracks.Value
                 : 0;
@@ -166,6 +170,8 @@ public sealed class TagLibWriter : ITagWriter
                 Album = tag.Album ?? "Unknown",
                 AlbumArtist = tag.FirstAlbumArtist,
                 TrackNumber = (int)tag.Track,
+                DiscNumber = tag.Disc > 0 ? (int)tag.Disc : null,
+                TotalDiscs = tag.DiscCount > 0 ? (int)tag.DiscCount : null,
                 TotalTracks = tag.TrackCount > 0 ? (int)tag.TrackCount : null,
                 Year = tag.Year > 0 ? (int)tag.Year : null,
                 Genre = tag.FirstGenre,

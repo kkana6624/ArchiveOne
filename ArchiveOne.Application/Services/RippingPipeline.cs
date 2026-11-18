@@ -53,6 +53,7 @@ public sealed class RippingPipeline : IRippingPipeline
             "Starting pipeline for Track {TrackNumber} with {EncoderCount} encoder(s)",
             track.Number, outputPaths.Count);
 
+        using var pipelineCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         try
         {
             // Create SEPARATE channels for each encoder (broadcast pattern)
@@ -94,24 +95,28 @@ public sealed class RippingPipeline : IRippingPipeline
                     track,
                     channels.Select(c => c.Writer).ToList(),
                     progressAggregator,
-                    cancellationToken);
+                    pipelineCancellation.Token);
 
                 // Start consumer tasks (encoding) - each reads from its own channel
                 var consumerTasks = encoderStreams
-                    .Select((es, index) =>
-                        ConsumeAsync(
-                            es.Stream,
-                            es.EncoderName,
-                            channels[index].Reader,
-                            progressAggregator,
-                            cancellationToken))
-                    .ToArray();
+                    .Select(async (es, index) =>
+                    {
+                        var result = await ConsumeAsync(es.Stream, es.EncoderName, channels[index].Reader,
+                            progressAggregator, pipelineCancellation.Token);
+                        if (result.IsFailure) pipelineCancellation.Cancel();
+                        return result;
+                    }).ToArray();
 
-                // Wait for producer to complete
-                await producerTask;
-
-                // Wait for all consumers to complete
-                await Task.WhenAll(consumerTasks);
+                // Join all tasks before disposing streams, also after a producer error.
+                try { await Task.WhenAll(consumerTasks.Cast<Task>().Append(producerTask)); }
+                catch when (!cancellationToken.IsCancellationRequested)
+                {
+                    var failure = consumerTasks.Where(t => t.IsCompletedSuccessfully)
+                        .Select(t => t.Result).FirstOrDefault(r => r.IsFailure && r.Error?.Code != ErrorCodes.OperationCancelled);
+                    if (failure.IsFailure && failure.Error is not null) return failure;
+                    throw;
+                }
+                cancellationToken.ThrowIfCancellationRequested();
 
                 // Check for consumer errors
                 foreach (var task in consumerTasks)
@@ -262,6 +267,10 @@ public sealed class RippingPipeline : IRippingPipeline
             _logger.LogDebug("Consumer completed for encoder: {EncoderName}", encoderName);
             return Result.Success();
         }
+        catch (OperationCanceledException)
+        {
+            return Result.Failure(new Error(ErrorCodes.OperationCancelled, "Encoding cancelled"));
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Consumer failed for encoder: {EncoderName}", encoderName);
@@ -388,6 +397,8 @@ public sealed class RippingPipeline : IRippingPipeline
     {
         private readonly IProgress<PipelineProgress>? _progress;
         private readonly Dictionary<string, EncodingProgress> _encodingProgress;
+        private readonly object _gate = new();
+        private bool _completed;
         private RippingProgress _rippingProgress;
         private PipelineStage _currentStage = PipelineStage.Ripping;
 
@@ -409,22 +420,34 @@ public sealed class RippingPipeline : IRippingPipeline
 
         public void UpdateRippingProgress(RippingProgress progress)
         {
-            _rippingProgress = progress;
-            _currentStage = PipelineStage.Ripping;
-            ReportProgress();
+            lock (_gate)
+            {
+                if (_completed) return;
+                _rippingProgress = progress;
+                _currentStage = PipelineStage.Ripping;
+                ReportProgress();
+            }
         }
 
         public void UpdateEncodingProgress(string encoderName, EncodingProgress progress)
         {
-            _encodingProgress[encoderName] = progress;
-            _currentStage = PipelineStage.Encoding;
-            ReportProgress();
+            lock (_gate)
+            {
+                if (_completed) return;
+                _encodingProgress[encoderName] = progress;
+                _currentStage = PipelineStage.Encoding;
+                ReportProgress();
+            }
         }
 
         public void ReportCompletion()
         {
-            _currentStage = PipelineStage.Completed;
-            ReportProgress();
+            lock (_gate)
+            {
+                _completed = true;
+                _currentStage = PipelineStage.Completed;
+                ReportProgress();
+            }
         }
 
         private void ReportProgress()

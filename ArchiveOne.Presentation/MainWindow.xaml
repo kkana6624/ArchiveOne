@@ -1,57 +1,19 @@
-<Window
-    x:Class="ArchiveOne.Presentation.MainWindow"
+<Window x:Class="ArchiveOne.Presentation.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:ArchiveOne.Presentation"
-    xmlns:views="using:ArchiveOne.Presentation.Views"
-    Title="ArchiveOne - CD Ripper">
-
-    <Pivot x:Name="MainPivot">
-        <!-- ==================================================================================
-             OLD MONOLITH CODE - Tab 1: CD Ripper
-             This tab uses MainViewModel's old properties (duplicated in CdRipperViewModel)
-             TO BE REMOVED after migration is complete
-             ================================================================================== -->
-        <!--
-        <PivotItem Header="CD Ripper">
-            <Grid>
-                <Grid.Resources>
-                    <local:BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
-                </Grid.Resources>
-                
-                OLD MONOLITH UI CODE (COMMENTED OUT)
-            </Grid>
-        </PivotItem>
-        -->
-
-        <!-- Tab 2: Metadata (Empty for now) -->
-        <PivotItem Header="Metadata">
-            <Grid Padding="40">
-                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <TextBlock Text="Metadata Editor"
-                               FontSize="32"
-                               FontWeight="SemiBold"
-                               HorizontalAlignment="Center"
-                               Margin="0,0,0,20"/>
-                    <TextBlock Text="Coming soon..."
-                               FontSize="16"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               HorizontalAlignment="Center"/>
-                </StackPanel>
-            </Grid>
-        </PivotItem>
-
-        <!-- New Components (Strangler Fig Pattern) -->
-        <PivotItem Header="New CD Ripper">
-            <views:CdRipperView DataContext="{x:Bind ViewModel.CdRipperVM}" />
-        </PivotItem>
-
-        <PivotItem Header="New Metadata">
-            <views:MetadataView DataContext="{x:Bind ViewModel.MetadataVM}" />
-        </PivotItem>
-
-        <PivotItem Header="Settings">
-            <views:SettingsView DataContext="{x:Bind ViewModel.SettingsVM}" />
-        </PivotItem>
-    </Pivot>
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="ArchiveOne">
+    <Grid x:Name="Root" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <NavigationView x:Name="Navigation" PaneDisplayMode="Auto" IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False" IsPaneOpen="True" OpenPaneLength="224"
+            CompactModeThresholdWidth="640" ExpandedModeThresholdWidth="1008"
+            PaneTitle="ArchiveOne" SelectionChanged="OnNavigationChanged" AutomationProperties.AutomationId="Navigation">
+            <NavigationView.MenuItems>
+                <NavigationViewItem x:Uid="MainWindowText1" x:Name="RipNavigation" Content="CD取り込み" Icon="Download" Tag="rip" AutomationProperties.AutomationId="NavRip"/>
+                <NavigationViewItem x:Uid="MainWindowText2" Content="メタデータ" Icon="Edit" Tag="metadata" AutomationProperties.AutomationId="NavMetadata"/>
+            </NavigationView.MenuItems>
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem x:Uid="MainWindowText3" Content="設定" Icon="Setting" Tag="settings" AutomationProperties.AutomationId="NavSettings"/>
+            </NavigationView.FooterMenuItems>
+            <ContentControl x:Name="PageHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+        </NavigationView>
+    </Grid>
 </Window>

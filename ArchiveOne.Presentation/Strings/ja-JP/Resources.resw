@@ -1,0 +1,262 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data xml:space="preserve" name="Ready">
+    <value>CDドライブを検出し、ディスクを読み込んでください。</value>
+  </data>
+  <data xml:space="preserve" name="SettingsHint">
+    <value>変更はすぐに画面へ反映されます。「設定を保存」で次回起動にも引き継ぎます。</value>
+  </data>
+  <data xml:space="preserve" name="SettingsLoadError">
+    <value>保存済み設定を読み込めませんでした。既定の設定で開始します。</value>
+  </data>
+  <data xml:space="preserve" name="OutputPathError">
+    <value>出力先には絶対パスのフォルダーを指定してください。</value>
+  </data>
+  <data xml:space="preserve" name="SettingsSaved">
+    <value>設定を保存しました。</value>
+  </data>
+  <data xml:space="preserve" name="SettingsSaveError">
+    <value>設定を保存できませんでした: {0}</value>
+  </data>
+  <data xml:space="preserve" name="FolderPickerError">
+    <value>フォルダーを選択できませんでした: {0}</value>
+  </data>
+  <data xml:space="preserve" name="SelectionSummary">
+    <value>{0}曲中 {1}曲を選択</value>
+  </data>
+  <data xml:space="preserve" name="NoAlbum">
+    <value>ディスクの準備</value>
+  </data>
+  <data xml:space="preserve" name="FindingDrives">
+    <value>CDドライブを検出しています…</value>
+  </data>
+  <data xml:space="preserve" name="NoDrives">
+    <value>CDドライブが見つかりません。接続を確認して再検出してください。</value>
+  </data>
+  <data xml:space="preserve" name="DrivesFound">
+    <value>{0}台のドライブを検出しました。ディスクを読み込んでください。</value>
+  </data>
+  <data xml:space="preserve" name="Cancelled">
+    <value>キャンセルしました。完了済みファイルは保持されます。</value>
+  </data>
+  <data xml:space="preserve" name="ReadingDisc">
+    <value>ディスクの曲情報を読み込んでいます…</value>
+  </data>
+  <data xml:space="preserve" name="NoDisc">
+    <value>ディスクがありません。音楽CDを挿入して再度読み込んでください。</value>
+  </data>
+  <data xml:space="preserve" name="SearchingMetadata">
+    <value>MusicBrainzで曲情報を検索しています…</value>
+  </data>
+  <data xml:space="preserve" name="MetadataUnavailable">
+    <value>曲情報を取得できませんでした。再検索または手動入力できます: {0}</value>
+  </data>
+  <data xml:space="preserve" name="NoMetadata">
+    <value>候補が見つかりませんでした。曲情報を手動で入力するか、このまま取り込めます。</value>
+  </data>
+  <data xml:space="preserve" name="MetadataFound">
+    <value>{0}件の候補が見つかりました。メタデータ画面で確認できます。</value>
+  </data>
+  <data xml:space="preserve" name="RippingTracks">
+    <value>{0}曲を取り込んでいます…</value>
+  </data>
+  <data xml:space="preserve" name="RipCompleted">
+    <value>{0}曲の取り込みが完了しました。保存先: {1}</value>
+  </data>
+  <data xml:space="preserve" name="Cancelling">
+    <value>キャンセルしています…</value>
+  </data>
+  <data xml:space="preserve" name="MetadataApplied">
+    <value>曲情報を適用しました。取り込み時にタグへ保存します。</value>
+  </data>
+  <data xml:space="preserve" name="TrackProgress">
+    <value>{0:F0}%</value>
+  </data>
+  <data xml:space="preserve" name="TrackCompleted">
+    <value>完了</value>
+  </data>
+  <data xml:space="preserve" name="MetadataHint">
+    <value>曲名・アーティスト・アルバムを編集し、「曲情報を適用」を押してください。未適用の編集がある間は取り込みやディスク変更はできません。</value>
+  </data>
+  <data xml:space="preserve" name="MetadataNoDisc">
+    <value>CD取り込み画面でディスクを読み込んでください。</value>
+  </data>
+  <data xml:space="preserve" name="MetadataRequired">
+    <value>曲名・アーティスト・アルバムをすべて入力してください。</value>
+  </data>
+  <data xml:space="preserve" name="DiscardTitle">
+    <value>曲情報の編集を破棄しますか？</value>
+  </data>
+  <data xml:space="preserve" name="DiscardMessage">
+    <value>このディスクの未適用の編集を破棄し、適用済みの曲情報に戻します。</value>
+  </data>
+  <data xml:space="preserve" name="DiscardAction">
+    <value>編集を破棄する</value>
+  </data>
+  <data xml:space="preserve" name="KeepEditing">
+    <value>編集を続ける</value>
+  </data>
+  <data xml:space="preserve" name="TrackReady">
+    <value>待機中</value>
+  </data>
+  <data xml:space="preserve" name="UnknownArtist">
+    <value>アーティスト未設定</value>
+  </data>
+  <data xml:space="preserve" name="UnknownAlbum">
+    <value>アルバム未設定</value>
+  </data>
+  <data xml:space="preserve" name="TrackTitle">
+    <value>トラック {0:D2}</value>
+  </data>
+  <data xml:space="preserve" name="TrackFailed">
+    <value>失敗: {0}</value>
+  </data>
+  <data xml:space="preserve" name="TrackCancelled">
+    <value>キャンセル</value>
+  </data>
+  <data xml:space="preserve" name="WavDescription">
+    <value>非圧縮のPCM音声</value>
+  </data>
+  <data xml:space="preserve" name="FlacDescription">
+    <value>可逆圧縮・元の音声を保持</value>
+  </data>
+  <data xml:space="preserve" name="Mp3Description">
+    <value>容量を抑えた非可逆圧縮</value>
+  </data>
+  <data xml:space="preserve" name="MainWindowText1.Content">
+    <value>CD取り込み</value>
+  </data>
+  <data xml:space="preserve" name="MainWindowText2.Content">
+    <value>メタデータ</value>
+  </data>
+  <data xml:space="preserve" name="MainWindowText3.Content">
+    <value>設定</value>
+  </data>
+  <data xml:space="preserve" name="CdRipperViewText1.Text">
+    <value>CD取り込み</value>
+  </data>
+  <data xml:space="preserve" name="CdRipperViewText2.Text">
+    <value>ディスクを読み込み、取り込む曲と出力形式を確認してください。</value>
+  </data>
+  <data xml:space="preserve" name="CdRipperViewText3.Header">
+    <value>CDドライブ</value>
+  </data>
+  <data xml:space="preserve" name="CdRipperViewText4.Label">
+    <value>再検出</value>
+  </data>
+  <data xml:space="preserve" name="CdRipperViewText5.Label">
+    <value>ディスクを読み込む</value>
+  </data>
+  <data xml:space="preserve" name="CdRipperViewText6.Label">
+    <value>すべて選択</value>
+  </data>
+  <data xml:space="preserve" name="CdRipperViewText7.Label">
+    <value>選択を解除</value>
+  </data>
+  <data xml:space="preserve" name="CdRipperViewText8.Text">
+    <value>ディスクを読み込むと、曲の一覧が表示されます。</value>
+  </data>
+  <data xml:space="preserve" name="CdRipperViewText9.Text">
+    <value>出力先・形式は「設定」、曲情報は「メタデータ」で変更できます。</value>
+  </data>
+  <data xml:space="preserve" name="CdRipperViewText10.Content">
+    <value>キャンセル</value>
+  </data>
+  <data xml:space="preserve" name="CdRipperViewText11.Content">
+    <value>取り込みを開始</value>
+  </data>
+  <data xml:space="preserve" name="MetadataViewText1.Text">
+    <value>メタデータ</value>
+  </data>
+  <data xml:space="preserve" name="MetadataViewText2.Text">
+    <value>読み込んだディスクの候補を選び、曲情報を確認・編集します。</value>
+  </data>
+  <data xml:space="preserve" name="MetadataViewText3.Header">
+    <value>リリース候補</value>
+  </data>
+  <data xml:space="preserve" name="MetadataViewText4.Content">
+    <value>再検索</value>
+  </data>
+  <data xml:space="preserve" name="MetadataViewText5.Header">
+    <value>曲名</value>
+  </data>
+  <data xml:space="preserve" name="MetadataViewText6.Header">
+    <value>アーティスト</value>
+  </data>
+  <data xml:space="preserve" name="MetadataViewText7.Header">
+    <value>アルバム</value>
+  </data>
+  <data xml:space="preserve" name="MetadataViewText8.Content">
+    <value>変更を破棄</value>
+  </data>
+  <data xml:space="preserve" name="MetadataViewText9.Content">
+    <value>曲情報を適用</value>
+  </data>
+  <data xml:space="preserve" name="MetadataViewText10.Content">
+    <value>編集を破棄</value>
+  </data>
+  <data xml:space="preserve" name="MetadataViewText11.Content">
+    <value>曲情報を適用</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText1.Text">
+    <value>設定</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText2.Text">
+    <value>出力先とエンコード設定は、次の取り込みに適用されます。</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText3.Header">
+    <value>外観</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText4.Content">
+    <value>システム設定に従う</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText5.Content">
+    <value>ライト</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText6.Content">
+    <value>ダーク</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText7.Header">
+    <value>出力フォルダー</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText8.Content">
+    <value>参照…</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText9.Text">
+    <value>取り込みごとに新しいサブフォルダーを作成します。既存ファイルは置き換えません。</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText10.Text">
+    <value>出力形式</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText11.Header">
+    <value>FLAC圧縮レベル</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText12.Content">
+    <value>エンコード後にFLACを検証</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText13.Header">
+    <value>ビットレート</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText14.Header">
+    <value>VBR品質（0が最高品質）</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText15.Content">
+    <value>LAMEプリセットを使用</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText16.Content">
+    <value>設定を保存</value>
+  </data>
+  <data name="PendingMetadata.Message" xml:space="preserve"><value>未適用の編集があります。メタデータ画面で適用または破棄すると、取り込みを開始できます。</value></data>
+</root>
