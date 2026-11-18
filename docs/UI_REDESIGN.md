@@ -1,5 +1,7 @@
 # WinUI 3 UI再設計
 
+後続対応: [NuGetパッケージ更新](PACKAGE_UPDATES.md)で依存関係を更新し、Debug / ReleaseビルドのNuGet警告を解消した。以下の検証表はUI再設計時点の記録として残す。
+
 実装日: 2026-11-18
 
 ## 利用したMicrosoft公式Skills
