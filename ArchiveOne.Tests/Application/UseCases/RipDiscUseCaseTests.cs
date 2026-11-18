@@ -130,7 +130,7 @@ public sealed class RipDiscUseCaseTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_ShouldCleanup_WhenEncoderFails()
+    public async Task ExecuteAsync_ShouldPreserveExistingOutput_WhenDestinationExists()
     {
         // Arrange
         var driveInfo = new CdDriveInfo("D:", "Test Drive");
@@ -165,6 +165,7 @@ public sealed class RipDiscUseCaseTests
         // RippingPipeline catches and returns failure. UseCase receives failure.
         // UseCase sees failure and calls DeleteIncompleteFilesAsync.
 
-        await _fileStorageService.Received(1).DeleteFileAsync(expectedOutputFile);
+        await _fileStorageService.DidNotReceive().DeleteFileAsync(Arg.Any<string>());
+        await _encoder.DidNotReceive().BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
     }
 }

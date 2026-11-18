@@ -109,13 +109,12 @@ public sealed class SecureRipperServiceTests
             .Returns(Result<byte[]>.Success(new byte[2352 * 26]));
 
         var progressReports = new List<RippingProgress>();
-        var progress = new Progress<RippingProgress>(p => progressReports.Add(p));
+        var progress = new InlineProgress<RippingProgress>(p => progressReports.Add(p));
 
         // Act
         var result = await _service.ReadTrackSecurelyAsync(track, progress);
         
-        // Give time for Progress<T> callbacks to execute
-        await Task.Delay(50);
+
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -146,13 +145,12 @@ public sealed class SecureRipperServiceTests
             .Returns(Result<byte[]>.Success(new byte[2352 * 26]));
 
         var progressReports = new List<RippingProgress>();
-        var progress = new Progress<RippingProgress>(p => progressReports.Add(p));
+        var progress = new InlineProgress<RippingProgress>(p => progressReports.Add(p));
 
         // Act
         var result = await _service.ReadTrackSecurelyAsync(track, progress);
         
-        // Give time for Progress<T> callbacks to execute
-        await Task.Delay(50);
+
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -273,13 +271,12 @@ public sealed class SecureRipperServiceTests
             });
 
         var progressReports = new List<RippingProgress>();
-        var progress = new Progress<RippingProgress>(p => progressReports.Add(p));
+        var progress = new InlineProgress<RippingProgress>(p => progressReports.Add(p));
 
         // Act
         var result = await _service.ReadTrackSecurelyAsync(track, progress);
         
-        // Give time for Progress<T> callbacks to execute
-        await Task.Delay(50);
+
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -305,5 +302,17 @@ public sealed class SecureRipperServiceTests
     {
         // Act & Assert
         Assert.Throws<ArgumentNullException>(() => new SecureRipperService(_mockDrive, null!));
+    }
+    [Fact]
+    public async Task StreamingRejectsShortPcmInsteadOfCompletingWithMissingAudio()
+    {
+        _mockDrive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+        _mockDrive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Success(new byte[2352]));
+        Func<Task> read = async () =>
+        {
+            await foreach (var _ in _service.StreamTrackSecurelyAsync(Track.Create(1, 0, 26).Value)) { }
+        };
+        await read.Should().ThrowAsync<IOException>().WithMessage("Incomplete audio read*");
     }
 }

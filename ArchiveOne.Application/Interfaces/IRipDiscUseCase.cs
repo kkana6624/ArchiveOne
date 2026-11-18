@@ -25,5 +25,6 @@ public interface IRipDiscUseCase
         IEnumerable<EncoderSettings> encoderSettings,
         string outputDirectory,
         IProgress<(int TrackNumber, PipelineProgress Progress)>? progress,
-        CancellationToken ct);
+        CancellationToken ct,
+        IReadOnlyDictionary<int, TrackMetadata>? metadata = null);
 }

@@ -161,6 +161,44 @@ public class MusicBrainzClientJsonTests
         result.Value.Last().Title.Should().Be("Abbey Road (Remastered)");
     }
 
+    [Fact]
+    public async Task LookupDiscAsync_UsesOnlyTheMatchingDiscAndKeepsTrackArtists()
+    {
+        const string json = """
+        { "releases": [{ "id": "release", "title": "Two discs", "artist-credit": [{"name":"Album artist"}],
+          "media": [
+            {"position":1,"discs":[{"id":"disc-one"}],"tracks":[{"position":1,"title":"Wrong disc","recording":{"id":"rec1"}}]},
+            {"position":2,"discs":[{"id":"disc-two"}],"tracks":[{"position":1,"title":"Correct disc","artist-credit":[{"name":"Guest artist"}],"recording":{"id":"rec2"}}]}
+          ] }] }
+        """;
+        using var http = new HttpClient(new FakeJsonHttpMessageHandler(HttpStatusCode.OK, json));
+        var client = new MusicBrainzClient(http, Substitute.For<ILogger<MusicBrainzClient>>());
+        var result = await client.LookupDiscAsync("disc-two");
+        result.IsSuccess.Should().BeTrue();
+        var release = result.Value.Single();
+        release.Recordings.Should().ContainSingle();
+        release.Recordings[0].Title.Should().Be("Correct disc");
+        release.Recordings[0].Artist.Should().Be("Guest artist");
+        release.DiscNumber.Should().Be(2);
+        release.TotalDiscs.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task LookupDiscAsync_DoesNotGuessAMediumWhenDiscIdsAreMissing()
+    {
+        const string json = """
+        { "releases": [{ "id":"release", "title":"Ambiguous", "media":[
+            {"tracks":[{"position":1,"title":"First","recording":{"id":"rec1"}}]},
+            {"tracks":[{"position":1,"title":"Second","recording":{"id":"rec2"}}]}
+        ] }] }
+        """;
+        using var http = new HttpClient(new FakeJsonHttpMessageHandler(HttpStatusCode.OK, json));
+        var client = new MusicBrainzClient(http, Substitute.For<ILogger<MusicBrainzClient>>());
+        var result = await client.LookupDiscAsync("unknown");
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().BeEmpty();
+    }
+
     // Sample JSON data
     private static string GetAbbeyRoadSampleJson()
     {

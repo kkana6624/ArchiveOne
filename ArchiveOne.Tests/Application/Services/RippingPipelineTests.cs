@@ -116,11 +116,8 @@ public sealed class RippingPipelineTests
         };
 
         // Mock ripping failure
-        _mockRipper.ReadTrackSecurelyAsync(
-            Arg.Any<Track>(),
-            Arg.Any<IProgress<RippingProgress>>(),
-            Arg.Any<CancellationToken>())
-            .Returns(Result<byte[]>.Failure(new Error(ErrorCodes.ReadError, "Read failed")));
+        _mockRipper.StreamTrackSecurelyAsync(Arg.Any<Track>(), Arg.Any<IProgress<RippingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(FailingStream());
 
         // Act
         var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths);
@@ -183,11 +180,8 @@ public sealed class RippingPipelineTests
         Array.Fill<byte>(audioData, 0xAA);
 
         // Mock successful ripping
-        _mockRipper.ReadTrackSecurelyAsync(
-            Arg.Any<Track>(),
-            Arg.Any<IProgress<RippingProgress>>(),
-            Arg.Any<CancellationToken>())
-            .Returns(Result<byte[]>.Success(audioData));
+        _mockRipper.StreamTrackSecurelyAsync(Arg.Any<Track>(), Arg.Any<IProgress<RippingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(StreamChunks(audioData));
 
         // Mock encoder
         var encoder = Substitute.For<IEncoder>();
@@ -240,11 +234,8 @@ public sealed class RippingPipelineTests
 
         var audioData = new byte[100 * 2352];
         
-        _mockRipper.ReadTrackSecurelyAsync(
-            Arg.Any<Track>(),
-            Arg.Any<IProgress<RippingProgress>>(),
-            Arg.Any<CancellationToken>())
-            .Returns(Result<byte[]>.Success(audioData));
+        _mockRipper.StreamTrackSecurelyAsync(Arg.Any<Track>(), Arg.Any<IProgress<RippingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(StreamChunks(audioData));
 
         var encoder = Substitute.For<IEncoder>();
         encoder.EncoderName.Returns("WAV");
@@ -272,7 +263,7 @@ public sealed class RippingPipelineTests
         };
 
         var progressReports = new List<PipelineProgress>();
-        var progress = new Progress<PipelineProgress>(p => progressReports.Add(p));
+        var progress = new InlineProgress<PipelineProgress>(p => progressReports.Add(p));
 
         // Act
         var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, progress);
@@ -347,11 +338,8 @@ public sealed class RippingPipelineTests
 
         var audioData = new byte[100 * 2352];
         
-        _mockRipper.ReadTrackSecurelyAsync(
-            Arg.Any<Track>(),
-            Arg.Any<IProgress<RippingProgress>>(),
-            Arg.Any<CancellationToken>())
-            .Returns(Result<byte[]>.Success(audioData));
+        _mockRipper.StreamTrackSecurelyAsync(Arg.Any<Track>(), Arg.Any<IProgress<RippingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(StreamChunks(audioData));
 
         // Create two encoders
         var encoder1 = Substitute.For<IEncoder>();
@@ -384,8 +372,52 @@ public sealed class RippingPipelineTests
         // Assert
         result.IsSuccess.Should().BeTrue();
         
+        foreach (var stream in new[] { encoderStream1, encoderStream2 })
+        {
+            var actual = stream.ReceivedCalls().Where(c => c.GetMethodInfo().Name == "WriteAsync")
+                .SelectMany(c => ((ReadOnlyMemory<byte>)c.GetArguments()[0]!).ToArray()).ToArray();
+            actual.Should().Equal(audioData);
+        }
         // Verify both encoders were used
         await encoderStream1.Received().CompleteAsync(Arg.Any<CancellationToken>());
         await encoderStream2.Received().CompleteAsync(Arg.Any<CancellationToken>());
     }
+
+    [Fact]
+    public async Task EncoderFailureStopsAProducerWithMoreChunksThanChannelCapacity()
+    {
+        _mockRipper.StreamTrackSecurelyAsync(Arg.Any<Track>(), Arg.Any<IProgress<RippingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(StreamChunks(new byte[26 * 2352 * 50]));
+        var encoder = Substitute.For<IEncoder>(); encoder.EncoderName.Returns("WAV");
+        var stream = Substitute.For<IEncoderStream>();
+        stream.WriteAsync(Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<IProgress<EncodingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Failure(new Error(ErrorCodes.EncodingError, "disk full")));
+        encoder.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(Result<IEncoderStream>.Success(stream));
+        var result = await _pipeline.RipAndEncodeTrackAsync(Track.Create(1, 0, 1300).Value,
+            new Dictionary<IEncoder, string> { [encoder] = "test.wav" }).WaitAsync(TimeSpan.FromSeconds(2));
+        result.Error!.Value.Message.Should().Be("disk full");
+        await stream.Received(1).DisposeAsync();
+    }
+
+    private static async IAsyncEnumerable<ReadOnlyMemory<byte>> StreamChunks(byte[] data)
+    {
+        for (var offset = 0; offset < data.Length; offset += 26 * 2352)
+        {
+            yield return data.AsMemory(offset, Math.Min(26 * 2352, data.Length - offset));
+            await Task.Yield();
+        }
+    }
+
+    private static async IAsyncEnumerable<ReadOnlyMemory<byte>> FailingStream()
+    {
+        await Task.Yield();
+        yield return new byte[2352];
+        throw new IOException("Read failed");
+    }
+}
+
+internal sealed class InlineProgress<T>(Action<T> callback) : IProgress<T>
+{
+    public void Report(T value) => callback(value);
 }

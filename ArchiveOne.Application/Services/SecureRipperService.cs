@@ -162,9 +162,7 @@ public sealed class SecureRipperService : ISecureRipperService
             var expectedChunkSize = remainingSectors * BytesPerSector;
             if (result.Value.Length != expectedChunkSize)
             {
-                _logger.LogWarning("Chunk size mismatch: expected {Expected} bytes, got {Actual} bytes " +
-                    "(sectors {Start}-{End})",
-                    expectedChunkSize, result.Value.Length, sector, sector + remainingSectors - 1);
+                throw new IOException($"Incomplete audio read at sector {sector}: expected {expectedChunkSize} bytes, got {result.Value.Length}");
             }
 
             totalBytesRead += result.Value.Length;

@@ -10,21 +10,23 @@ namespace ArchiveOne.Presentation.ViewModels;
 public partial class TrackViewModel : ObservableObject
 {
     private readonly Track _track;
+    public bool IsCompleted { get; private set; }
+    public string SelectionAutomationId => $"SelectTrack{TrackNumber}";
 
     [ObservableProperty]
-    private bool _isSelected;
+    public partial bool IsSelected { get; set; }
 
     [ObservableProperty]
-    private double _progress;
+    public partial double Progress { get; set; }
 
     [ObservableProperty]
-    private string _status = "Ready";
+    public partial string Status { get; set; } = ArchiveOne.Presentation.Services.UiText.Get("TrackReady");
 
     [ObservableProperty]
-    private ObservableCollection<EncoderStatusViewModel> _encoderStatuses = new();
+    public partial ObservableCollection<EncoderStatusViewModel> EncoderStatuses { get; set; } = new();
 
     [ObservableProperty]
-    private TrackMetadata? _metadata;
+    public partial TrackMetadata? Metadata { get; set; }
 
     /// <summary>
     /// Initializes a new instance of the TrackViewModel class without metadata.
@@ -33,7 +35,7 @@ public partial class TrackViewModel : ObservableObject
     public TrackViewModel(Track track)
     {
         _track = track;
-        _isSelected = true; // Default: all tracks selected
+        IsSelected = true; // Default: all tracks selected
         EncoderStatuses = new ObservableCollection<EncoderStatusViewModel>();
     }
 
@@ -61,17 +63,17 @@ public partial class TrackViewModel : ObservableObject
     /// <summary>
     /// Gets the display title (metadata-aware).
     /// </summary>
-    public string DisplayTitle => Metadata?.Title ?? $"Track {_track.Number:D2}";
+    public string DisplayTitle => Metadata?.Title ?? ArchiveOne.Presentation.Services.UiText.Get("TrackTitle", _track.Number);
 
     /// <summary>
     /// Gets the display artist (metadata-aware).
     /// </summary>
-    public string DisplayArtist => Metadata?.Artist ?? "Unknown Artist";
+    public string DisplayArtist => Metadata?.Artist ?? ArchiveOne.Presentation.Services.UiText.Get("UnknownArtist");
 
     /// <summary>
     /// Gets the display album (metadata-aware).
     /// </summary>
-    public string DisplayAlbum => Metadata?.Album ?? "Unknown Album";
+    public string DisplayAlbum => Metadata?.Album ?? ArchiveOne.Presentation.Services.UiText.Get("UnknownAlbum");
 
     /// <summary>
     /// Gets whether this track has metadata.
@@ -144,52 +146,27 @@ public partial class TrackViewModel : ObservableObject
     /// Updates the ripping progress.
     /// </summary>
     /// <param name="percent">Progress percentage (0-100).</param>
-    public void UpdateRippingProgress(double percent)
+    public void UpdateRippingProgress(double percent) => UpdateStage("Ripping", percent);
+
+    public void UpdateEncoderProgress(string encoderName, double percent) => UpdateStage(encoderName, percent);
+
+    private void UpdateStage(string name, double percent)
     {
-        var rippingStatus = EncoderStatuses.FirstOrDefault(e => e.EncoderName == "Ripping");
-        if (rippingStatus != null)
-        {
-            rippingStatus.Status = percent >= 100 ? "[OK] Complete" : $"[>>] {percent:F0}%";
-        }
-        
-        Progress = percent / (EncoderStatuses.Count); // Divide by total stages
+        if (IsCompleted) return;
+        var stage = EncoderStatuses.FirstOrDefault(e => e.EncoderName == name);
+        if (stage is null) return;
+        stage.Percent = Math.Max(stage.Percent, Math.Clamp(percent, 0, 100));
+        stage.Status = $"{stage.Percent:F0}%";
+        Progress = EncoderStatuses.Average(e => e.Percent);
+        Status = ArchiveOne.Presentation.Services.UiText.Get("TrackProgress", Progress);
     }
 
-    /// <summary>
-    /// Updates a specific encoder's progress.
-    /// </summary>
-    /// <param name="encoderName">The encoder name (e.g., "WAV", "FLAC").</param>
-    /// <param name="percent">Progress percentage (0-100).</param>
-    public void UpdateEncoderProgress(string encoderName, double percent)
+    public void MarkCompleted()
     {
-        var encoderStatus = EncoderStatuses.FirstOrDefault(e => e.EncoderName == encoderName);
-        if (encoderStatus != null)
-        {
-            encoderStatus.Status = percent >= 100 ? "[OK] Complete" : $"[>>] {percent:F0}%";
-        }
-        
-        // Update overall progress: average of all encoder progresses
-        UpdateOverallProgress();
-    }
-
-    /// <summary>
-    /// Updates the overall progress based on all encoder statuses.
-    /// </summary>
-    private void UpdateOverallProgress()
-    {
-        var completedCount = EncoderStatuses.Count(e => e.Status.StartsWith("[OK]"));
-        var totalCount = EncoderStatuses.Count;
-        
-        Progress = (completedCount / (double)totalCount) * 100;
-        
-        if (completedCount == totalCount)
-        {
-            Status = "[OK] Completed";
-        }
-        else
-        {
-            Status = $"{completedCount}/{totalCount} stages";
-        }
+        IsCompleted = true;
+        foreach (var stage in EncoderStatuses) { stage.Percent = 100; stage.Status = "100%"; }
+        Progress = 100;
+        Status = ArchiveOne.Presentation.Services.UiText.Get("TrackCompleted");
     }
 
     /// <summary>
@@ -216,7 +193,7 @@ public partial class TrackViewModel : ObservableObject
     /// <param name="errorMessage">The error message.</param>
     public void SetError(string errorMessage)
     {
-        Status = $"[!!] Error: {errorMessage}";
+        Status = ArchiveOne.Presentation.Services.UiText.Get("TrackFailed", errorMessage);
         Progress = 0;
         
         // Mark all pending statuses as failed
@@ -231,12 +208,12 @@ public partial class TrackViewModel : ObservableObject
     /// </summary>
     public void SetCancelled()
     {
-        Status = "[--] Cancelled";
+        Status = ArchiveOne.Presentation.Services.UiText.Get("TrackCancelled");
         
         // Mark all non-completed statuses as cancelled
         foreach (var encoderStatus in EncoderStatuses.Where(e => !e.Status.StartsWith("[OK]")))
         {
-            encoderStatus.Status = "[--] Cancelled";
+            encoderStatus.Status = ArchiveOne.Presentation.Services.UiText.Get("TrackCancelled");
         }
     }
 
@@ -245,8 +222,9 @@ public partial class TrackViewModel : ObservableObject
     /// </summary>
     public void Reset()
     {
+        IsCompleted = false;
         Progress = 0;
-        Status = "Ready";
+        Status = ArchiveOne.Presentation.Services.UiText.Get("TrackReady");
         EncoderStatuses.Clear();
     }
 }
@@ -256,9 +234,10 @@ public partial class TrackViewModel : ObservableObject
 /// </summary>
 public partial class EncoderStatusViewModel : ObservableObject
 {
+    [ObservableProperty] public partial double Percent { get; set; }
     [ObservableProperty]
-    private string _encoderName = string.Empty;
+    public partial string EncoderName { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _status = "[ ] Pending";
+    public partial string Status { get; set; } = "[ ] Pending";
 }

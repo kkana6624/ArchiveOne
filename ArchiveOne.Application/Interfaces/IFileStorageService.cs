@@ -5,6 +5,9 @@ namespace ArchiveOne.Application.Interfaces;
 /// </summary>
 public interface IFileStorageService
 {
+    /// <summary>Commits a completed file without replacing an existing destination.</summary>
+    Task MoveFileAsync(string source, string destination);
+
     /// <summary>
     /// Creates a directory if it does not exist.
     /// </summary>

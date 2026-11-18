@@ -1,577 +1,269 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
+using ArchiveOne.Application.DTOs;
 using ArchiveOne.Application.Interfaces;
 using ArchiveOne.Application.Services;
-using ArchiveOne.Application.DTOs;
-using ArchiveOne.Application.Enums;
-using ArchiveOne.Application.UseCases;
 using ArchiveOne.Domain.Entities;
 using ArchiveOne.Domain.Common;
-using ArchiveOne.Infrastructure.Hardware;
+using ArchiveOne.Presentation.Services;
 
 namespace ArchiveOne.Presentation.ViewModels;
 
+/// <summary>The current disc, selection and running operation, shared across pages.</summary>
 public partial class CdRipperViewModel : ObservableObject, IDisposable
 {
-    private readonly IDriveDetectionService _driveDetectionService;
-    private readonly IMetadataService _metadataService;
+    private readonly IDriveDetectionService _drives;
+    private readonly ICdDriveFactory _driveFactory;
+    private readonly IMetadataService _metadata;
+    private readonly IRipDiscUseCase _rip;
     private readonly ILogger<CdRipperViewModel> _logger;
-    private readonly IRipDiscUseCase _ripDiscUseCase;
+    private CancellationTokenSource? _operation;
+    private bool _disposed;
 
-    [ObservableProperty]
-    private string _statusMessage = "Ready";
+    public SettingsViewModel Settings { get; }
+    public ObservableCollection<CdDriveInfo> AvailableDrives { get; } = [];
+    public ObservableCollection<TrackViewModel> Tracks { get; } = [];
+    public ObservableCollection<ReleaseViewModel> ReleaseCandidates { get; } = [];
+    public event EventHandler? MetadataChanged;
 
-    [ObservableProperty]
-    private bool _isLoading;
+    [ObservableProperty] public partial string StatusMessage { get; set; } = UiText.Get("Ready");
+    [ObservableProperty] public partial bool HasError { get; set; }
+    [ObservableProperty] public partial bool IsLoading { get; set; }
+    [ObservableProperty] public partial bool IsRipping { get; set; }
+    [ObservableProperty] public partial CdDriveInfo? SelectedDrive { get; set; }
+    [ObservableProperty] public partial Disc? LoadedDisc { get; set; }
+    [ObservableProperty] public partial double OverallProgress { get; set; }
+    [ObservableProperty] public partial bool HasPendingMetadataEdits { get; set; }
+    [ObservableProperty] public partial string DiscId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string LastOutputDirectory { get; set; } = string.Empty;
+    [ObservableProperty] public partial ReleaseViewModel? SelectedRelease { get; set; }
 
-    [ObservableProperty]
-    private ObservableCollection<CdDriveInfo> _availableDrives = [];
-
-    [ObservableProperty]
-    private CdDriveInfo? _selectedDrive;
-
-    [ObservableProperty]
-    private Disc? _loadedDisc;
-
-    [ObservableProperty]
-    private ObservableCollection<TrackViewModel> _tracks = [];
-
-    [ObservableProperty]
-    private double _overallProgress;
-
-    [ObservableProperty]
-    private string _outputDirectory = string.Empty;
-
-    [ObservableProperty]
-    private bool _canLoadDisc;
-
-    [ObservableProperty]
-    private bool _canStartRip;
-
-    [ObservableProperty]
-    private ObservableCollection<EncoderConfigViewModel> _encoderConfigs = [];
-
-    private CancellationTokenSource? _cancellationTokenSource;
-
-    [ObservableProperty]
-    private bool _isRipping;
-
-    private bool _isDisposed;
-
-    public CdRipperViewModel(
-        IDriveDetectionService driveDetectionService,
-        IMetadataService metadataService,
-        IRipDiscUseCase ripDiscUseCase,
-        ILogger<CdRipperViewModel> logger)
-    {
-        _driveDetectionService = driveDetectionService;
-        _metadataService = metadataService;
-        _ripDiscUseCase = ripDiscUseCase;
-        _logger = logger;
-
-        // Set default output directory
-        OutputDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
-            "ArchiveOne");
-
-        // Initialize encoder configurations
-        InitializeEncoderConfigs();
-    }
-
-    private void InitializeEncoderConfigs()
-    {
-        EncoderConfigs.Add(EncoderConfigViewModel.CreateWavConfig());
-        EncoderConfigs.Add(EncoderConfigViewModel.CreateFlacConfig());
-        EncoderConfigs.Add(EncoderConfigViewModel.CreateMp3Config());
-    }
-
+    public bool IsPreparing => IsLoading && !IsRipping;
+    public bool CanEdit => !IsLoading && !IsRipping;
+    public bool CanChangeDisc => CanEdit && !HasPendingMetadataEdits;
+    public bool CanCancel => IsLoading || IsRipping;
+    public bool CanDetect => CanChangeDisc;
+    public bool CanLoadDisc => CanChangeDisc && SelectedDrive is not null;
+    public bool CanSearchMetadata => CanChangeDisc && LoadedDisc is not null;
+    public bool CanStartRip => CanLoadDisc && LoadedDisc is not null && SelectedTrackCount > 0
+        && Settings.EncoderConfigs.Any(e => e.IsEnabled) && !string.IsNullOrWhiteSpace(Settings.OutputDirectory);
+    public bool HasDisc => Tracks.Count > 0;
     public int SelectedTrackCount => Tracks.Count(t => t.IsSelected && t.IsAudioTrack);
+    public string SelectionSummary => UiText.Get("SelectionSummary", Tracks.Count, SelectedTrackCount);
+    public string AlbumDisplayText => Tracks.FirstOrDefault()?.Metadata is { } m
+        ? $"{m.Album} / {m.AlbumArtist ?? m.Artist}" : UiText.Get("NoAlbum");
+    public string FormatSummary => string.Join(" / ", Settings.EncoderConfigs.Where(e => e.IsEnabled).Select(e => e.EncoderName));
 
-    // Helper property for UI binding
-    public string SelectedTrackCountString
+    public CdRipperViewModel(IDriveDetectionService drives, ICdDriveFactory driveFactory,
+        IMetadataService metadata, IRipDiscUseCase rip, SettingsViewModel settings, ILogger<CdRipperViewModel> logger)
     {
-        get
-        {
-            var trackCount = Tracks.Count;
-            var selectedCount = SelectedTrackCount;
-            if (trackCount == 0)
-                return "Select tracks to rip";
-            return $"{trackCount} track(s) loaded, {selectedCount} selected";
-        }
+        _drives = drives; _driveFactory = driveFactory; _metadata = metadata;
+        _rip = rip; Settings = settings; _logger = logger;
+        Settings.PropertyChanged += SettingsChanged;
+        foreach (var encoder in Settings.EncoderConfigs) encoder.PropertyChanged += SettingsChanged;
     }
 
-    public int EnabledEncoderCount => EncoderConfigs.Count(e => e.IsEnabled);
-
-    /// <summary>
-    /// Gets the album information display text (Album - Artist).
-    /// Returns empty string if no tracks are loaded.
-    /// </summary>
-    public string AlbumDisplayText
-    {
-        get
-        {
-            if (Tracks.Count == 0)
-                return string.Empty;
-
-            var firstTrack = Tracks.FirstOrDefault();
-            if (firstTrack == null || !firstTrack.HasMetadata)
-                return string.Empty;
-
-            return $"{firstTrack.DisplayAlbum} - {firstTrack.DisplayArtist}";
-        }
-    }
-
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanDetect))]
     private async Task LoadDrivesAsync()
     {
+        BeginOperation();
         try
         {
-            IsLoading = true;
-            StatusMessage = "Loading drives...";
-
-            _logger.LogInformation("Loading available CD drives");
-
-            var result = await _driveDetectionService.GetAvailableDrivesAsync();
-
-            if (result.IsFailure)
-            {
-                AvailableDrives.Clear();
-                CanLoadDisc = false;
-                StatusMessage = result.Error!.Value.Message;
-                _logger.LogWarning("No CD drives found");
-                return;
-            }
-
-            var drives = result.Value;
-
-            AvailableDrives.Clear();
-            foreach (var drive in drives)
-            {
-                AvailableDrives.Add(drive);
-            }
-
-            if (AvailableDrives.Any())
-            {
-                SelectedDrive = AvailableDrives.First();
-                CanLoadDisc = true;
-                StatusMessage = $"Found {AvailableDrives.Count} CD drive(s)";
-                _logger.LogInformation("Found {Count} drives", AvailableDrives.Count);
-            }
-            else
-            {
-                CanLoadDisc = false;
-                StatusMessage = "No CD drives found";
-                _logger.LogWarning("No CD drives found");
-            }
+            StatusMessage = UiText.Get("FindingDrives");
+            ClearDisc(); SelectedDrive = null; AvailableDrives.Clear();
+            var result = await _drives.GetAvailableDrivesAsync(_operation!.Token);
+            if (result.IsFailure) { Fail(result.Error!.Value.Message); return; }
+            foreach (var drive in result.Value) AvailableDrives.Add(drive);
+            SelectedDrive = AvailableDrives.FirstOrDefault();
+            StatusMessage = UiText.Get(AvailableDrives.Count == 0 ? "NoDrives" : "DrivesFound", AvailableDrives.Count);
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to load drives");
-            StatusMessage = $"Error: {ex.Message}";
-            CanLoadDisc = false;
-        }
-        finally
-        {
-            IsLoading = false;
-        }
+        catch (OperationCanceledException) { StatusMessage = UiText.Get("Cancelled"); }
+        catch (Exception ex) { Fail(ex.Message); }
+        finally { EndOperation(); }
     }
 
     [RelayCommand(CanExecute = nameof(CanLoadDisc))]
     private async Task LoadDiscAsync()
     {
-        if (SelectedDrive == null)
-        {
-            StatusMessage = "No drive selected";
-            return;
-        }
-
+        var driveInfo = SelectedDrive;
+        if (driveInfo is null) return;
+        BeginOperation(); ClearDisc();
         try
         {
-            IsLoading = true;
-            StatusMessage = "Reading disc...";
-
-            _logger.LogInformation("Loading disc from drive {Drive}", SelectedDrive.DisplayName);
-
-            var cdDrive = new WindowsCdDriveAdapter(SelectedDrive);
-
-            var isPresent = await cdDrive.IsDiscPresentAsync();
-            if (!isPresent)
+            StatusMessage = UiText.Get("ReadingDisc");
+            using var drive = _driveFactory.Create(driveInfo);
+            if (!await drive.IsDiscPresentAsync(_operation!.Token))
+            { StatusMessage = UiText.Get("NoDisc"); return; }
+            var result = await drive.ReadTocAsync(_operation.Token);
+            if (result.IsFailure) { Fail(result.Error!.Value.Message); return; }
+            LoadedDisc = result.Value;
+            foreach (var track in result.Value.Tracks.Where(t => t.IsAudioTrack))
             {
-                StatusMessage = "No disc in drive";
-                _logger.LogWarning("No disc present in drive");
-                return;
+                var vm = new TrackViewModel(track);
+                vm.PropertyChanged += TrackChanged;
+                Tracks.Add(vm);
             }
-
-            var tocResult = await cdDrive.ReadTocAsync();
-            if (tocResult.IsFailure)
-            {
-                StatusMessage = $"Failed to read disc: {tocResult.Error!.Value.Message}";
-                _logger.LogError("Failed to read TOC: {Error}", tocResult.Error.Value.Message);
-                return;
-            }
-
-            var disc = tocResult.Value;
-            LoadedDisc = disc;
-
-            // Automatically search for metadata
-            await SearchAndApplyMetadataAsync(disc);
-
-            CanStartRip = Tracks.Count > 0;
-            StatusMessage = $"Loaded: {Tracks.Count} audio track(s), Total: {disc.TotalDuration:mm\\:ss}";
-
-            OnPropertyChanged(nameof(SelectedTrackCountString));
-            OnPropertyChanged(nameof(AlbumDisplayText)); // Notify album info changed
-            _logger.LogInformation("Loaded disc with {Count} audio tracks", Tracks.Count);
+            DiscId = _metadata.CalculateDiscId(result.Value);
+            NotifyTracks();
+            await SearchMetadataCoreAsync(_operation.Token);
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to load disc");
-            StatusMessage = $"Error: {ex.Message}";
-            CanStartRip = false;
-        }
-        finally
-        {
-            IsLoading = false;
-        }
+        catch (OperationCanceledException) { ClearDisc(); StatusMessage = UiText.Get("Cancelled"); }
+        catch (Exception ex) { ClearDisc(); Fail(ex.Message); }
+        finally { EndOperation(); }
     }
 
-    private IEnumerable<EncoderSettings> MapEncoderSettings()
+    [RelayCommand(CanExecute = nameof(CanSearchMetadata))]
+    private async Task RefreshMetadataAsync()
     {
-        foreach (var config in EncoderConfigs.Where(c => c.IsEnabled))
-        {
-            yield return new EncoderSettings(
-                EncoderName: config.EncoderName,
-                FileExtension: config.FileExtension,
-                Bitrate: config.Mp3Bitrate,
-                CompressionLevel: config.FlacCompressionLevel,
-                Verify: config.FlacVerifyEncoding,
-                Mp3Mode: config.Mp3Mode,
-                Mp3VbrQuality: config.Mp3VbrQuality,
-                Mp3UsePreset: config.Mp3UsePreset
-            );
-        }
+        BeginOperation();
+        try { await SearchMetadataCoreAsync(_operation!.Token); }
+        catch (OperationCanceledException) { StatusMessage = UiText.Get("Cancelled"); }
+        catch (Exception ex) { Fail(ex.Message); }
+        finally { EndOperation(); }
+    }
+
+    private async Task SearchMetadataCoreAsync(CancellationToken token)
+    {
+        StatusMessage = UiText.Get("SearchingMetadata");
+        var result = await _metadata.SearchByDiscIdAsync(DiscId, token);
+        token.ThrowIfCancellationRequested();
+        // Keep loaded tracks and user edits on a failed refresh.
+        if (result.IsFailure) { Fail(UiText.Get("MetadataUnavailable", result.Error!.Value.Message)); return; }
+        ReleaseCandidates.Clear();
+        foreach (var release in result.Value) ReleaseCandidates.Add(new ReleaseViewModel(release));
+        SelectedRelease = ReleaseCandidates.FirstOrDefault();
+        StatusMessage = UiText.Get(ReleaseCandidates.Count == 0 ? "NoMetadata" : "MetadataFound", ReleaseCandidates.Count);
+    }
+
+    partial void OnSelectedReleaseChanged(ReleaseViewModel? value)
+    {
+        if (value is null || LoadedDisc is null || IsRipping) return;
+        var metadata = _metadata.CreateTrackMetadata(value.Release, Tracks.Select(t => t.Track).ToArray());
+        for (var i = 0; i < Math.Min(metadata.Count, Tracks.Count); i++)
+            Tracks[i].Metadata = metadata[i] with { ArchiveOneId = Tracks[i].Metadata?.ArchiveOneId ?? Guid.NewGuid() };
+        NotifyTracks();
     }
 
     [RelayCommand(CanExecute = nameof(CanStartRip))]
     private async Task StartRipAsync()
     {
-        if (SelectedDrive == null || LoadedDisc == null)
-        {
-            StatusMessage = "No disc loaded";
-            return;
-        }
-
-        var selectedTracks = Tracks.Where(t => t.IsSelected).ToList();
-        if (!selectedTracks.Any())
-        {
-            StatusMessage = "No tracks selected";
-            return;
-        }
-
-        var enabledEncoders = EncoderConfigs.Where(e => e.IsEnabled).ToList();
-        if (!enabledEncoders.Any())
-        {
-            StatusMessage = "No encoders enabled";
-            return;
-        }
-
-        _cancellationTokenSource = new CancellationTokenSource();
-        var cancellationToken = _cancellationTokenSource.Token;
-
+        if (!CanStartRip || SelectedDrive is null) return;
+        if (!Path.IsPathFullyQualified(Settings.OutputDirectory)) { Fail(UiText.Get("OutputPathError")); return; }
+        var tracks = Tracks.Where(t => t.IsSelected && t.IsAudioTrack).ToArray();
+        var encoders = Settings.EncoderConfigs.Where(e => e.IsEnabled).ToArray();
+        // A fresh session directory keeps different discs and repeated attempts distinct.
+        var output = Path.Combine(Settings.OutputDirectory, $"{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}");
+        BeginOperation(); IsRipping = true; OverallProgress = 0;
+        StatusMessage = UiText.Get("RippingTracks", tracks.Length);
+        foreach (var track in tracks) { track.Reset(); track.InitializeEncoderStatuses(encoders.Select(e => e.EncoderName)); }
         try
         {
-            IsLoading = true;
-            IsRipping = true;
-            CanStartRip = false;
-            StatusMessage = $"Ripping {selectedTracks.Count} track(s) to {enabledEncoders.Count} format(s)...";
-
-            var encoderNamesList = string.Join(", ", enabledEncoders.Select(e => e.EncoderName));
-            _logger.LogInformation("Starting rip of {Count} tracks to {Formats} formats: {EncoderNames}",
-                selectedTracks.Count,
-                enabledEncoders.Count,
-                encoderNamesList);
-
-            // Initialize track view models
-            foreach (var trackVm in selectedTracks)
-            {
-                trackVm.Reset();
-                trackVm.InitializeEncoderStatuses(enabledEncoders.Select(e => e.EncoderName));
-                trackVm.Status = "Pending...";
-            }
-
             var progress = new Progress<(int TrackNumber, PipelineProgress Progress)>(update =>
             {
-                var trackVm = selectedTracks.FirstOrDefault(t => t.TrackNumber == update.TrackNumber);
-                if (trackVm == null) return;
-
+                if (!IsRipping) return;
+                var track = tracks.FirstOrDefault(t => t.TrackNumber == update.TrackNumber);
+                if (track is null) return;
                 var p = update.Progress;
-
-                if (p.CurrentStage == PipelineStage.Ripping)
-                {
-                    trackVm.UpdateRippingProgress(p.RippingProgress.PercentComplete);
-                }
-                else if (p.CurrentStage == PipelineStage.Encoding)
-                {
-                    foreach (var encodingProgress in p.EncodingProgress)
-                    {
-                        trackVm.UpdateEncoderProgress(
-                            encodingProgress.EncoderName,
-                            encodingProgress.PercentComplete);
-                    }
-                }
-
-                // Update OverallProgress
-                double totalProgress = 0;
-                foreach (var t in selectedTracks)
-                {
-                     totalProgress += t.Progress;
-                }
-                OverallProgress = totalProgress / selectedTracks.Count;
+                track.UpdateRippingProgress(p.RippingProgress.PercentComplete);
+                foreach (var e in p.EncodingProgress) track.UpdateEncoderProgress(e.EncoderName, e.PercentComplete);
+                if (p.CurrentStage == PipelineStage.Completed) track.MarkCompleted();
+                OverallProgress = tracks.Average(t => t.Progress);
             });
-
-            var result = await _ripDiscUseCase.ExecuteAsync(
-                SelectedDrive,
-                selectedTracks.Select(t => t.Track),
-                MapEncoderSettings(),
-                OutputDirectory,
-                progress,
-                cancellationToken);
-
+            var settings = encoders.Select(c => new EncoderSettings(c.EncoderName, c.FileExtension, c.Mp3Bitrate,
+                c.FlacCompressionLevel, c.FlacVerifyEncoding, c.Mp3Mode, c.Mp3VbrQuality, c.Mp3UsePreset)).ToArray();
+            var metadata = tracks.Where(t => t.Metadata is not null).ToDictionary(t => t.TrackNumber, t => t.Metadata!);
+            var result = await _rip.ExecuteAsync(SelectedDrive, tracks.Select(t => t.Track), settings, output,
+                progress, _operation!.Token, metadata);
             if (result.IsSuccess)
             {
-                StatusMessage = $"[OK] Completed! {selectedTracks.Count} track(s) ripped.";
-            }
-            else if (result.Error!.Value.Code == ErrorCodes.OperationCancelled)
-            {
-                var completedCount = selectedTracks.Count(t => t.Status == "[OK] Completed");
-                StatusMessage = $"Cancelled: {completedCount}/{selectedTracks.Count} track(s) completed";
+                foreach (var track in tracks) track.MarkCompleted();
+                OverallProgress = 100; LastOutputDirectory = output;
+                StatusMessage = UiText.Get("RipCompleted", tracks.Length, output);
             }
             else
             {
-                StatusMessage = $"Error: {result.Error.Value.Message}";
+                var cancelled = result.Error!.Value.Code == ErrorCodes.OperationCancelled;
+                foreach (var track in tracks.Where(t => !t.IsCompleted))
+                    if (cancelled) track.SetCancelled(); else track.SetError(result.Error.Value.Message);
+                if (cancelled) StatusMessage = UiText.Get("Cancelled"); else Fail(result.Error.Value.Message);
             }
-
-            _logger.LogInformation("Ripping completed/cancelled");
+        }
+        catch (OperationCanceledException)
+        {
+            foreach (var track in tracks.Where(t => !t.IsCompleted)) track.SetCancelled();
+            StatusMessage = UiText.Get("Cancelled");
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to rip tracks");
-            StatusMessage = $"Error: {ex.Message}";
+            foreach (var track in tracks.Where(t => !t.IsCompleted)) track.SetError(ex.Message);
+            Fail(ex.Message);
         }
-        finally
+        finally { IsRipping = false; EndOperation(); }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCancel))]
+    private void CancelRip() { _operation?.Cancel(); StatusMessage = UiText.Get("Cancelling"); }
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private void SelectAllTracks() { foreach (var track in Tracks) track.IsSelected = true; }
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private void DeselectAllTracks() { foreach (var track in Tracks) track.IsSelected = false; }
+
+    public void ApplyEdits(IReadOnlyList<TrackMetadata> metadata)
+    {
+        if (!CanEdit || LoadedDisc is null) return;
+        foreach (var item in metadata)
         {
-            IsLoading = false;
-            IsRipping = false;
-            CanStartRip = true;
-            OverallProgress = 0;
-            _cancellationTokenSource?.Dispose();
-            _cancellationTokenSource = null;
+            var track = Tracks.FirstOrDefault(t => t.TrackNumber == item.TrackNumber);
+            if (track is not null) track.Metadata = item;
         }
+        NotifyTracks(); StatusMessage = UiText.Get("MetadataApplied");
     }
 
-    [RelayCommand(CanExecute = nameof(CanCancelRip))]
-    private void CancelRip()
+    private void BeginOperation()
+    { _operation = new CancellationTokenSource(); HasError = false; IsLoading = true; }
+    private void EndOperation()
+    { _operation?.Dispose(); _operation = null; IsLoading = false; }
+    private void Fail(string message)
+    { HasError = true; StatusMessage = message; _logger.LogWarning("Session operation: {Message}", message); }
+    private void ClearDisc()
     {
-        if (_cancellationTokenSource != null && !_cancellationTokenSource.IsCancellationRequested)
-        {
-            _logger.LogInformation("Cancelling ripping operation");
-            StatusMessage = "Cancelling...";
-            _cancellationTokenSource.Cancel();
-        }
+        foreach (var track in Tracks) track.PropertyChanged -= TrackChanged;
+        LoadedDisc = null; Tracks.Clear(); ReleaseCandidates.Clear(); SelectedRelease = null;
+        DiscId = string.Empty; OverallProgress = 0; NotifyTracks();
     }
-
-    /// <summary>
-    /// Determines whether the cancel rip command can execute.
-    /// </summary>
-    private bool CanCancelRip() => IsRipping;
-
-    private void DeleteIncompleteFiles(IEnumerable<string> filePaths)
+    private void NotifyTracks()
     {
-        foreach (var filePath in filePaths)
-        {
-            try
-            {
-                if (File.Exists(filePath))
-                {
-                    File.Delete(filePath);
-                    _logger.LogInformation("Deleted incomplete file: {FilePath}", filePath);
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to delete incomplete file: {FilePath}", filePath);
-            }
-        }
+        OnPropertyChanged(nameof(HasDisc)); OnPropertyChanged(nameof(SelectionSummary));
+        OnPropertyChanged(nameof(AlbumDisplayText)); OnPropertyChanged(nameof(SelectedTrackCount));
+        RefreshCommands(); MetadataChanged?.Invoke(this, EventArgs.Empty);
     }
-
-    [RelayCommand]
-    private void SelectAllTracks()
+    private void TrackChanged(object? sender, PropertyChangedEventArgs e)
+    { if (e.PropertyName == nameof(TrackViewModel.IsSelected)) { OnPropertyChanged(nameof(SelectionSummary)); RefreshCommands(); } }
+    private void SettingsChanged(object? sender, PropertyChangedEventArgs e)
+    { OnPropertyChanged(nameof(FormatSummary)); RefreshCommands(); }
+    partial void OnSelectedDriveChanged(CdDriveInfo? value) { ClearDisc(); RefreshCommands(); }
+    partial void OnHasPendingMetadataEditsChanged(bool value) => RefreshCommands();
+    partial void OnIsLoadingChanged(bool value) => RefreshCommands();
+    partial void OnIsRippingChanged(bool value) => RefreshCommands();
+    private void RefreshCommands()
     {
-        foreach (var track in Tracks)
-        {
-            track.IsSelected = true;
-        }
-        OnPropertyChanged(nameof(SelectedTrackCount));
-        OnPropertyChanged(nameof(SelectedTrackCountString));
+        Settings.IsLocked = !CanEdit;
+        OnPropertyChanged(nameof(IsPreparing));
+        OnPropertyChanged(nameof(CanEdit)); OnPropertyChanged(nameof(CanChangeDisc)); OnPropertyChanged(nameof(CanLoadDisc));
+        OnPropertyChanged(nameof(CanSearchMetadata)); OnPropertyChanged(nameof(CanStartRip));
+        LoadDrivesCommand.NotifyCanExecuteChanged(); LoadDiscCommand.NotifyCanExecuteChanged();
+        RefreshMetadataCommand.NotifyCanExecuteChanged(); StartRipCommand.NotifyCanExecuteChanged();
+        CancelRipCommand.NotifyCanExecuteChanged(); SelectAllTracksCommand.NotifyCanExecuteChanged(); DeselectAllTracksCommand.NotifyCanExecuteChanged();
     }
-
-    [RelayCommand]
-    private void DeselectAllTracks()
-    {
-        foreach (var track in Tracks)
-        {
-            track.IsSelected = false;
-        }
-        OnPropertyChanged(nameof(SelectedTrackCount));
-        OnPropertyChanged(nameof(SelectedTrackCountString));
-    }
-
-    partial void OnSelectedDriveChanged(CdDriveInfo? value)
-    {
-        LoadedDisc = null;
-        Tracks.Clear();
-        CanStartRip = false;
-
-        // Update CanLoadDisc based on drive selection
-        CanLoadDisc = value != null;
-
-        StatusMessage = value != null ? $"Selected: {value.DisplayName}" : "No drive selected";
-        OnPropertyChanged(nameof(SelectedTrackCountString));
-        OnPropertyChanged(nameof(AlbumDisplayText)); // Clear album info when drive changes
-    }
-
-    partial void OnCanLoadDiscChanged(bool value)
-    {
-        // Notify that LoadDisc command's CanExecute state has changed
-        LoadDiscCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnCanStartRipChanged(bool value)
-    {
-        // Notify that StartRip command's CanExecute state has changed
-        StartRipCommand.NotifyCanExecuteChanged();
-    }
-
-    partial void OnIsRippingChanged(bool value)
-    {
-        // Notify that CancelRip command's CanExecute state has changed
-        CancelRipCommand.NotifyCanExecuteChanged();
-    }
-
-    #region Metadata Integration
-
-    /// <summary>
-    /// Searches MusicBrainz for metadata and applies it to tracks.
-    /// </summary>
-    /// <param name="disc">The loaded disc with TOC information.</param>
-    private async Task SearchAndApplyMetadataAsync(Disc disc)
-    {
-        try
-        {
-            // Calculate MusicBrainz DiscID from TOC
-            var discId = _metadataService.CalculateDiscId(disc);
-            _logger.LogInformation("Calculated DiscID: {DiscId}", discId);
-
-            StatusMessage = "Searching MusicBrainz...";
-
-            var result = await _metadataService.SearchByDiscIdAsync(discId);
-
-            if (result.IsFailure)
-            {
-                _logger.LogWarning("Metadata search failed: {Error}", result.Error!.Value.Message);
-                CreateTracksWithoutMetadata(disc);
-                return;
-            }
-
-            var releases = result.Value;
-
-            if (!releases.Any())
-            {
-                _logger.LogInformation("No releases found for DiscID: {DiscId}", discId);
-                CreateTracksWithoutMetadata(disc);
-                return;
-            }
-
-            // TODO: Phase 7 - Multiple Release selection UI
-            // For now, automatically select the first release
-            var selectedRelease = releases.First();
-            ApplyMetadataToTracks(disc, selectedRelease);
-
-            _logger.LogInformation("Applied metadata from release: {Artist} - {Title}", 
-                selectedRelease.Artist, selectedRelease.Title);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error searching metadata");
-            CreateTracksWithoutMetadata(disc);
-        }
-    }
-
-    /// <summary>
-    /// Applies metadata from a Release to track view models.
-    /// </summary>
-    /// <param name="disc">The disc with tracks.</param>
-    /// <param name="release">The MusicBrainz release.</param>
-    private void ApplyMetadataToTracks(Disc disc, Release release)
-    {
-        var metadata = _metadataService.CreateTrackMetadata(
-            release,
-            disc.Tracks.Where(t => t.IsAudioTrack).ToList());
-
-        Tracks.Clear();
-        for (int i = 0; i < metadata.Count; i++)
-        {
-            var track = disc.Tracks.Where(t => t.IsAudioTrack).ElementAt(i);
-            
-            // Create TrackViewModel with metadata
-            var trackVm = new TrackViewModel(track, metadata[i]);
-            Tracks.Add(trackVm);
-        }
-
-        _logger.LogInformation("Applied metadata to {Count} tracks from release: {Artist} - {Album}", 
-            Tracks.Count, release.Artist, release.Title);
-    }
-
-    /// <summary>
-    /// Creates track view models without metadata.
-    /// </summary>
-    /// <param name="disc">The disc with tracks.</param>
-    private void CreateTracksWithoutMetadata(Disc disc)
-    {
-        Tracks.Clear();
-        foreach (var track in disc.Tracks.Where(t => t.IsAudioTrack))
-        {
-            Tracks.Add(new TrackViewModel(track));
-        }
-
-        _logger.LogInformation("Created {Count} tracks without metadata", Tracks.Count);
-    }
-
-    #endregion
-
     public void Dispose()
     {
-        if (_isDisposed)
-            return;
-
-        _logger.LogInformation("Disposing CdRipperViewModel");
-
-        if (_cancellationTokenSource != null && !_cancellationTokenSource.IsCancellationRequested)
-        {
-            _cancellationTokenSource.Cancel();
-        }
-
-        _cancellationTokenSource?.Dispose();
-        _cancellationTokenSource = null;
-
-        _isDisposed = true;
-        GC.SuppressFinalize(this);
-    }
-
-    ~CdRipperViewModel()
-    {
-        _logger.LogWarning("CdRipperViewModel finalizer called - Dispose was not called properly");
+        if (_disposed) return;
+        _disposed = true; _operation?.Cancel();
+        Settings.PropertyChanged -= SettingsChanged;
+        foreach (var encoder in Settings.EncoderConfigs) encoder.PropertyChanged -= SettingsChanged;
+        foreach (var track in Tracks) track.PropertyChanged -= TrackChanged;
     }
 }

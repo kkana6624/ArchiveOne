@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="FluentAssertions" Version="7.0.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
@@ -32,4 +33,10 @@
     <Folder Include="Presentation\ViewModels\" />
   </ItemGroup>
 
+  <!-- UI-independent view models are exercised without loading WinUI in testhost. -->
+  <ItemGroup>
+    <Compile Include="../ArchiveOne.Presentation/ViewModels/*.cs" Link="PresentationSource/%(Filename)%(Extension)" />
+    <Compile Include="../ArchiveOne.Presentation/Services/*.cs" Link="PresentationSource/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../ArchiveOne.Presentation/Strings/ja-JP/Resources.resw" LogicalName="ArchiveOne.Strings" />
+  </ItemGroup>
 </Project>
