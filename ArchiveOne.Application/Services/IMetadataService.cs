@@ -28,14 +28,17 @@ public interface IMetadataService
 
     /// <summary>
     /// Creates TrackMetadata objects from a Release and Track information.
-    /// Generates unique ArchiveOne UUIDs for each track.
+    /// A track keeps the ArchiveOne UUID it already has (UUID anchor), so switching
+    /// to another release does not change its identity; only tracks without one get a new UUID.
     /// </summary>
     /// <param name="release">The MusicBrainz release information.</param>
     /// <param name="tracks">The list of tracks from the disc.</param>
-    /// <returns>A list of TrackMetadata with populated MusicBrainz IDs and new UUIDs.</returns>
+    /// <param name="existingArchiveOneIds">The UUIDs the tracks already have, keyed by track number.</param>
+    /// <returns>A list of TrackMetadata with populated MusicBrainz IDs and anchored UUIDs.</returns>
     IReadOnlyList<TrackMetadata> CreateTrackMetadata(
         Release release,
-        IReadOnlyList<Track> tracks);
+        IReadOnlyList<Track> tracks,
+        IReadOnlyDictionary<int, Guid>? existingArchiveOneIds = null);
 
     /// <summary>
     /// Gets cover art image data for a release.

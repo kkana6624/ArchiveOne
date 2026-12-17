@@ -243,6 +243,48 @@ public class MetadataServiceTests
     }
 
     [Fact]
+    public void CreateTrackMetadata_ShouldReuseExistingUuids_ForMatchedAndMissingRecordings()
+    {
+        // Arrange: track 3 has no recording; the ids anchor tracks across release changes
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var release = CreateSampleRelease();
+        var tracks = CreateSampleTracks(3);
+        var existing = new Dictionary<int, Guid>
+        {
+            [1] = Guid.NewGuid(),
+            [2] = Guid.NewGuid(),
+            [3] = Guid.NewGuid()
+        };
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks, existing);
+
+        // Assert
+        result.Select(m => m.ArchiveOneId).Should().Equal(existing[1], existing[2], existing[3]);
+    }
+
+    [Fact]
+    public void CreateTrackMetadata_ShouldGenerateUuid_OnlyForTracksWithoutAnExistingOne()
+    {
+        // Arrange
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var release = CreateSampleRelease();
+        var tracks = CreateSampleTracks(2);
+        var kept = Guid.NewGuid();
+        var existing = new Dictionary<int, Guid> { [2] = kept, [9] = Guid.NewGuid() };
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks, existing);
+
+        // Assert
+        result[1].ArchiveOneId.Should().Be(kept);
+        result[0].ArchiveOneId.Should().NotBeEmpty().And.NotBe(kept);
+        result[0].ArchiveOneId.Should().NotBe(existing[9]);
+    }
+
+    [Fact]
     public void CreateTrackMetadata_ShouldFillReleaseFields_WhenThereAreFewerRecordingsThanTracks()
     {
         // Arrange: the release has 2 recordings, the disc has 3 tracks

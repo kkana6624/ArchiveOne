@@ -45,14 +45,22 @@ public sealed class MetadataService : IMetadataService
     /// <inheritdoc/>
     public IReadOnlyList<TrackMetadata> CreateTrackMetadata(
         Release release,
-        IReadOnlyList<Track> tracks)
+        IReadOnlyList<Track> tracks,
+        IReadOnlyDictionary<int, Guid>? existingArchiveOneIds = null)
     {
         var metadataList = new List<TrackMetadata>();
 
         for (int i = 0; i < tracks.Count; i++)
         {
             var track = tracks[i];
-            
+
+            // UUID anchor: a track keeps its identity across release changes
+            var archiveOneId = existingArchiveOneIds != null
+                && existingArchiveOneIds.TryGetValue(track.Number, out var existingId)
+                && existingId != Guid.Empty
+                    ? existingId
+                    : Guid.NewGuid();
+
             // Match by position so a missing or reordered recording cannot shift later tracks
             var recording = release.Recordings.FirstOrDefault(r => r.Position == track.Number);
             if (recording == null)
@@ -60,7 +68,7 @@ public sealed class MetadataService : IMetadataService
                 // The release has no recording at this track's position
                 metadataList.Add(TrackMetadata.ForMissingRecording(
                     release,
-                    Guid.NewGuid(),
+                    archiveOneId,
                     trackNumber: track.Number,
                     totalTracks: tracks.Count));
                 continue;
@@ -69,7 +77,7 @@ public sealed class MetadataService : IMetadataService
             metadataList.Add(TrackMetadata.FromRecording(
                 recording,
                 release,
-                Guid.NewGuid(), // Generate unique UUID
+                archiveOneId,
                 trackNumber: track.Number,
                 totalTracks: tracks.Count));
         }
