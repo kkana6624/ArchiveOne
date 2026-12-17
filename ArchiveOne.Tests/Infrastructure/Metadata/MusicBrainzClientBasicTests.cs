@@ -11,7 +11,7 @@ namespace ArchiveOne.Tests.Infrastructure.Metadata;
 /// <summary>
 /// Tests for MusicBrainzClient basic structure.
 /// Focuses on HTTP client setup, User-Agent, and rate limiting.
-/// JSON parsing is tested separately in Step 6.6.
+/// JSON parsing is tested in MusicBrainzClientJsonTests.
 /// </summary>
 public class MusicBrainzClientBasicTests
 {
@@ -19,20 +19,20 @@ public class MusicBrainzClientBasicTests
     private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(10);
 
     [Fact]
-    public void Constructor_ShouldPreserveConfiguredUserAgent()
+    public async Task LookupDiscAsync_ShouldSendConfiguredUserAgent()
     {
         // Arrange
-        var httpClient = new HttpClient();
-        var logger = Substitute.For<ILogger<MusicBrainzClient>>();
-
-        // Act
+        var handler = new FakeHttpMessageHandler(HttpStatusCode.OK);
+        using var httpClient = new HttpClient(handler);
         httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("ArchiveOne-Tests/1.0");
+        var logger = Substitute.For<ILogger<MusicBrainzClient>>();
         var client = new MusicBrainzClient(httpClient, logger);
 
-        // Assert
-        httpClient.DefaultRequestHeaders.UserAgent.Should().NotBeEmpty();
-        httpClient.DefaultRequestHeaders.UserAgent.ToString()
-            .Should().Contain("ArchiveOne");
+        // Act
+        await client.LookupDiscAsync("disc1");
+
+        // Assert: the client must not overwrite the User-Agent configured via DI
+        handler.LastUserAgent.Should().Be("ArchiveOne-Tests/1.0");
     }
 
     [Fact]
