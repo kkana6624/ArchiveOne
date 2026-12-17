@@ -14,137 +14,131 @@ namespace ArchiveOne.Domain.Services;
 public static class DiscIdCalculator
 {
     private const int CD_FRAMES_PER_SECOND = 75;
-    private const int FIRST_TRACK_NUMBER = 1;
-    private const int LEAD_OUT_TRACK_NUMBER = 0xAA; // 170 in decimal
+
+    /// <summary>
+    /// Number of frames (2 seconds) before LBA 0; absolute positions are LBA + 150.
+    /// </summary>
+    private const int LBA_OFFSET_FRAMES = 150;
+
+    /// <summary>
+    /// Number of track offset slots in the MusicBrainz TOC string.
+    /// </summary>
+    private const int MAX_TRACK_NUMBER = 99;
+
+    /// <summary>
+    /// Length of the MusicBrainz TOC string:
+    /// 2 (first track) + 2 (last track) + 8 (lead-out) + 99 * 8 (track offsets).
+    /// </summary>
+    private const int TOC_STRING_LENGTH = 2 + 2 + 8 + (MAX_TRACK_NUMBER * 8);
 
     /// <summary>
     /// Calculates the MusicBrainz DiscID from disc information.
     /// </summary>
+    /// <remarks>
+    /// Follows libdiscid: the first track number is the number of the disc's first track
+    /// (a leading data track of a Mixed Mode CD is included), the last track number is the
+    /// number of the last audio track (trailing data tracks of a CD-Extra are excluded), and
+    /// the lead-out is <see cref="Disc.AudioLeadOutFrame"/> + 150.
+    /// </remarks>
     /// <param name="disc">The disc containing TOC information.</param>
-    /// <returns>The Base64-encoded MusicBrainz DiscID (22 characters).</returns>
+    /// <returns>The URL-safe Base64-encoded MusicBrainz DiscID (28 characters, ending with '-').</returns>
     /// <exception cref="ArgumentException">Thrown when disc has no audio tracks.</exception>
     public static string Calculate(Disc disc)
     {
-        var audioTracks = disc.Tracks.Where(t => t.IsAudioTrack).ToList();
-        
+        var tracks = disc.Tracks ?? [];
+        var audioTracks = tracks.Where(t => t.IsAudioTrack).ToList();
+
         if (audioTracks.Count == 0)
         {
             throw new ArgumentException("Disc must contain at least one audio track", nameof(disc));
         }
 
-        // Build the TOC string for SHA-1 hashing
-        var tocString = BuildTocString(audioTracks);
+        var firstTrackNumber = tracks[0].Number;
+        var lastTrackNumber = audioTracks[^1].Number;
+        var leadOutOffset = disc.AudioLeadOutFrame + LBA_OFFSET_FRAMES;
 
-        // Debug logging
-        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] TOC String: {tocString}");
-        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] TOC Length: {tocString.Length} (expected: 804)");
-        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] First Track: {audioTracks[0].Number}");
-        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] Last Track: {audioTracks[^1].Number}");
-        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] Lead-out: {audioTracks[^1].EndFrame + 150}");
-        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] Track 1 Offset: {audioTracks[0].StartFrame + 150}");
+        var tocString = BuildTocString(tracks, firstTrackNumber, lastTrackNumber, leadOutOffset);
 
-        // Calculate SHA-1 hash
         var hash = SHA1.HashData(Encoding.ASCII.GetBytes(tocString));
 
-        // Debug: Show raw hash
-        var hashHex = BitConverter.ToString(hash).Replace("-", "");
-        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] SHA-1 Hash (hex): {hashHex}");
-
-        // Convert to Base64 and make URL-safe
-        var base64 = Convert.ToBase64String(hash);
-        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] Base64 (before URL-safe): {base64}");
-
-        var urlSafeBase64 = MakeUrlSafe(base64);
-        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] DiscID (URL-safe): {urlSafeBase64}");
-        System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] DiscID Length: {urlSafeBase64.Length}");
-
-        // Validate result
-        if (!IsValidDiscId(urlSafeBase64))
-        {
-            System.Diagnostics.Debug.WriteLine($"[DiscIdCalculator] WARNING: Generated DiscID is invalid!");
-        }
-
-        return urlSafeBase64;
+        return MakeUrlSafe(Convert.ToBase64String(hash));
     }
 
     /// <summary>
-    /// Calculates the FreeDB DiscID (legacy format).
+    /// Calculates the FreeDB DiscID (legacy CDDB format).
     /// </summary>
+    /// <remarks>
+    /// Follows the classic CDDB algorithm (cddb howto, Appendix A / cd-discid): every track,
+    /// including data tracks, is counted and contributes to the checksum, and the disc length
+    /// is measured up to the disc's real lead-out (the end of the last track). All positions
+    /// are absolute (LBA + 150).
+    /// </remarks>
     /// <param name="disc">The disc containing TOC information.</param>
     /// <returns>The 8-character hexadecimal FreeDB DiscID.</returns>
+    /// <exception cref="ArgumentException">Thrown when disc has no audio tracks.</exception>
     public static string CalculateFreeDbId(Disc disc)
     {
-        var audioTracks = disc.Tracks.Where(t => t.IsAudioTrack).ToList();
-        
-        if (audioTracks.Count == 0)
+        var tracks = disc.Tracks ?? [];
+
+        if (!tracks.Any(t => t.IsAudioTrack))
         {
             throw new ArgumentException("Disc must contain at least one audio track", nameof(disc));
         }
 
-        // Calculate checksum
+        // Checksum: sum of the digits of each track's absolute start position in seconds
         uint checksum = 0;
-        foreach (var track in audioTracks)
+        foreach (var track in tracks)
         {
-            var seconds = track.StartFrame / CD_FRAMES_PER_SECOND;
-            checksum += SumDigits(seconds);
+            checksum += SumDigits(ToAbsoluteSeconds(track.StartFrame));
         }
 
-        // Calculate total length in seconds
-        var firstTrack = audioTracks[0];
-        var lastTrack = audioTracks[^1];
-        var totalSeconds = (lastTrack.EndFrame - firstTrack.StartFrame) / CD_FRAMES_PER_SECOND;
+        // Total length: real lead-out seconds minus first track seconds (absolute positions)
+        var totalSeconds = ToAbsoluteSeconds(tracks[^1].EndFrame) - ToAbsoluteSeconds(tracks[0].StartFrame);
 
         // FreeDB ID = (checksum % 0xFF) << 24 | length << 8 | tracks
-        var discId = ((checksum % 0xFF) << 24) | ((uint)totalSeconds << 8) | (uint)audioTracks.Count;
+        var discId = ((checksum % 0xFF) << 24) | ((uint)totalSeconds << 8) | (uint)tracks.Count;
 
         return discId.ToString("x8");
     }
 
     /// <summary>
     /// Builds the TOC string for MusicBrainz DiscID calculation.
-    /// Format: Fixed 804-character string without spaces.
-    /// "01TrackCountLeadOutOffset1Offset2...Offset99" (all in hexadecimal)
+    /// Format: fixed 804-character string without spaces, all values in upper-case hexadecimal:
+    /// first track number (2), last track number (2), lead-out offset (8), then 99 track
+    /// offsets (8 each) indexed by track number, with unused slots set to zero.
     /// </summary>
-    private static string BuildTocString(List<Track> audioTracks)
+    private static string BuildTocString(
+        IReadOnlyList<Track> tracks, int firstTrackNumber, int lastTrackNumber, int leadOutOffset)
     {
-        // MusicBrainz DiscID requires exactly 804 characters:
-        // 2 (first track) + 2 (track count) + 8 (lead-out) + 99 * 8 (offsets) = 804
-        var sb = new StringBuilder(804);
-
-        // First track number (always 01 for standard CDs)
-        sb.AppendFormat("{0:X2}", FIRST_TRACK_NUMBER);
-
-        // Number of tracks
-        sb.AppendFormat("{0:X2}", audioTracks.Count);
-
-        // Lead-out offset (end of last track + 150 frames pregap)
-        var lastTrack = audioTracks[^1];
-        var leadOutOffset = lastTrack.EndFrame + 150; // Add standard pregap
-        sb.AppendFormat("{0:X8}", leadOutOffset);
-
-        // Track offsets (start frame + 150 frames pregap for each track)
-        // Pad to exactly 99 tracks
-        for (int i = 0; i < 99; i++)
+        var offsets = new int[MAX_TRACK_NUMBER + 1];
+        foreach (var track in tracks)
         {
-            if (i < audioTracks.Count)
+            if (track.Number >= firstTrackNumber && track.Number <= lastTrackNumber
+                && track.Number <= MAX_TRACK_NUMBER)
             {
-                var offset = audioTracks[i].StartFrame + 150;
-                sb.AppendFormat("{0:X8}", offset);
-            }
-            else
-            {
-                // Pad remaining slots with zeros
-                sb.Append("00000000");
+                offsets[track.Number] = track.StartFrame + LBA_OFFSET_FRAMES;
             }
         }
 
-        var result = sb.ToString();
-        
-        // Debug assertion: verify the string length is exactly 804
-        System.Diagnostics.Debug.Assert(result.Length == 804, 
-            $"TOC string length must be exactly 804 characters, got {result.Length}");
+        var sb = new StringBuilder(TOC_STRING_LENGTH);
+        sb.AppendFormat("{0:X2}", firstTrackNumber);
+        sb.AppendFormat("{0:X2}", lastTrackNumber);
+        sb.AppendFormat("{0:X8}", leadOutOffset);
 
-        return result;
+        for (int number = 1; number <= MAX_TRACK_NUMBER; number++)
+        {
+            sb.AppendFormat("{0:X8}", offsets[number]);
+        }
+
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// Converts an LBA to whole seconds of the absolute position (LBA + 150).
+    /// </summary>
+    private static int ToAbsoluteSeconds(int lba)
+    {
+        return (lba + LBA_OFFSET_FRAMES) / CD_FRAMES_PER_SECOND;
     }
 
     /// <summary>
@@ -176,6 +170,11 @@ public static class DiscIdCalculator
     /// <summary>
     /// Validates if a string is a valid MusicBrainz DiscID format.
     /// </summary>
+    /// <remarks>
+    /// A MusicBrainz DiscID is always 28 characters: a SHA-1 hash (20 bytes) encodes to
+    /// 27 Base64 characters plus one '=' padding character, which becomes '-'.
+    /// For leniency, 27 characters (padding omitted) are also accepted.
+    /// </remarks>
     /// <param name="discId">The DiscID string to validate.</param>
     /// <returns>True if the format is valid.</returns>
     public static bool IsValidDiscId(string? discId)
@@ -185,8 +184,7 @@ public static class DiscIdCalculator
             return false;
         }
 
-        // MusicBrainz DiscID is 27-28 characters
-        // (SHA-1 = 20 bytes Å® Base64 = 27-28 chars after removing padding)
+        // 28 characters (27 Base64 characters + '-' padding); 27 accepted leniently
         if (discId.Length < 27 || discId.Length > 28)
         {
             return false;
