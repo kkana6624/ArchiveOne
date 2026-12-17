@@ -7,8 +7,6 @@ namespace ArchiveOne.Domain.Entities;
 /// </summary>
 public readonly record struct Track
 {
-    private const double FramesPerSecond = 75.0; // CD Red Book standard
-
     /// <summary>
     /// Gets the track number.
     /// </summary>
@@ -88,6 +86,6 @@ public readonly record struct Track
     /// <returns>The equivalent TimeSpan.</returns>
     private static TimeSpan FramesToTimeSpan(int frames)
     {
-        return TimeSpan.FromSeconds(frames / FramesPerSecond);
+        return TimeSpan.FromSeconds(frames / (double)CdAudio.FramesPerSecond);
     }
 }

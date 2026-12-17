@@ -10,7 +10,8 @@ var ids = new HashSet<Guid>();
 foreach (var file in files)
 {
     var metadata = writer.ReadMetadata(file);
-    if (metadata.IsFailure || metadata.Value.ArchiveOneId == Guid.Empty || !ids.Add(metadata.Value.ArchiveOneId))
+    // ReadMetadata fails with ErrorCodes.NoArchiveOneId when the UUID is missing.
+    if (metadata.IsFailure || !ids.Add(metadata.Value.ArchiveOneId))
         throw new InvalidDataException("Missing, duplicate or unreadable archive UUID: " + file);
     if (Path.GetFileName(file) == "Track01.wav" && metadata.Value.Title != args[1])
         throw new InvalidDataException("UI-edited title was not embedded in the output.");

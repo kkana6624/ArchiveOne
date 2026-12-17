@@ -29,8 +29,8 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = CreateEmptyMp3File();
-        var metadata = CreateSampleMetadata();
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var metadata = TagTestFiles.CreateSampleMetadata();
 
         // Act
         var writeResult = writer.WriteMetadata(mp3Path, metadata);
@@ -51,8 +51,8 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = CreateEmptyMp3File();
-        var metadata = CreateSampleMetadata();
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var metadata = TagTestFiles.CreateSampleMetadata();
 
         // Act
         writer.WriteMetadata(mp3Path, metadata);
@@ -67,8 +67,8 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = CreateEmptyMp3File();
-        var metadata = CreateSampleMetadata();
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var metadata = TagTestFiles.CreateSampleMetadata();
 
         // Act
         writer.WriteMetadata(mp3Path, metadata);
@@ -83,8 +83,8 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = CreateEmptyMp3File();
-        var metadata = CreateSampleMetadata();
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var metadata = TagTestFiles.CreateSampleMetadata();
 
         // Act
         writer.WriteMetadata(mp3Path, metadata);
@@ -99,8 +99,8 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = CreateEmptyMp3File();
-        var metadata = CreateSampleMetadata();
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var metadata = TagTestFiles.CreateSampleMetadata();
 
         // Act
         writer.WriteMetadata(mp3Path, metadata);
@@ -115,7 +115,7 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = CreateEmptyMp3File();
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
         var metadata = new TrackMetadata
         {
             Title = "Test Track",
@@ -146,8 +146,8 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = CreateEmptyMp3File();
-        var metadata = CreateSampleMetadata();
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var metadata = TagTestFiles.CreateSampleMetadata();
 
         // Pre-populate with metadata
         writer.WriteMetadata(mp3Path, metadata);
@@ -169,8 +169,8 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = CreateEmptyMp3File();
-        var originalMetadata = CreateSampleMetadata();
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var originalMetadata = TagTestFiles.CreateSampleMetadata();
         var newMetadata = new TrackMetadata
         {
             Title = "Something",
@@ -198,7 +198,7 @@ public class TagLibWriterBasicTests : IDisposable
         var writer = new TagLibWriter(_logger);
         var corruptedPath = Path.Combine(_tempDirectory, "corrupted.mp3");
         File.WriteAllText(corruptedPath, "This is not an MP3 file");
-        var metadata = CreateSampleMetadata();
+        var metadata = TagTestFiles.CreateSampleMetadata();
 
         // Act
         var result = writer.WriteMetadata(corruptedPath, metadata);
@@ -222,45 +222,6 @@ public class TagLibWriterBasicTests : IDisposable
         // Assert
         result.IsFailure.Should().BeTrue();
         result.Error!.Value.Code.Should().Be(ErrorCodes.TagReadError);
-    }
-
-    // Helper methods
-    private TrackMetadata CreateSampleMetadata()
-    {
-        return new TrackMetadata
-        {
-            Title = "Come Together",
-            Artist = "The Beatles",
-            Album = "Abbey Road",
-            AlbumArtist = "The Beatles",
-            TrackNumber = 1,
-            TotalTracks = 17,
-            Year = 1969,
-            Genre = "Rock",
-            ArchiveOneId = Guid.NewGuid()
-        };
-    }
-
-    private string CreateEmptyMp3File()
-    {
-        var fileName = $"test_{Guid.NewGuid()}.mp3";
-        var filePath = Path.Combine(_tempDirectory, fileName);
-
-        // Create a minimal valid MP3 file
-        // ID3v2 header + minimal frame + audio data
-        var mp3Data = new byte[]
-        {
-            // ID3v2.4 header
-            0x49, 0x44, 0x33, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-            // Minimal MP3 frame header (MPEG 1 Layer 3, 128 kbps, 44.1 kHz)
-            0xFF, 0xFB, 0x90, 0x00,
-            // Padding to make it valid
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-        };
-
-        File.WriteAllBytes(filePath, mp3Data);
-        return filePath;
     }
 
     public void Dispose()

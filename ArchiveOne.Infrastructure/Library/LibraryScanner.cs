@@ -283,7 +283,7 @@ public sealed class LibraryScanner : ILibraryScanner
 
         if (metadataResult.IsFailure)
         {
-            if (metadataResult.Error!.Value.Code == "NO_ARCHIVEONE_ID")
+            if (metadataResult.Error!.Value.Code == ErrorCodes.NoArchiveOneId)
             {
                 statistics.FilesWithoutId++;
             }

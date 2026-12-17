@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using ArchiveOne.Domain.Common;
 
 namespace ArchiveOne.Infrastructure.Hardware.Native;
 
@@ -143,7 +144,7 @@ internal static class TocHelper
     /// </summary>
     public static int MsfToFrames(byte minute, byte second, byte frame)
     {
-        return (minute * 60 * 75) + (second * 75) + frame;
+        return (minute * 60 * CdAudio.FramesPerSecond) + (second * CdAudio.FramesPerSecond) + frame;
     }
 
     /// <summary>

@@ -16,7 +16,6 @@ public sealed class RippingPipeline : IRippingPipeline
 
     // Pipeline configuration
     private const int ChannelCapacity = 10; // Buffer 10 chunks
-    private const int BytesPerSector = 2352; // CD-DA sector size
 
     public RippingPipeline(
         ISecureRipperService ripper,
@@ -320,7 +319,7 @@ public sealed class RippingPipeline : IRippingPipeline
 
         try
         {
-            var totalBytes = (track.EndFrame - track.StartFrame) * BytesPerSector;
+            var totalBytes = (track.EndFrame - track.StartFrame) * CdAudio.BytesPerRawSector;
 
             foreach (var (encoder, outputPath) in outputPaths)
             {
