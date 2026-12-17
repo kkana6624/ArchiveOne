@@ -125,7 +125,7 @@ GUIで同一ドライブのディスクを交換し、ディスクなし/TOC失�
 
 ## 5. その他の構造上の負債
 
-- GUIのディスク読み込みはWindowsCdDriveAdapterを直接生成し、LoadDiscUseCaseを通らない。一方、取り込みはfactoryとUseCaseを通る。処理経路の整理が途中（CdRipperViewModel.cs:197、RipDiscUseCase.cs:52）。adapterのDisposeは現在フラグ更新のみで、実handleは各操作で開閉するため、この直接生成をそのまま実handle漏れとは判断しない。
+- GUIのディスク読み込みはWindowsCdDriveAdapterを直接生成し、LoadDiscUseCaseを通らない（LoadDiscUseCaseはどこからも使われていなかったため、後に削除した）。一方、取り込みはfactoryとUseCaseを通る。処理経路の整理が途中（CdRipperViewModel.cs:197、RipDiscUseCase.cs:52）。adapterのDisposeは現在フラグ更新のみで、実handleは各操作で開閉するため、この直接生成をそのまま実handle漏れとは判断しない。
 - Metadata画面は実CDではなくダミーTrackを生成し、選択情報を取り込み画面へ適用する経路がない（MetadataViewModel.cs:149、:187、CdRipperViewModel.cs:497）。
 - Track.Createで検証してもpublic initとdefault構築で回避できる。DiscとResultも同様に整合しない値を構築できる。「不正状態を表現できない」というREFACTORING_PLANの説明には達していない（Track.cs:15、Disc.cs:13、Result.cs:11、:80）。
 - エンコーダは一括版とstream版で外部process管理が分かれる。stderrを終了前に排出しないstream実装は、大量診断出力時に詰まるリスクがある。一括版の監視開始タイミングにも問題がある（FlacEncoderStream.cs:69、:169、Mp3EncoderStream.cs:70、:169、ExternalProcessEncoder.cs:75、:142）。通常条件での再現は未実施。

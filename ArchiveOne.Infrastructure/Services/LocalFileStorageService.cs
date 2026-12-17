@@ -35,26 +35,4 @@ public sealed class LocalFileStorageService : IFileStorageService
     {
         return Task.Run(() => File.Exists(path));
     }
-
-    public Task<Stream> CreateFileStreamAsync(
-        string path,
-        FileAccess access,
-        FileShare share,
-        FileMode mode)
-    {
-        return Task.Run<Stream>(() =>
-        {
-            // Ensure directory exists if we are creating a new file
-            if (mode == FileMode.Create || mode == FileMode.CreateNew || mode == FileMode.OpenOrCreate)
-            {
-                var directory = Path.GetDirectoryName(path);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                {
-                    Directory.CreateDirectory(directory);
-                }
-            }
-
-            return new FileStream(path, mode, access, share, bufferSize: 4096, useAsync: true);
-        });
-    }
 }

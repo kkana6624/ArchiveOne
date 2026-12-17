@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="ArchiveOne.Tests.TestHelpers" />
   </ItemGroup>
 
   <ItemGroup>
@@ -30,10 +31,6 @@
     <ProjectReference Include="..\ArchiveOne.Infrastructure\ArchiveOne.Infrastructure.csproj" />
     <!-- Fake lame/flac process: referencing the Exe project copies its apphost, dll and runtimeconfig to the test output. -->
     <ProjectReference Include="..\ArchiveOne.Tests.FakeEncoder\ArchiveOne.Tests.FakeEncoder.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Presentation\ViewModels\" />
   </ItemGroup>
 
   <!-- UI-independent view models are exercised without loading WinUI in testhost. -->
