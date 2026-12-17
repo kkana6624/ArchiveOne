@@ -107,18 +107,35 @@ public record TrackMetadata
     public string? Comment { get; init; }
 
     /// <summary>
-    /// Creates TrackMetadata from a Recording and Release.
+    /// Creates TrackMetadata from a MusicBrainz Recording and Release.
     /// </summary>
-    public static TrackMetadata FromRecording(Recording recording, Release release, Guid archiveOneId)
+    /// <param name="recording">The recording the track corresponds to.</param>
+    /// <param name="release">The release the recording belongs to.</param>
+    /// <param name="archiveOneId">The ArchiveOne UUID to embed in the file.</param>
+    /// <param name="trackNumber">
+    /// The track number on the physical disc. Defaults to <see cref="Recording.Position"/>.
+    /// </param>
+    /// <param name="totalTracks">
+    /// The number of tracks on the physical disc. Defaults to the number of recordings on the release.
+    /// </param>
+    /// <remarks>
+    /// When the recording has no artist credit, the release artist is used.
+    /// </remarks>
+    public static TrackMetadata FromRecording(
+        Recording recording,
+        Release release,
+        Guid archiveOneId,
+        int? trackNumber = null,
+        int? totalTracks = null)
     {
         return new TrackMetadata
         {
             Title = recording.Title,
-            Artist = recording.Artist,
+            Artist = string.IsNullOrWhiteSpace(recording.Artist) ? release.Artist : recording.Artist,
             Album = release.Title,
             AlbumArtist = release.Artist,
-            TrackNumber = recording.Position,
-            TotalTracks = release.Recordings.Count,
+            TrackNumber = trackNumber ?? recording.Position,
+            TotalTracks = totalTracks ?? release.Recordings.Count,
             DiscNumber = recording.DiscNumber,
             TotalDiscs = release.TotalDiscs,
             Year = release.ReleaseDate?.Year,

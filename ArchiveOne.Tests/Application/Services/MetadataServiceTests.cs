@@ -151,6 +151,74 @@ public class MetadataServiceTests
     }
 
     [Fact]
+    public void CreateTrackMetadata_ShouldCarryReleaseCatalogNumberAndLabel()
+    {
+        // Arrange
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var release = CreateSampleRelease() with
+        {
+            CatalogNumber = "PCS 7088",
+            Label = "Apple Records"
+        };
+        var tracks = CreateSampleTracks(2);
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks);
+
+        // Assert
+        result.Should().AllSatisfy(m =>
+        {
+            m.CatalogNumber.Should().Be("PCS 7088");
+            m.Label.Should().Be("Apple Records");
+            m.Barcode.Should().Be("5099969945250");
+        });
+    }
+
+    [Fact]
+    public void CreateTrackMetadata_ShouldUseDiscTrackNumberAndTrackCount()
+    {
+        // Arrange: the disc's track numbering wins over the recording position
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var release = CreateSampleRelease();
+        var tracks = new List<Track>
+        {
+            new() { Number = 5, StartFrame = 0, EndFrame = 7500, Type = TrackType.Audio },
+            new() { Number = 6, StartFrame = 7500, EndFrame = 15000, Type = TrackType.Audio },
+            new() { Number = 7, StartFrame = 15000, EndFrame = 22500, Type = TrackType.Audio }
+        }.AsReadOnly();
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks);
+
+        // Assert
+        result[0].TrackNumber.Should().Be(5);
+        result[1].TrackNumber.Should().Be(6);
+        result.Take(2).Should().AllSatisfy(m => m.TotalTracks.Should().Be(3));
+    }
+
+    [Fact]
+    public void CreateTrackMetadata_ShouldFallBackToReleaseArtist_WhenRecordingArtistIsBlank()
+    {
+        // Arrange
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var sample = CreateSampleRelease();
+        var release = sample with
+        {
+            Recordings = new[] { sample.Recordings[0] with { Artist = "" } }
+        };
+        var tracks = CreateSampleTracks(1);
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks);
+
+        // Assert
+        result[0].Artist.Should().Be("The Beatles");
+    }
+
+    [Fact]
     public async Task GetCoverArtAsync_ShouldCallMusicBrainzClient()
     {
         // Arrange
