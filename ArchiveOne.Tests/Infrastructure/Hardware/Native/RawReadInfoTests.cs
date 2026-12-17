@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using FluentAssertions;
 using ArchiveOne.Infrastructure.Hardware.Native;
 
-namespace ArchiveOne.Tests.Infrastructure.Native;
+namespace ArchiveOne.Tests.Infrastructure.Hardware.Native;
 
 /// <summary>
 /// Tests for RAW_READ_INFO structure.
