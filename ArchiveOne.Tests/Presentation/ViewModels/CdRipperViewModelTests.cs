@@ -11,7 +11,7 @@ using FluentAssertions;
 
 namespace ArchiveOne.Tests.Presentation.ViewModels;
 
-public sealed class DiscSessionTests : IDisposable
+public sealed class CdRipperViewModelTests : IDisposable
 {
     private readonly ICdDrive _drive = Substitute.For<ICdDrive>();
     private readonly IRipDiscUseCase _rip = Substitute.For<IRipDiscUseCase>();
@@ -20,7 +20,7 @@ public sealed class DiscSessionTests : IDisposable
     private readonly CdRipperViewModel _session;
     private readonly MetadataViewModel _editor;
 
-    public DiscSessionTests()
+    public CdRipperViewModelTests()
     {
         _settings = new SettingsViewModel(_store) { OutputDirectory = Path.GetTempPath() };
         var drives = Substitute.For<IDriveDetectionService>();

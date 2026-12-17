@@ -237,7 +237,6 @@ public record CdDriveInfo(string DriveLetter, string DisplayName);
 * **主要IOCTL:**
   - `IOCTL_CDROM_READ_TOC`
   - `IOCTL_CDROM_RAW_READ`
-  - `IOCTL_STORAGE_CHECK_VERIFY`
 
 ---
 

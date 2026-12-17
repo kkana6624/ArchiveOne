@@ -17,7 +17,7 @@ public class MusicBrainzClientJsonTests
     {
         // Arrange
         var sampleJson = GetAbbeyRoadSampleJson();
-        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, sampleJson);
+        var handler = new FakeHttpMessageHandler(HttpStatusCode.OK, sampleJson);
         var httpClient = new HttpClient(handler);
         var logger = Substitute.For<ILogger<MusicBrainzClient>>();
         var client = new MusicBrainzClient(httpClient, logger);
@@ -35,7 +35,7 @@ public class MusicBrainzClientJsonTests
     {
         // Arrange
         var sampleJson = GetAbbeyRoadSampleJson();
-        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, sampleJson);
+        var handler = new FakeHttpMessageHandler(HttpStatusCode.OK, sampleJson);
         var httpClient = new HttpClient(handler);
         var logger = Substitute.For<ILogger<MusicBrainzClient>>();
         var client = new MusicBrainzClient(httpClient, logger);
@@ -54,7 +54,7 @@ public class MusicBrainzClientJsonTests
     {
         // Arrange
         var sampleJson = GetAbbeyRoadSampleJson();
-        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, sampleJson);
+        var handler = new FakeHttpMessageHandler(HttpStatusCode.OK, sampleJson);
         var httpClient = new HttpClient(handler);
         var logger = Substitute.For<ILogger<MusicBrainzClient>>();
         var client = new MusicBrainzClient(httpClient, logger);
@@ -72,7 +72,7 @@ public class MusicBrainzClientJsonTests
     {
         // Arrange
         var sampleJson = GetAbbeyRoadSampleJson();
-        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, sampleJson);
+        var handler = new FakeHttpMessageHandler(HttpStatusCode.OK, sampleJson);
         var httpClient = new HttpClient(handler);
         var logger = Substitute.For<ILogger<MusicBrainzClient>>();
         var client = new MusicBrainzClient(httpClient, logger);
@@ -90,7 +90,7 @@ public class MusicBrainzClientJsonTests
     {
         // Arrange
         var sampleJson = GetAbbeyRoadSampleJson();
-        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, sampleJson);
+        var handler = new FakeHttpMessageHandler(HttpStatusCode.OK, sampleJson);
         var httpClient = new HttpClient(handler);
         var logger = Substitute.For<ILogger<MusicBrainzClient>>();
         var client = new MusicBrainzClient(httpClient, logger);
@@ -110,7 +110,7 @@ public class MusicBrainzClientJsonTests
     {
         // Arrange
         var sampleJson = GetAbbeyRoadSampleJson();
-        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, sampleJson);
+        var handler = new FakeHttpMessageHandler(HttpStatusCode.OK, sampleJson);
         var httpClient = new HttpClient(handler);
         var logger = Substitute.For<ILogger<MusicBrainzClient>>();
         var client = new MusicBrainzClient(httpClient, logger);
@@ -128,7 +128,7 @@ public class MusicBrainzClientJsonTests
     {
         // Arrange
         var emptyJson = @"{""releases"":[]}";
-        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, emptyJson);
+        var handler = new FakeHttpMessageHandler(HttpStatusCode.OK, emptyJson);
         var httpClient = new HttpClient(handler);
         var logger = Substitute.For<ILogger<MusicBrainzClient>>();
         var client = new MusicBrainzClient(httpClient, logger);
@@ -146,7 +146,7 @@ public class MusicBrainzClientJsonTests
     {
         // Arrange
         var multipleReleasesJson = GetMultipleReleasesSampleJson();
-        var handler = new FakeJsonHttpMessageHandler(HttpStatusCode.OK, multipleReleasesJson);
+        var handler = new FakeHttpMessageHandler(HttpStatusCode.OK, multipleReleasesJson);
         var httpClient = new HttpClient(handler);
         var logger = Substitute.For<ILogger<MusicBrainzClient>>();
         var client = new MusicBrainzClient(httpClient, logger);
@@ -171,7 +171,7 @@ public class MusicBrainzClientJsonTests
             {"position":2,"discs":[{"id":"disc-two"}],"tracks":[{"position":1,"title":"Correct disc","artist-credit":[{"name":"Guest artist"}],"recording":{"id":"rec2"}}]}
           ] }] }
         """;
-        using var http = new HttpClient(new FakeJsonHttpMessageHandler(HttpStatusCode.OK, json));
+        using var http = new HttpClient(new FakeHttpMessageHandler(HttpStatusCode.OK, json));
         var client = new MusicBrainzClient(http, Substitute.For<ILogger<MusicBrainzClient>>());
         var result = await client.LookupDiscAsync("disc-two");
         result.IsSuccess.Should().BeTrue();
@@ -192,7 +192,7 @@ public class MusicBrainzClientJsonTests
             {"tracks":[{"position":1,"title":"Second","recording":{"id":"rec2"}}]}
         ] }] }
         """;
-        using var http = new HttpClient(new FakeJsonHttpMessageHandler(HttpStatusCode.OK, json));
+        using var http = new HttpClient(new FakeHttpMessageHandler(HttpStatusCode.OK, json));
         var client = new MusicBrainzClient(http, Substitute.For<ILogger<MusicBrainzClient>>());
         var result = await client.LookupDiscAsync("unknown");
         result.IsSuccess.Should().BeTrue();
@@ -207,7 +207,7 @@ public class MusicBrainzClientJsonTests
             {"tracks":[{"position":1,"title":"Track","recording":{"id":"rec1","isrcs":["GBAYE0601690","GBAYE0601691"]}}]}
         ] }] }
         """;
-        using var http = new HttpClient(new FakeJsonHttpMessageHandler(HttpStatusCode.OK, json));
+        using var http = new HttpClient(new FakeHttpMessageHandler(HttpStatusCode.OK, json));
         var client = new MusicBrainzClient(http, Substitute.For<ILogger<MusicBrainzClient>>());
 
         var result = await client.LookupDiscAsync("test-disc-id");
@@ -226,7 +226,7 @@ public class MusicBrainzClientJsonTests
             {"tracks":[{"position":1,"title":"Track","recording":{{recordingJson}}}]}
         ] }] }
         """;
-        using var http = new HttpClient(new FakeJsonHttpMessageHandler(HttpStatusCode.OK, json));
+        using var http = new HttpClient(new FakeHttpMessageHandler(HttpStatusCode.OK, json));
         var client = new MusicBrainzClient(http, Substitute.For<ILogger<MusicBrainzClient>>());
 
         var result = await client.LookupDiscAsync("test-disc-id");
@@ -245,7 +245,7 @@ public class MusicBrainzClientJsonTests
         var json = $$"""
         { "releases": [{ "id": "release", "title": "Dated", "date": "{{date}}", "media": [{"tracks": []}] }] }
         """;
-        using var http = new HttpClient(new FakeJsonHttpMessageHandler(HttpStatusCode.OK, json));
+        using var http = new HttpClient(new FakeHttpMessageHandler(HttpStatusCode.OK, json));
         var client = new MusicBrainzClient(http, Substitute.For<ILogger<MusicBrainzClient>>());
 
         var result = await client.LookupDiscAsync("test-disc-id");
@@ -263,7 +263,7 @@ public class MusicBrainzClientJsonTests
         var json = $$"""
         { "releases": [{ "id": "release", "title": "Dated", "date": "{{date}}", "media": [{"tracks": []}] }] }
         """;
-        using var http = new HttpClient(new FakeJsonHttpMessageHandler(HttpStatusCode.OK, json));
+        using var http = new HttpClient(new FakeHttpMessageHandler(HttpStatusCode.OK, json));
         var client = new MusicBrainzClient(http, Substitute.For<ILogger<MusicBrainzClient>>());
 
         var result = await client.LookupDiscAsync("test-disc-id");
@@ -347,32 +347,5 @@ public class MusicBrainzClientJsonTests
                 }
             ]
         }";
-    }
-}
-
-/// <summary>
-/// Fake HTTP message handler that returns JSON content.
-/// </summary>
-internal class FakeJsonHttpMessageHandler : HttpMessageHandler
-{
-    private readonly HttpStatusCode _statusCode;
-    private readonly string _jsonContent;
-
-    public FakeJsonHttpMessageHandler(HttpStatusCode statusCode, string jsonContent)
-    {
-        _statusCode = statusCode;
-        _jsonContent = jsonContent;
-    }
-
-    protected override Task<HttpResponseMessage> SendAsync(
-        HttpRequestMessage request,
-        CancellationToken cancellationToken)
-    {
-        var response = new HttpResponseMessage(_statusCode)
-        {
-            Content = new StringContent(_jsonContent, System.Text.Encoding.UTF8, "application/json")
-        };
-
-        return Task.FromResult(response);
     }
 }

@@ -9,7 +9,7 @@ namespace ArchiveOne.Application.Services;
 /// <summary>
 /// Orchestrates the ripping and encoding pipeline using Producer-Consumer pattern.
 /// </summary>
-public sealed class RippingPipeline : IRippingPipeline
+public sealed class RippingPipeline
 {
     private readonly ISecureRipperService _ripper;
     private readonly ILogger<RippingPipeline> _logger;

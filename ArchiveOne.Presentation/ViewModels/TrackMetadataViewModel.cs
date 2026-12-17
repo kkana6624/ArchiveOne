@@ -61,28 +61,9 @@ public partial class TrackMetadataViewModel : ObservableObject
     public partial string? Barcode { get; set; }
 
     /// <summary>
-    /// Gets the ArchiveOne UUID in display format (with dashes).
-    /// </summary>
-    public string ArchiveOneIdDisplay => ArchiveOneId.ToString("D");
-
-    /// <summary>
     /// Gets the track number in display format (e.g., "Track 01").
     /// </summary>
     public string TrackNumberDisplay => TrackNumber.ToString("D2");
-
-    /// <summary>
-    /// Gets the duration in display format (mm:ss).
-    /// </summary>
-    public string DurationDisplay => 
-        Duration.HasValue ? $"{Duration.Value:mm\\:ss}" : "Unknown";
-
-    /// <summary>
-    /// Initializes a new instance of the TrackMetadataViewModel class.
-    /// </summary>
-    public TrackMetadataViewModel()
-    {
-        // Default constructor for designer/testing
-    }
 
     /// <summary>
     /// Initializes a new instance of the TrackMetadataViewModel class from a TrackMetadata entity.
@@ -139,10 +120,4 @@ public partial class TrackMetadataViewModel : ObservableObject
             Barcode = Barcode
         };
     }
-
-    /// <summary>
-    /// Returns a string representation of this track metadata.
-    /// </summary>
-    public override string ToString() => 
-        $"{TrackNumberDisplay}: {Title} - {Artist} ({DurationDisplay})";
 }

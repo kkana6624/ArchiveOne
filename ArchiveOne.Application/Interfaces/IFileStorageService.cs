@@ -26,18 +26,4 @@ public interface IFileStorageService
     /// <param name="path">The file path.</param>
     /// <returns>True if the file exists, false otherwise.</returns>
     Task<bool> ExistsAsync(string path);
-
-    /// <summary>
-    /// Creates or overwrites a file and returns a stream for writing.
-    /// </summary>
-    /// <param name="path">The file path.</param>
-    /// <param name="access">File access mode.</param>
-    /// <param name="share">File share mode.</param>
-    /// <param name="mode">File mode.</param>
-    /// <returns>A writable stream.</returns>
-    Task<Stream> CreateFileStreamAsync(
-        string path,
-        FileAccess access,
-        FileShare share,
-        FileMode mode);
 }
