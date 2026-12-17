@@ -1,7 +1,7 @@
-using System.Diagnostics;
 using System.Net;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using ArchiveOne.Domain.Common;
 using ArchiveOne.Infrastructure.Metadata;
@@ -15,6 +15,9 @@ namespace ArchiveOne.Tests.Infrastructure.Metadata;
 /// </summary>
 public class MusicBrainzClientBasicTests
 {
+    // Real-time upper bound used only to fail fast if a request never completes.
+    private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(10);
+
     [Fact]
     public void Constructor_ShouldPreserveConfiguredUserAgent()
     {
@@ -33,23 +36,72 @@ public class MusicBrainzClientBasicTests
     }
 
     [Fact]
-    public async Task LookupDiscAsync_ShouldEnforceRateLimit()
+    public async Task LookupDiscAsync_ShouldNotDelay_WhenFirstRequest()
     {
         // Arrange
+        var timeProvider = new FakeTimeProvider();
         var handler = new FakeHttpMessageHandler(HttpStatusCode.OK);
-        var httpClient = new HttpClient(handler);
+        using var httpClient = new HttpClient(handler);
         var logger = Substitute.For<ILogger<MusicBrainzClient>>();
-        var client = new MusicBrainzClient(httpClient, logger);
+        var client = new MusicBrainzClient(httpClient, logger, timeProvider);
 
-        // Act
-        var sw = Stopwatch.StartNew();
-        await client.LookupDiscAsync("disc1");
-        await client.LookupDiscAsync("disc2");
-        sw.Stop();
+        // Act: fake time is never advanced, so any rate limit delay would never complete
+        var result = await client.LookupDiscAsync("disc1").WaitAsync(TestTimeout);
 
         // Assert
-        sw.ElapsedMilliseconds.Should().BeGreaterOrEqualTo(1000, 
-            "Rate limiting should enforce at least 1 second between requests");
+        result.IsSuccess.Should().BeTrue();
+        handler.RequestCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task LookupDiscAsync_ShouldDelaySecondRequest_WhenLessThanOneSecondHasElapsed()
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        var handler = new FakeHttpMessageHandler(HttpStatusCode.OK);
+        using var httpClient = new HttpClient(handler);
+        var logger = Substitute.For<ILogger<MusicBrainzClient>>();
+        var client = new MusicBrainzClient(httpClient, logger, timeProvider);
+
+        await client.LookupDiscAsync("disc1").WaitAsync(TestTimeout);
+
+        // Act: the uncontended semaphore is acquired synchronously, so the delay timer
+        // is registered with the fake time provider before LookupDiscAsync returns.
+        var secondRequest = client.LookupDiscAsync("disc2");
+        var countBeforeAdvance = handler.RequestCount;
+        timeProvider.Advance(TimeSpan.FromMilliseconds(999));
+        var completedBeforeOneSecond = secondRequest.IsCompleted;
+        var countBeforeOneSecond = handler.RequestCount;
+        timeProvider.Advance(TimeSpan.FromMilliseconds(1));
+        var result = await secondRequest.WaitAsync(TestTimeout);
+
+        // Assert
+        countBeforeAdvance.Should().Be(1);
+        completedBeforeOneSecond.Should().BeFalse();
+        countBeforeOneSecond.Should().Be(1);
+        result.IsSuccess.Should().BeTrue();
+        handler.RequestCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task LookupDiscAsync_ShouldNotDelay_WhenOneSecondHasAlreadyElapsed()
+    {
+        // Arrange
+        var timeProvider = new FakeTimeProvider();
+        var handler = new FakeHttpMessageHandler(HttpStatusCode.OK);
+        using var httpClient = new HttpClient(handler);
+        var logger = Substitute.For<ILogger<MusicBrainzClient>>();
+        var client = new MusicBrainzClient(httpClient, logger, timeProvider);
+
+        await client.LookupDiscAsync("disc1").WaitAsync(TestTimeout);
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
+
+        // Act: fake time is not advanced any further, so a delay would never complete
+        var result = await client.LookupDiscAsync("disc2").WaitAsync(TestTimeout);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        handler.RequestCount.Should().Be(2);
     }
 
     [Fact]
@@ -217,8 +269,11 @@ internal class FakeHttpMessageHandler : HttpMessageHandler
 {
     private readonly HttpStatusCode _statusCode;
     private readonly byte[]? _content;
+    private int _requestCount;
 
     public Uri? LastRequestUri { get; private set; }
+
+    public int RequestCount => Volatile.Read(ref _requestCount);
 
     public FakeHttpMessageHandler(
         HttpStatusCode statusCode = HttpStatusCode.OK,
@@ -232,6 +287,7 @@ internal class FakeHttpMessageHandler : HttpMessageHandler
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
+        Interlocked.Increment(ref _requestCount);
         LastRequestUri = request.RequestUri;
 
         var response = new HttpResponseMessage(_statusCode);

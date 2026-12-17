@@ -15,22 +15,30 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
 {
     private readonly HttpClient _httpClient;
     private readonly ILogger<MusicBrainzClient> _logger;
+    private readonly TimeProvider _timeProvider;
     private readonly SemaphoreSlim _rateLimiter = new(1, 1);
-    private long _lastRequestTimestamp;
+    private long? _lastRequestTimestamp;
 
     private const string BaseUrl = "https://musicbrainz.org/ws/2/";
     private const string CoverArtBaseUrl = "https://coverartarchive.org/";
-    private const int MinRequestIntervalMs = 1000; // 1 second
+    private static readonly TimeSpan MinRequestInterval = TimeSpan.FromSeconds(1);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MusicBrainzClient"/> class.
     /// </summary>
     /// <param name="httpClient">The HTTP client.</param>
     /// <param name="logger">The logger.</param>
-    public MusicBrainzClient(HttpClient httpClient, ILogger<MusicBrainzClient> logger)
+    /// <param name="timeProvider">
+    /// The time provider used for rate limiting. Defaults to <see cref="TimeProvider.System"/>.
+    /// </param>
+    public MusicBrainzClient(
+        HttpClient httpClient,
+        ILogger<MusicBrainzClient> logger,
+        TimeProvider? timeProvider = null)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _timeProvider = timeProvider ?? TimeProvider.System;
 
         // User-Agent is configured via DI (App.xaml.cs)
         // No need to set it here to avoid overwriting the DI configuration
@@ -204,13 +212,22 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
 
         try
         {
-            if (_lastRequestTimestamp != 0)
+            // The first request is never delayed.
+            if (_lastRequestTimestamp is long lastRequestTimestamp)
             {
-                double remaining;
-                while ((remaining = MinRequestIntervalMs - System.Diagnostics.Stopwatch.GetElapsedTime(_lastRequestTimestamp).TotalMilliseconds) > 0)
-                    await Task.Delay(TimeSpan.FromMilliseconds(Math.Ceiling(remaining)), cancellationToken);
+                // Monotonic timestamps are used so that wall-clock adjustments cannot affect the interval.
+                var remaining = MinRequestInterval - _timeProvider.GetElapsedTime(lastRequestTimestamp);
+
+                // Timers may fire slightly early, so re-check and keep waiting
+                // until the full interval has actually elapsed.
+                while (remaining > TimeSpan.Zero)
+                {
+                    await Task.Delay(remaining, _timeProvider, cancellationToken);
+                    remaining = MinRequestInterval - _timeProvider.GetElapsedTime(lastRequestTimestamp);
+                }
             }
-            _lastRequestTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
+
+            _lastRequestTimestamp = _timeProvider.GetTimestamp();
         }
         finally
         {
