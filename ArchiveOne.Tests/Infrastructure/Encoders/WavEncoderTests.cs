@@ -10,30 +10,15 @@ public sealed class WavEncoderTests : IDisposable
 {
     private readonly ILogger<WavEncoder> _mockLogger;
     private readonly WavEncoder _encoder;
-    private readonly string _testOutputDirectory;
+    private readonly TempDirectory _testOutputDirectory = new("WavEncoderTests");
 
     public WavEncoderTests()
     {
         _mockLogger = Substitute.For<ILogger<WavEncoder>>();
         _encoder = new WavEncoder(_mockLogger);
-        _testOutputDirectory = Path.Combine(Path.GetTempPath(), $"WavEncoderTests_{Guid.NewGuid():N}");
-        Directory.CreateDirectory(_testOutputDirectory);
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_testOutputDirectory))
-        {
-            try
-            {
-                Directory.Delete(_testOutputDirectory, recursive: true);
-            }
-            catch
-            {
-                // Ignore cleanup errors
-            }
-        }
-    }
+    public void Dispose() => _testOutputDirectory.Dispose();
 
     [Fact]
     public void EncoderName_ShouldBeWAV()
@@ -55,7 +40,7 @@ public sealed class WavEncoderTests : IDisposable
         // Arrange
         var format = AudioFormat.CdAudio;
         var audioData = CreateTestAudioData(1000); // 1000 bytes
-        var outputPath = Path.Combine(_testOutputDirectory, "test.wav");
+        var outputPath = _testOutputDirectory.Combine("test.wav");
 
         // Act
         var result = await _encoder.EncodeAsync(audioData, outputPath, format);
@@ -75,7 +60,7 @@ public sealed class WavEncoderTests : IDisposable
         // Arrange
         var format = AudioFormat.CdAudio;
         var audioData = CreateTestAudioData(1000);
-        var outputPath = Path.Combine(_testOutputDirectory, "header_test.wav");
+        var outputPath = _testOutputDirectory.Combine("header_test.wav");
 
         // Act
         await _encoder.EncodeAsync(audioData, outputPath, format);
@@ -111,7 +96,7 @@ public sealed class WavEncoderTests : IDisposable
         // Arrange
         var format = AudioFormat.CdAudio;
         var audioData = new byte[] { 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF };
-        var outputPath = Path.Combine(_testOutputDirectory, "data_test.wav");
+        var outputPath = _testOutputDirectory.Combine("data_test.wav");
 
         // Act
         await _encoder.EncodeAsync(audioData, outputPath, format);
@@ -134,7 +119,7 @@ public sealed class WavEncoderTests : IDisposable
         // Arrange
         var format = AudioFormat.CdAudio;
         var audioData = CreateTestAudioData(1000);
-        var outputPath = Path.Combine(_testOutputDirectory, "progress_test.wav");
+        var outputPath = _testOutputDirectory.Combine("progress_test.wav");
 
         var progressReports = new List<EncodingProgress>();
         var progress = new InlineProgress<EncodingProgress>(p => progressReports.Add(p));
@@ -155,7 +140,7 @@ public sealed class WavEncoderTests : IDisposable
         // Arrange
         var format = AudioFormat.CdAudio;
         var audioData = CreateTestAudioData(100);
-        var subDirectory = Path.Combine(_testOutputDirectory, "subdir", "nested");
+        var subDirectory = _testOutputDirectory.Combine("subdir", "nested");
         var outputPath = Path.Combine(subDirectory, "test.wav");
 
         // Act
@@ -172,7 +157,7 @@ public sealed class WavEncoderTests : IDisposable
     {
         // Arrange
         var format = AudioFormat.CdAudio;
-        var outputPath = Path.Combine(_testOutputDirectory, "stream_test.wav");
+        var outputPath = _testOutputDirectory.Combine("stream_test.wav");
         var totalBytes = 1000L;
 
         // Act
@@ -191,7 +176,7 @@ public sealed class WavEncoderTests : IDisposable
     {
         // Arrange
         var format = AudioFormat.CdAudio;
-        var outputPath = Path.Combine(_testOutputDirectory, "chunked_test.wav");
+        var outputPath = _testOutputDirectory.Combine("chunked_test.wav");
         var chunk1 = new byte[] { 0x11, 0x22, 0x33 };
         var chunk2 = new byte[] { 0x44, 0x55, 0x66 };
         var totalBytes = chunk1.Length + chunk2.Length;
@@ -225,7 +210,7 @@ public sealed class WavEncoderTests : IDisposable
     {
         // Arrange
         var format = AudioFormat.CdAudio;
-        var outputPath = Path.Combine(_testOutputDirectory, "header_update_test.wav");
+        var outputPath = _testOutputDirectory.Combine("header_update_test.wav");
         var audioData = CreateTestAudioData(500);
 
         // Act
@@ -252,7 +237,7 @@ public sealed class WavEncoderTests : IDisposable
     {
         // Arrange
         var format = AudioFormat.CdAudio;
-        var outputPath = Path.Combine(_testOutputDirectory, "stream_progress_test.wav");
+        var outputPath = _testOutputDirectory.Combine("stream_progress_test.wav");
         var chunk1 = CreateTestAudioData(100);
         var chunk2 = CreateTestAudioData(200);
 
@@ -297,7 +282,7 @@ public sealed class WavEncoderTests : IDisposable
     public async Task EncodeAsync_ShouldWriteExactCanonicalHeader()
     {
         // Arrange
-        var outputPath = Path.Combine(_testOutputDirectory, "exact_header_encode.wav");
+        var outputPath = _testOutputDirectory.Combine("exact_header_encode.wav");
         var audioData = CreateTestAudioData(500);
 
         // Act
@@ -314,7 +299,7 @@ public sealed class WavEncoderTests : IDisposable
     public async Task StreamEncoding_ShouldWriteExactCanonicalHeader_WhenExpectedSizeDiffers()
     {
         // Arrange: announce a different size; the header is rewritten with the actual size
-        var outputPath = Path.Combine(_testOutputDirectory, "exact_header_stream.wav");
+        var outputPath = _testOutputDirectory.Combine("exact_header_stream.wav");
         var audioData = CreateTestAudioData(500);
 
         // Act
@@ -335,7 +320,7 @@ public sealed class WavEncoderTests : IDisposable
     public async Task BeginStreamAsync_ShouldFail_WhenExpectedSizeExceedsWavLimit()
     {
         // Arrange
-        var outputPath = Path.Combine(_testOutputDirectory, "too_large.wav");
+        var outputPath = _testOutputDirectory.Combine("too_large.wav");
 
         // Act
         var result = await _encoder.BeginStreamAsync(outputPath, AudioFormat.CdAudio, (long)int.MaxValue + 1);

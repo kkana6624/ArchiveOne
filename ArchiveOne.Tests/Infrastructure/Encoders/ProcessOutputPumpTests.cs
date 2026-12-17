@@ -6,8 +6,8 @@ using ArchiveOne.Infrastructure.Encoders;
 namespace ArchiveOne.Tests.Infrastructure.Encoders;
 
 /// <summary>
-/// Tests for ProcessOutputPump using cmd.exe / powershell.exe as stand-ins for external encoders.
-/// These tests only run on Windows.
+/// Tests for ProcessOutputPump using cmd.exe and ArchiveOne.Tests.FakeEncoder.exe as
+/// stand-ins for external encoders. The process tests only run on Windows.
 /// </summary>
 public sealed class ProcessOutputPumpTests
 {
@@ -17,7 +17,7 @@ public sealed class ProcessOutputPumpTests
     private const string Line = "0123456789012345678901234567890123456789012345678901234567890123456789";
     private const int LineCount = 3000;
 
-    private static Process StartProcess(string fileName, string arguments)
+    private static Process StartProcess(string fileName, string arguments, bool redirectStandardInput = false)
     {
         var process = new Process
         {
@@ -26,6 +26,7 @@ public sealed class ProcessOutputPumpTests
                 FileName = fileName,
                 Arguments = arguments,
                 UseShellExecute = false,
+                RedirectStandardInput = redirectStandardInput,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 CreateNoWindow = true
@@ -35,11 +36,9 @@ public sealed class ProcessOutputPumpTests
         return process;
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task LargeStandardErrorOutput_ShouldNotBlockProcess()
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange
         using var process = StartProcess("cmd.exe", $"/d /c \"for /L %i in (1,1,{LineCount}) do @echo {Line} 1>&2\"");
         var lines = new ConcurrentQueue<string>();
@@ -58,11 +57,9 @@ public sealed class ProcessOutputPumpTests
         stderr.TrimEnd().Should().EndWith(Line);
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task LargeStandardOutput_ShouldNotBlockProcess()
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange
         using var process = StartProcess("cmd.exe", $"/d /c \"for /L %i in (1,1,{LineCount}) do @echo {Line}\"");
 
@@ -76,11 +73,9 @@ public sealed class ProcessOutputPumpTests
         pump.GetStandardError().Should().BeEmpty();
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task NonZeroExit_ShouldKeepStandardErrorForErrorMessage()
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange
         using var process = StartProcess("cmd.exe", "/d /c \"echo encoder exploded 1>&2 & exit /b 3\"");
 
@@ -94,14 +89,15 @@ public sealed class ProcessOutputPumpTests
         pump.GetStandardError().Should().Contain("encoder exploded");
     }
 
-    [Fact]
+    [WindowsFact]
     public async Task StandardErrorLines_ShouldBeSplitOnCarriageReturn()
     {
-        if (!OperatingSystem.IsWindows()) return;
-
-        // Arrange: progress-style output "10%\r20%\rdone\n"
-        using var process = StartProcess("powershell.exe",
-            "-NoProfile -NonInteractive -Command \"[Console]::Error.Write('10%' + [char]13 + '20%' + [char]13 + 'done' + [char]10)\"");
+        // Arrange: the fake encoder writes progress-style output "10%\r20%\rdone\n"
+        using var directory = new TempDirectory();
+        var outputPath = directory.Combine("progress.out");
+        File.WriteAllText(outputPath + ".fake", @"stderrText=10%\r20%\rdone\n");
+        using var process = StartProcess(EncoderTestHelpers.FakeEncoderPath, $"\"{outputPath}\"", redirectStandardInput: true);
+        process.StandardInput.Close();
         var lines = new ConcurrentQueue<string>();
 
         // Act
@@ -110,6 +106,7 @@ public sealed class ProcessOutputPumpTests
         await pump.WaitAsync().WaitAsync(Timeout);
 
         // Assert
+        process.ExitCode.Should().Be(0);
         lines.Should().Equal("10%", "20%", "done");
     }
 

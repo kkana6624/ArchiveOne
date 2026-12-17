@@ -9,6 +9,8 @@
 //   outputTiming=before  write stdout/stderr before reading stdin (default)
 //   outputTiming=during  write stdout/stderr while stdin is being read
 //   message=<text>       line written to standard error after stdin reached EOF
+//   stderrText=<text>    written verbatim to standard error first, after unescaping
+//                        "\r" and "\n" (so progress-style output can be produced)
 //   exitCode=<n>         process exit code                                   default 0
 //   createOutput=<bool>  write the output file                               default true
 //   recordArgs=<bool>    write the raw command line to "<output>.args"       default false
@@ -42,6 +44,13 @@ if (settings.TryGetValue("recordArgs", out var recordArgs) && bool.Parse(recordA
 using var stdin = Console.OpenStandardInput();
 using var stdout = Console.OpenStandardOutput();
 using var stderr = Console.OpenStandardError();
+
+if (settings.TryGetValue("stderrText", out var stderrText))
+{
+    var bytes = Encoding.UTF8.GetBytes(stderrText.Replace("\\r", "\r").Replace("\\n", "\n"));
+    stderr.Write(bytes, 0, bytes.Length);
+    stderr.Flush();
+}
 
 Task writeOutput;
 if (writeDuring)

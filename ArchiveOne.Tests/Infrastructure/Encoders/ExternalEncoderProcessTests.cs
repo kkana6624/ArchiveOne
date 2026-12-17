@@ -20,35 +20,12 @@ public sealed class ExternalEncoderProcessTests : IDisposable
     // Far more than a pipe buffer (a few KB): an undrained pipe blocks the fake encoder.
     private const int HeavyOutputBytes = 2 * 1024 * 1024;
     private const int PcmBytes = 1024 * 1024;
-    private const int ChunkBytes = 64 * 1024;
 
-    private static readonly string FakeEncoderPath =
-        Path.Combine(AppContext.BaseDirectory, "ArchiveOne.Tests.FakeEncoder.exe");
+    private readonly TempDirectory _testOutputDirectory = new("ExternalEncoderProcessTests");
 
-    private readonly string _testOutputDirectory;
+    public void Dispose() => _testOutputDirectory.Dispose();
 
-    public ExternalEncoderProcessTests()
-    {
-        _testOutputDirectory = Path.Combine(Path.GetTempPath(), $"ExternalEncoderProcessTests_{Guid.NewGuid():N}");
-        Directory.CreateDirectory(_testOutputDirectory);
-    }
-
-    public void Dispose()
-    {
-        if (Directory.Exists(_testOutputDirectory))
-        {
-            try
-            {
-                Directory.Delete(_testOutputDirectory, recursive: true);
-            }
-            catch
-            {
-                // Ignore cleanup errors
-            }
-        }
-    }
-
-    [Theory]
+    [WindowsTheory]
     [InlineData("MP3", false, "before")]
     [InlineData("MP3", true, "before")]
     [InlineData("MP3", false, "during")]
@@ -59,8 +36,6 @@ public sealed class ExternalEncoderProcessTests : IDisposable
     [InlineData("FLAC", true, "during")]
     public async Task EncodeAsync_WithHeavyStandardError_ShouldComplete(string encoderName, bool withProgress, string timing)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange
         var encoder = CreateEncoder(encoderName);
         var outputPath = CreateOutputPath(encoder, $"stderrBytes={HeavyOutputBytes}", $"outputTiming={timing}");
@@ -79,15 +54,13 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         }
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("MP3", false)]
     [InlineData("MP3", true)]
     [InlineData("FLAC", false)]
     [InlineData("FLAC", true)]
     public async Task EncodeAsync_WithHeavyStandardOutput_ShouldComplete(string encoderName, bool withProgress)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange
         var encoder = CreateEncoder(encoderName);
         var outputPath = CreateOutputPath(encoder, $"stdoutBytes={HeavyOutputBytes}");
@@ -102,13 +75,11 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         ReadReceivedStdinBytes(outputPath).Should().Be(PcmBytes);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("MP3")]
     [InlineData("FLAC")]
     public async Task EncodeAsync_NonZeroExitCode_ShouldReturnFailureWithStandardErrorTail(string encoderName)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange: heavy stderr first, so the message is only found in the tail
         var encoder = CreateEncoder(encoderName);
         var outputPath = CreateOutputPath(encoder,
@@ -124,13 +95,11 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         result.Error.Value.Message.Should().Contain("exit code 3").And.Contain("fake encoder exploded");
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("MP3")]
     [InlineData("FLAC")]
     public async Task EncodeAsync_OutputFileMissing_ShouldReturnFailure(string encoderName)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange
         var encoder = CreateEncoder(encoderName);
         var outputPath = CreateOutputPath(encoder, "createOutput=false");
@@ -145,15 +114,13 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         result.Error.Value.Message.Should().Contain("output file not found");
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("MP3", "before")]
     [InlineData("MP3", "during")]
     [InlineData("FLAC", "before")]
     [InlineData("FLAC", "during")]
     public async Task Stream_WithHeavyStandardError_ShouldComplete(string encoderName, string timing)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange
         var encoder = CreateEncoder(encoderName);
         var outputPath = CreateOutputPath(encoder, $"stderrBytes={HeavyOutputBytes}", $"outputTiming={timing}");
@@ -166,13 +133,11 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         ReadReceivedStdinBytes(outputPath).Should().Be(PcmBytes);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("MP3")]
     [InlineData("FLAC")]
     public async Task Stream_WithHeavyStandardOutput_ShouldComplete(string encoderName)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange
         var encoder = CreateEncoder(encoderName);
         var outputPath = CreateOutputPath(encoder, $"stdoutBytes={HeavyOutputBytes}");
@@ -185,13 +150,11 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         ReadReceivedStdinBytes(outputPath).Should().Be(PcmBytes);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("MP3")]
     [InlineData("FLAC")]
     public async Task Stream_NonZeroExitCode_ShouldReturnFailureWithStandardErrorTail(string encoderName)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange
         var encoder = CreateEncoder(encoderName);
         var outputPath = CreateOutputPath(encoder,
@@ -208,8 +171,8 @@ public sealed class ExternalEncoderProcessTests : IDisposable
 
     private static IEncoder CreateEncoder(string encoderName) => encoderName switch
     {
-        "MP3" => new Mp3Encoder(NullLogger<Mp3Encoder>.Instance, options: null, FakeEncoderPath),
-        "FLAC" => new FlacEncoder(NullLogger<FlacEncoder>.Instance, options: null, FakeEncoderPath),
+        "MP3" => new Mp3Encoder(NullLogger<Mp3Encoder>.Instance, options: null, EncoderTestHelpers.FakeEncoderPath),
+        "FLAC" => new FlacEncoder(NullLogger<FlacEncoder>.Instance, options: null, EncoderTestHelpers.FakeEncoderPath),
         _ => throw new ArgumentOutOfRangeException(nameof(encoderName), encoderName, null)
     };
 
@@ -218,28 +181,13 @@ public sealed class ExternalEncoderProcessTests : IDisposable
     /// </summary>
     private string CreateOutputPath(IEncoder encoder, params string[] settings)
     {
-        var outputPath = Path.Combine(_testOutputDirectory, $"{Guid.NewGuid():N}{encoder.FileExtension}");
+        var outputPath = _testOutputDirectory.Combine($"{Guid.NewGuid():N}{encoder.FileExtension}");
         File.WriteAllLines(outputPath + ".fake", settings);
         return outputPath;
     }
 
-    private static async Task<Result> EncodeStreamingAsync(IEncoder encoder, string outputPath)
-    {
-        var pcm = CreatePcm();
-        var begin = await encoder.BeginStreamAsync(outputPath, AudioFormat.CdAudio, pcm.Length);
-        begin.IsSuccess.Should().BeTrue(begin.Error?.Message);
-
-        await using var stream = begin.Value;
-        for (var offset = 0; offset < pcm.Length; offset += ChunkBytes)
-        {
-            var write = await stream.WriteAsync(pcm.AsMemory(offset, Math.Min(ChunkBytes, pcm.Length - offset)));
-            if (write.IsFailure)
-            {
-                return write;
-            }
-        }
-        return await stream.CompleteAsync();
-    }
+    private static Task<Result> EncodeStreamingAsync(IEncoder encoder, string outputPath) =>
+        EncoderTestHelpers.EncodeStreamingAsync(encoder, outputPath, CreatePcm());
 
     private static byte[] CreatePcm()
     {
