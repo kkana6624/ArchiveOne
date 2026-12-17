@@ -1,58 +1,58 @@
-# Phase 2 Step 2.3 Š®—¹ƒŒƒ|[ƒg
+# Phase 2 Step 2.3 å®Œäº†ãƒ¬ãƒãƒ¼ãƒˆ
 
-## À{“à—e
+## å®Ÿæ–½å†…å®¹
 
-### 1. WindowsCdDriveAdapter‚ÌÀ‘•
-Windows CD-ROM API (IOCTL) ‚ğg—p‚µ‚½ICdDriveƒCƒ“ƒ^[ƒtƒF[ƒX‚ÌÀ‘•‚ğŠ®—¹B
+### 1. WindowsCdDriveAdapterã®å®Ÿè£…
+Windows CD-ROM API (IOCTL) ã‚’ä½¿ç”¨ã—ãŸICdDriveã‚¤ãƒ³ã‚¿ãƒ¼ãƒ•ã‚§ãƒ¼ã‚¹ã®å®Ÿè£…ã‚’å®Œäº†ã€‚
 
-### 2. À‘•‚µ‚½“à—e
+### 2. å®Ÿè£…ã—ãŸå†…å®¹
 
-#### 2.1 ErrorCodesƒNƒ‰ƒX
+#### 2.1 ErrorCodesã‚¯ãƒ©ã‚¹
 ```csharp
 public static class ErrorCodes
 {
     public const string NoDrive = "NO_DRIVE";
     public const string NoDisc = "NO_DISC";
     public const string ReadTocError = "READ_TOC_ERROR";
-    // ...‚»‚Ì‘¼‚ÌƒGƒ‰[ƒR[ƒh
+    // ...ãã®ä»–ã®ã‚¨ãƒ©ãƒ¼ã‚³ãƒ¼ãƒ‰
 }
 ```
 
-**İŒvˆÓ}:**
-- ƒGƒ‰[ƒR[ƒh‚ÌˆêŒ³ŠÇ—
-- •¶š—ñƒ}ƒWƒbƒNƒiƒ“ƒo[‚Ì”rœ
-- ‘½Œ¾Œê‰»‚Ö‚Ì‘Î‰€”õ
+**è¨­è¨ˆæ„å›³:**
+- ã‚¨ãƒ©ãƒ¼ã‚³ãƒ¼ãƒ‰ã®ä¸€å…ƒç®¡ç†
+- æ–‡å­—åˆ—ãƒã‚¸ãƒƒã‚¯ãƒŠãƒ³ãƒãƒ¼ã®æ’é™¤
+- å¤šè¨€èªåŒ–ã¸ã®å¯¾å¿œæº–å‚™
 
 #### 2.2 WindowsCdDriveAdapter
-**å—v‹@”\:**
-- `IsDiscPresentAsync()`: ƒfƒBƒXƒN‘}“üó‘Ô‚ÌŒŸ’m
-- `ReadTocAsync()`: TOC“Ç‚İæ‚è‚ÆDisc¶¬
-- `ParseTracks()`: TOCƒf[ƒ^‚©‚çTrackƒŠƒXƒg‚Ö‚Ì•ÏŠ·
+**ä¸»è¦æ©Ÿèƒ½:**
+- `IsDiscPresentAsync()`: ãƒ‡ã‚£ã‚¹ã‚¯æŒ¿å…¥çŠ¶æ…‹ã®æ¤œçŸ¥
+- `ReadTocAsync()`: TOCèª­ã¿å–ã‚Šã¨Discç”Ÿæˆ
+- `ParseTracks()`: TOCãƒ‡ãƒ¼ã‚¿ã‹ã‚‰Trackãƒªã‚¹ãƒˆã¸ã®å¤‰æ›
 
-**‹Zp“I“Á’¥:**
+**æŠ€è¡“çš„ç‰¹å¾´:**
 ```csharp
-// SafeHandle‚É‚æ‚éˆÀ‘S‚ÈƒŠƒ\[ƒXŠÇ—
+// SafeHandleã«ã‚ˆã‚‹å®‰å…¨ãªãƒªã‚½ãƒ¼ã‚¹ç®¡ç†
 using var handle = OpenDrive();
 
-// IOCTL_CDROM_READ_TOC‚É‚æ‚éTOC“Ç‚İæ‚è
+// IOCTL_CDROM_READ_TOCã«ã‚ˆã‚‹TOCèª­ã¿å–ã‚Š
 bool success = NativeMethods.DeviceIoControl(
     handle.DangerousGetHandle(),
     NativeMethods.IOCTL_CDROM_READ_TOC,
     ...
 );
 
-// MSF¨ƒtƒŒ[ƒ€•ÏŠ·
+// MSFâ†’ãƒ•ãƒ¬ãƒ¼ãƒ å¤‰æ›
 int startFrame = TocHelper.MsfToFrames(minute, second, frame);
 
-// TrackType©“®”»’è
+// TrackTypeè‡ªå‹•åˆ¤å®š
 bool isAudioTrack = TocHelper.IsAudioTrack(trackData.Control);
 ```
 
 #### 2.3 SafeDriveHandle
-**À‘•“à—e:**
-- `SafeHandleZeroOrMinusOneIsInvalid`‚ğŒp³
-- ƒlƒCƒeƒBƒuƒnƒ“ƒhƒ‹‚Ì©“®‰ğ•ú
-- usingƒXƒe[ƒgƒƒ“ƒg‚Å‚ÌˆÀ‘S‚Èg—p
+**å®Ÿè£…å†…å®¹:**
+- `SafeHandleZeroOrMinusOneIsInvalid`ã‚’ç¶™æ‰¿
+- ãƒã‚¤ãƒ†ã‚£ãƒ–ãƒãƒ³ãƒ‰ãƒ«ã®è‡ªå‹•è§£æ”¾
+- usingã‚¹ãƒ†ãƒ¼ãƒˆãƒ¡ãƒ³ãƒˆã§ã®å®‰å…¨ãªä½¿ç”¨
 
 ```csharp
 internal sealed class SafeDriveHandle : SafeHandleZeroOrMinusOneIsInvalid
@@ -64,10 +64,10 @@ internal sealed class SafeDriveHandle : SafeHandleZeroOrMinusOneIsInvalid
 }
 ```
 
-**—˜“_:**
-- ƒƒ‚ƒŠƒŠ[ƒN–h~
-- —áŠO‚ÌŠmÀ‚ÈƒNƒŠ[ƒ“ƒAƒbƒv
-- .NET•W€‚ÌƒxƒXƒgƒvƒ‰ƒNƒeƒBƒX€‹’
+**åˆ©ç‚¹:**
+- ãƒ¡ãƒ¢ãƒªãƒªãƒ¼ã‚¯é˜²æ­¢
+- ä¾‹å¤–æ™‚ã®ç¢ºå®Ÿãªã‚¯ãƒªãƒ¼ãƒ³ã‚¢ãƒƒãƒ—
+- .NETæ¨™æº–ã®ãƒ™ã‚¹ãƒˆãƒ—ãƒ©ã‚¯ãƒ†ã‚£ã‚¹æº–æ‹ 
 
 #### 2.4 WindowsDriveDetectionService
 ```csharp
@@ -77,12 +77,12 @@ var drives = DriveInfo.GetDrives()
     .ToList();
 ```
 
-**À‘••û®:**
-- System.IO.DriveInfo‚ğg—p
-- CDRomƒ^ƒCƒv‚Ìƒhƒ‰ƒCƒu‚Ì‚İƒtƒBƒ‹ƒ^
-- ƒhƒ‰ƒCƒuƒŒƒ^[‚ğ³‹K‰»
+**å®Ÿè£…æ–¹å¼:**
+- System.IO.DriveInfoã‚’ä½¿ç”¨
+- CDRomã‚¿ã‚¤ãƒ—ã®ãƒ‰ãƒ©ã‚¤ãƒ–ã®ã¿ãƒ•ã‚£ãƒ«ã‚¿
+- ãƒ‰ãƒ©ã‚¤ãƒ–ãƒ¬ã‚¿ãƒ¼ã‚’æ­£è¦åŒ–
 
-#### 2.5 IDriveDetectionServiceƒCƒ“ƒ^[ƒtƒF[ƒX
+#### 2.5 IDriveDetectionServiceã‚¤ãƒ³ã‚¿ãƒ¼ãƒ•ã‚§ãƒ¼ã‚¹
 ```csharp
 public interface IDriveDetectionService
 {
@@ -92,29 +92,29 @@ public interface IDriveDetectionService
 }
 ```
 
-**İŒvˆÓ}:**
-- Application‘w‚ÅƒCƒ“ƒ^[ƒtƒF[ƒX’è‹`iClean Architecturej
-- ƒeƒXƒg‚Ìƒ‚ƒbƒN‰»‚ª—eˆÕ
-- «—ˆ“I‚ÈƒNƒƒXƒvƒ‰ƒbƒgƒtƒH[ƒ€‘Î‰‚Ì€”õ
+**è¨­è¨ˆæ„å›³:**
+- Applicationå±¤ã§ã‚¤ãƒ³ã‚¿ãƒ¼ãƒ•ã‚§ãƒ¼ã‚¹å®šç¾©ï¼ˆClean Architectureï¼‰
+- ãƒ†ã‚¹ãƒˆæ™‚ã®ãƒ¢ãƒƒã‚¯åŒ–ãŒå®¹æ˜“
+- å°†æ¥çš„ãªã‚¯ãƒ­ã‚¹ãƒ—ãƒ©ãƒƒãƒˆãƒ•ã‚©ãƒ¼ãƒ å¯¾å¿œã®æº–å‚™
 
-### 3. P/InvokeÀ‘•‚ÌÚ×
+### 3. P/Invokeå®Ÿè£…ã®è©³ç´°
 
-#### 3.1 TOC“Ç‚İæ‚èƒtƒ[
+#### 3.1 TOCèª­ã¿å–ã‚Šãƒ•ãƒ­ãƒ¼
 ```
-1. CreateFile() ¨ ƒhƒ‰ƒCƒuƒnƒ“ƒhƒ‹æ“¾
-2. DeviceIoControl(IOCTL_CDROM_READ_TOC) ¨ TOCƒf[ƒ^æ“¾
-3. Marshal.PtrToStructure() ¨ CDROM_TOC\‘¢‘Ì‚Ö•ÏŠ·
-4. ParseTracks() ¨ TrackƒŠƒXƒg‚Ö•ÏŠ·
-5. Disc.Create() ¨ DiscƒGƒ“ƒeƒBƒeƒB¶¬
-6. CloseHandle() ¨ ƒnƒ“ƒhƒ‹‰ğ•úiSafeHandle‚Å©“®j
+1. CreateFile() â†’ ãƒ‰ãƒ©ã‚¤ãƒ–ãƒãƒ³ãƒ‰ãƒ«å–å¾—
+2. DeviceIoControl(IOCTL_CDROM_READ_TOC) â†’ TOCãƒ‡ãƒ¼ã‚¿å–å¾—
+3. Marshal.PtrToStructure() â†’ CDROM_TOCæ§‹é€ ä½“ã¸å¤‰æ›
+4. ParseTracks() â†’ Trackãƒªã‚¹ãƒˆã¸å¤‰æ›
+5. Disc.Create() â†’ Discã‚¨ãƒ³ãƒ†ã‚£ãƒ†ã‚£ç”Ÿæˆ
+6. CloseHandle() â†’ ãƒãƒ³ãƒ‰ãƒ«è§£æ”¾ï¼ˆSafeHandleã§è‡ªå‹•ï¼‰
 ```
 
-#### 3.2 MSF (Minute:Second:Frame) Œ`®‚Ìˆ—
-CD-DA‚Ì•W€ƒtƒH[ƒ}ƒbƒg:
-- 1•b = 75ƒtƒŒ[ƒ€
-- 1•ª = 60•b = 4500ƒtƒŒ[ƒ€
+#### 3.2 MSF (Minute:Second:Frame) å½¢å¼ã®å‡¦ç†
+CD-DAã®æ¨™æº–ãƒ•ã‚©ãƒ¼ãƒãƒƒãƒˆ:
+- 1ç§’ = 75ãƒ•ãƒ¬ãƒ¼ãƒ 
+- 1åˆ† = 60ç§’ = 4500ãƒ•ãƒ¬ãƒ¼ãƒ 
 
-**•ÏŠ·ƒƒWƒbƒN:**
+**å¤‰æ›ãƒ­ã‚¸ãƒƒã‚¯:**
 ```csharp
 public static int MsfToFrames(byte minute, byte second, byte frame)
 {
@@ -122,8 +122,8 @@ public static int MsfToFrames(byte minute, byte second, byte frame)
 }
 ```
 
-#### 3.3 TrackType©“®”»’è
-Control byte‚Ìƒrƒbƒg2:
+#### 3.3 TrackTypeè‡ªå‹•åˆ¤å®š
+Control byteã®ãƒ“ãƒƒãƒˆ2:
 - 0 = Audio Track
 - 1 = Data Track
 
@@ -134,32 +134,32 @@ public static bool IsAudioTrack(byte control)
 }
 ```
 
-### 4. ƒeƒXƒgƒJƒoƒŒƒbƒW
+### 4. ãƒ†ã‚¹ãƒˆã‚«ãƒãƒ¬ãƒƒã‚¸
 
-#### 4.1 ’P‘ÌƒeƒXƒg
-- ? Šù‘¶‚Ì30ƒeƒXƒg‚ª‘S‚Ä¬Œ÷
-- ? Phase 1/2.2‚ÅÀ‘•‚µ‚½ƒeƒXƒg‚ªŒp‘±“®ì
+#### 4.1 å˜ä½“ãƒ†ã‚¹ãƒˆ
+- ? æ—¢å­˜ã®30ãƒ†ã‚¹ãƒˆãŒå…¨ã¦æˆåŠŸ
+- ? Phase 1/2.2ã§å®Ÿè£…ã—ãŸãƒ†ã‚¹ãƒˆãŒç¶™ç¶šå‹•ä½œ
 
-#### 4.2 “‡ƒeƒXƒgiManualj
-V‹Kì¬: `Phase2IntegrationTests.cs`
+#### 4.2 çµ±åˆãƒ†ã‚¹ãƒˆï¼ˆManualï¼‰
+æ–°è¦ä½œæˆ: `Phase2IntegrationTests.cs`
 
-**ƒeƒXƒgƒP[ƒX:**
+**ãƒ†ã‚¹ãƒˆã‚±ãƒ¼ã‚¹:**
 1. `ManualTest_CompletePhase2Workflow`
-   - ƒhƒ‰ƒCƒuŒŸo ¨ ƒfƒBƒXƒNŠm”F ¨ TOC“Ç‚İæ‚è ‚ÌŠ®‘Sƒtƒ[
+   - ãƒ‰ãƒ©ã‚¤ãƒ–æ¤œå‡º â†’ ãƒ‡ã‚£ã‚¹ã‚¯ç¢ºèª â†’ TOCèª­ã¿å–ã‚Š ã®å®Œå…¨ãƒ•ãƒ­ãƒ¼
    
 2. `ManualTest_DetectDrivesOnly`
-   - ƒhƒ‰ƒCƒuŒŸo‚Ì‚İ‚Ì’P‘ÌƒeƒXƒg
+   - ãƒ‰ãƒ©ã‚¤ãƒ–æ¤œå‡ºã®ã¿ã®å˜ä½“ãƒ†ã‚¹ãƒˆ
    
 3. `ManualTest_CheckDiscPresence`
-   - ƒfƒBƒXƒN‘}“üó‘Ô‚Ì‚İ‚Ì’P‘ÌƒeƒXƒg
+   - ãƒ‡ã‚£ã‚¹ã‚¯æŒ¿å…¥çŠ¶æ…‹ã®ã¿ã®å˜ä½“ãƒ†ã‚¹ãƒˆ
 
-**Às•û–@:**
+**å®Ÿè¡Œæ–¹æ³•:**
 ```bash
-# Skip‘®«‚ğíœ‚µ‚ÄÀs
+# Skipå±æ€§ã‚’å‰Šé™¤ã—ã¦å®Ÿè¡Œ
 dotnet test --filter "FullyQualifiedName~Phase2IntegrationTests"
 ```
 
-**Šú‘Ò‚³‚ê‚éo—Í—á:**
+**æœŸå¾…ã•ã‚Œã‚‹å‡ºåŠ›ä¾‹:**
 ```
 === Phase 2 Integration Test ===
 
@@ -180,47 +180,47 @@ Track List:
    ...
 ```
 
-### 5. Clean Architecture‚Ö‚Ì€‹’
+### 5. Clean Architectureã¸ã®æº–æ‹ 
 
-#### 5.1 ƒŒƒCƒ„[•ª—£
-| ‘w | À‘• | –ğŠ„ |
+#### 5.1 ãƒ¬ã‚¤ãƒ¤ãƒ¼åˆ†é›¢
+| å±¤ | å®Ÿè£… | å½¹å‰² |
 |----|------|------|
-| Domain | ErrorCodes | ƒGƒ‰[ƒR[ƒh’è‹` |
-| Application | IDriveDetectionService | PortiƒCƒ“ƒ^[ƒtƒF[ƒXj |
-| Infrastructure | WindowsCdDriveAdapter | AdapteriÀ‘•j |
-| Infrastructure | WindowsDriveDetectionService | ƒT[ƒrƒXÀ‘• |
+| Domain | ErrorCodes | ã‚¨ãƒ©ãƒ¼ã‚³ãƒ¼ãƒ‰å®šç¾© |
+| Application | IDriveDetectionService | Portï¼ˆã‚¤ãƒ³ã‚¿ãƒ¼ãƒ•ã‚§ãƒ¼ã‚¹ï¼‰ |
+| Infrastructure | WindowsCdDriveAdapter | Adapterï¼ˆå®Ÿè£…ï¼‰ |
+| Infrastructure | WindowsDriveDetectionService | ã‚µãƒ¼ãƒ“ã‚¹å®Ÿè£… |
 
-#### 5.2 ˆË‘¶ŠÖŒW‚Ì•ûŒü
+#### 5.2 ä¾å­˜é–¢ä¿‚ã®æ–¹å‘
 ```
-Infrastructure ¨ Application ¨ Domain
-iŠO‘¤‚©‚ç“à‘¤‚Öj
+Infrastructure â†’ Application â†’ Domain
+ï¼ˆå¤–å´ã‹ã‚‰å†…å´ã¸ï¼‰
 ```
 
-? **Šm”FÏ‚İ:**
-- Domain‚ÍŠO•”ˆË‘¶‚È‚µ
-- Application‚ÍDomain‚Ì‚İQÆ
-- Infrastructure‚ªApplication‚ÆDomain‚ğQÆ
+? **ç¢ºèªæ¸ˆã¿:**
+- Domainã¯å¤–éƒ¨ä¾å­˜ãªã—
+- Applicationã¯Domainã®ã¿å‚ç…§
+- InfrastructureãŒApplicationã¨Domainã‚’å‚ç…§
 
-### 6. ”ñ‹@”\—vŒ‚Ö‚Ì“K‡
+### 6. éæ©Ÿèƒ½è¦ä»¶ã¸ã®é©åˆ
 
-#### 6.1 •Ûç«iMaintainabilityj
-- ? **ƒn[ƒhƒEƒFƒA‚Ì’ŠÛ‰»**: ICdDriveƒCƒ“ƒ^[ƒtƒF[ƒX
-- ? **ƒeƒXƒ^ƒrƒŠƒeƒB**: NSubstitute‚Åƒ‚ƒbƒN‰Â”\
-- ? **ƒhƒƒCƒ“‚Ìƒˆ«**: Domain‘w‚ÉŠO•”ˆË‘¶‚È‚µ
+#### 6.1 ä¿å®ˆæ€§ï¼ˆMaintainabilityï¼‰
+- ? **ãƒãƒ¼ãƒ‰ã‚¦ã‚§ã‚¢ã®æŠ½è±¡åŒ–**: ICdDriveã‚¤ãƒ³ã‚¿ãƒ¼ãƒ•ã‚§ãƒ¼ã‚¹
+- ? **ãƒ†ã‚¹ã‚¿ãƒ“ãƒªãƒ†ã‚£**: NSubstituteã§ãƒ¢ãƒƒã‚¯å¯èƒ½
+- ? **ãƒ‰ãƒ¡ã‚¤ãƒ³ã®ç´”ç²‹æ€§**: Domainå±¤ã«å¤–éƒ¨ä¾å­˜ãªã—
 
-#### 6.2 M—Š«iReliabilityj
-- ? **SafeHandle**: ƒŠƒ\[ƒXƒŠ[ƒN–h~
-- ? **ResultŒ^**: ƒGƒ‰[ƒnƒ“ƒhƒŠƒ“ƒO‚ÌŒ^ˆÀ‘S«
-- ? **—áŠOˆÀ‘S**: usingƒXƒe[ƒgƒƒ“ƒg‚ÅŠmÀ‚ÈƒNƒŠ[ƒ“ƒAƒbƒv
+#### 6.2 ä¿¡é ¼æ€§ï¼ˆReliabilityï¼‰
+- ? **SafeHandle**: ãƒªã‚½ãƒ¼ã‚¹ãƒªãƒ¼ã‚¯é˜²æ­¢
+- ? **Resultå‹**: ã‚¨ãƒ©ãƒ¼ãƒãƒ³ãƒ‰ãƒªãƒ³ã‚°ã®å‹å®‰å…¨æ€§
+- ? **ä¾‹å¤–å®‰å…¨**: usingã‚¹ãƒ†ãƒ¼ãƒˆãƒ¡ãƒ³ãƒˆã§ç¢ºå®Ÿãªã‚¯ãƒªãƒ¼ãƒ³ã‚¢ãƒƒãƒ—
 
-#### 6.3 ƒpƒtƒH[ƒ}ƒ“ƒX
-- ? **”ñ“¯Šúˆ—**: Task.Run‚ÅƒoƒbƒNƒOƒ‰ƒEƒ“ƒhÀs
-- ? **CancellationToken**: ƒLƒƒƒ“ƒZƒ‹‰Â”\
-- ? **’¼ÚAPIŒÄ‚Ño‚µ**: ƒI[ƒo[ƒwƒbƒhÅ¬
+#### 6.3 ãƒ‘ãƒ•ã‚©ãƒ¼ãƒãƒ³ã‚¹
+- ? **éåŒæœŸå‡¦ç†**: Task.Runã§ãƒãƒƒã‚¯ã‚°ãƒ©ã‚¦ãƒ³ãƒ‰å®Ÿè¡Œ
+- ? **CancellationToken**: ã‚­ãƒ£ãƒ³ã‚»ãƒ«å¯èƒ½
+- ? **ç›´æ¥APIå‘¼ã³å‡ºã—**: ã‚ªãƒ¼ãƒãƒ¼ãƒ˜ãƒƒãƒ‰æœ€å°
 
-### 7. .NET 10 / C# 14‚ÌŠˆ—p
+### 7. .NET 10 / C# 14ã®æ´»ç”¨
 
-#### 7.1 g—p‚µ‚½ÅV‹@”\
+#### 7.1 ä½¿ç”¨ã—ãŸæœ€æ–°æ©Ÿèƒ½
 ```csharp
 // LibraryImport (P/Invoke source generator)
 [LibraryImport("kernel32.dll", SetLastError = true)]
@@ -236,16 +236,16 @@ var audioData = buffer[..(sectorCount * bytesPerSector)];
 $"Cannot open drive {DriveLetter}"
 ```
 
-### 8. ‹Zp“I‰Û‘è‚Æ‰ğŒˆ
+### 8. æŠ€è¡“çš„èª²é¡Œã¨è§£æ±º
 
-#### ‰Û‘è1: IntPtr‚ğusing‚Åg‚¦‚È‚¢
-**–â‘è:**
+#### èª²é¡Œ1: IntPtrã‚’usingã§ä½¿ãˆãªã„
+**å•é¡Œ:**
 ```csharp
-using var handle = OpenDrive(); // CS1674ƒGƒ‰[
+using var handle = OpenDrive(); // CS1674ã‚¨ãƒ©ãƒ¼
 ```
 
-**‰ğŒˆ:**
-SafeHandle‚ğŒp³‚µ‚½SafeDriveHandle‚ğì¬
+**è§£æ±º:**
+SafeHandleã‚’ç¶™æ‰¿ã—ãŸSafeDriveHandleã‚’ä½œæˆ
 ```csharp
 internal sealed class SafeDriveHandle : SafeHandleZeroOrMinusOneIsInvalid
 {
@@ -256,80 +256,80 @@ internal sealed class SafeDriveHandle : SafeHandleZeroOrMinusOneIsInvalid
 }
 ```
 
-#### ‰Û‘è2: TOC\‘¢‘Ì‚Ìƒp[ƒX
-**–â‘è:**
-- ‰Â•Ï’·”z—ñ‚Ìƒ}[ƒVƒƒƒŠƒ“ƒO
-- Lead-outƒgƒ‰ƒbƒN‚Ìˆµ‚¢
+#### èª²é¡Œ2: TOCæ§‹é€ ä½“ã®ãƒ‘ãƒ¼ã‚¹
+**å•é¡Œ:**
+- å¯å¤‰é•·é…åˆ—ã®ãƒãƒ¼ã‚·ãƒ£ãƒªãƒ³ã‚°
+- Lead-outãƒˆãƒ©ãƒƒã‚¯ã®æ‰±ã„
 
-**‰ğŒˆ:**
+**è§£æ±º:**
 ```csharp
-// ŒÅ’èƒTƒCƒY”z—ñi100ƒgƒ‰ƒbƒN•ªj
+// å›ºå®šã‚µã‚¤ã‚ºé…åˆ—ï¼ˆ100ãƒˆãƒ©ãƒƒã‚¯åˆ†ï¼‰
 [MarshalAs(UnmanagedType.ByValArray, SizeConst = 100)]
 public TRACK_DATA[] TrackData;
 
-// Lead-out‚©‚çÅIƒgƒ‰ƒbƒN‚ÌI—¹ƒtƒŒ[ƒ€‚ğæ“¾
+// Lead-outã‹ã‚‰æœ€çµ‚ãƒˆãƒ©ãƒƒã‚¯ã®çµ‚äº†ãƒ•ãƒ¬ãƒ¼ãƒ ã‚’å–å¾—
 var leadOut = toc.TrackData[lastTrack];
 endFrame = TocHelper.MsfToFrames(...);
 ```
 
-### 9. Ÿ‚ÌƒXƒeƒbƒv‚Ö‚Ì€”õó‹µ
+### 9. æ¬¡ã®ã‚¹ãƒ†ãƒƒãƒ—ã¸ã®æº–å‚™çŠ¶æ³
 
-- [x] WindowsCdDriveAdapterÀ‘•Š®—¹
-- [x] WindowsDriveDetectionServiceÀ‘•Š®—¹
-- [x] SafeHandleÀ‘•Š®—¹
-- [x] “‡ƒeƒXƒgì¬Š®—¹
-- [ ] À‹@‚Å‚Ì“®ìŠm”FiStep 2.5j
-- [ ] ¬‡ƒƒfƒBƒACD‚ÌƒeƒXƒgiStep 2.5j
-- [ ] ‰¹ºƒf[ƒ^“Ç‚İæ‚è‹@”\iPhase 3j
+- [x] WindowsCdDriveAdapterå®Ÿè£…å®Œäº†
+- [x] WindowsDriveDetectionServiceå®Ÿè£…å®Œäº†
+- [x] SafeHandleå®Ÿè£…å®Œäº†
+- [x] çµ±åˆãƒ†ã‚¹ãƒˆä½œæˆå®Œäº†
+- [ ] å®Ÿæ©Ÿã§ã®å‹•ä½œç¢ºèªï¼ˆStep 2.5ï¼‰
+- [ ] æ··åˆãƒ¡ãƒ‡ã‚£ã‚¢CDã®ãƒ†ã‚¹ãƒˆï¼ˆStep 2.5ï¼‰
+- [ ] éŸ³å£°ãƒ‡ãƒ¼ã‚¿èª­ã¿å–ã‚Šæ©Ÿèƒ½ï¼ˆPhase 3ï¼‰
 
-### 10. À‹@ƒeƒXƒg‚Ì€”õ
+### 10. å®Ÿæ©Ÿãƒ†ã‚¹ãƒˆã®æº–å‚™
 
-#### ƒeƒXƒgŠÂ‹«—vŒ
-- ? Windows 10 1809ˆÈ~
-- ? CD-ROMƒhƒ‰ƒCƒu
-- ? ‰¹ºCDi‚Å‚«‚ê‚ÎŠù’m‚ÌƒfƒBƒXƒNj
+#### ãƒ†ã‚¹ãƒˆç’°å¢ƒè¦ä»¶
+- ? Windows 10 1809ä»¥é™
+- ? CD-ROMãƒ‰ãƒ©ã‚¤ãƒ–
+- ? éŸ³å£°CDï¼ˆã§ãã‚Œã°æ—¢çŸ¥ã®ãƒ‡ã‚£ã‚¹ã‚¯ï¼‰
 
-#### „§ƒeƒXƒgƒfƒBƒXƒN
-1. **¤—p‰¹ŠyCD**: AccurateRip‚ÅŒŸØ‰Â”\
-2. **CD-Extra**: ¬‡ƒƒfƒBƒA‘Î‰‚ÌŠm”F
-3. **‚Ì‚ ‚éCD**: ƒGƒ‰[ƒnƒ“ƒhƒŠƒ“ƒO‚ÌŠm”F
+#### æ¨å¥¨ãƒ†ã‚¹ãƒˆãƒ‡ã‚£ã‚¹ã‚¯
+1. **å•†ç”¨éŸ³æ¥½CD**: AccurateRipã§æ¤œè¨¼å¯èƒ½
+2. **CD-Extra**: æ··åˆãƒ¡ãƒ‡ã‚£ã‚¢å¯¾å¿œã®ç¢ºèª
+3. **å‚·ã®ã‚ã‚‹CD**: ã‚¨ãƒ©ãƒ¼ãƒãƒ³ãƒ‰ãƒªãƒ³ã‚°ã®ç¢ºèª
 
-#### ƒeƒXƒgè‡
+#### ãƒ†ã‚¹ãƒˆæ‰‹é †
 ```bash
-# 1. Skip‘®«‚ğíœ
-# Phase2IntegrationTests.cs ‚ÌSkip‘®«‚ğƒRƒƒ“ƒgƒAƒEƒg
+# 1. Skipå±æ€§ã‚’å‰Šé™¤
+# Phase2IntegrationTests.cs ã®Skipå±æ€§ã‚’ã‚³ãƒ¡ãƒ³ãƒˆã‚¢ã‚¦ãƒˆ
 
-# 2. ƒeƒXƒgÀs
+# 2. ãƒ†ã‚¹ãƒˆå®Ÿè¡Œ
 dotnet test --filter "Phase2IntegrationTests"
 
-# 3. o—Í‚ğŠm”F
-# - ƒhƒ‰ƒCƒu‚ªŒŸo‚³‚ê‚é‚©
-# - ƒfƒBƒXƒN‚ª”F¯‚³‚ê‚é‚©
-# - TOC‚ª³‚µ‚­“Ç‚ß‚é‚©
-# - ƒgƒ‰ƒbƒN”EŠÔ‚ª³‚µ‚¢‚©
+# 3. å‡ºåŠ›ã‚’ç¢ºèª
+# - ãƒ‰ãƒ©ã‚¤ãƒ–ãŒæ¤œå‡ºã•ã‚Œã‚‹ã‹
+# - ãƒ‡ã‚£ã‚¹ã‚¯ãŒèªè­˜ã•ã‚Œã‚‹ã‹
+# - TOCãŒæ­£ã—ãèª­ã‚ã‚‹ã‹
+# - ãƒˆãƒ©ãƒƒã‚¯æ•°ãƒ»æ™‚é–“ãŒæ­£ã—ã„ã‹
 ```
 
 ---
 
-## Step 2.3 Š®—¹”»’è: ? PASS
+## Step 2.3 å®Œäº†åˆ¤å®š: ? PASS
 
-**”»’f——R:**
-- WindowsCdDriveAdapter‚ªd—l’Ê‚èÀ‘•Š®—¹
-- SafeHandle‚É‚æ‚éƒŠƒ\[ƒXŠÇ—‚ª“KØ
-- Clean Architecture‚ÌŒ´‘¥‚ğ…ç
-- ‘S30ƒeƒXƒg‚ª¬Œ÷
-- “‡ƒeƒXƒg‚ª€”õŠ®—¹
-- .NET 10‚ÌÅV‹@”\‚ğŠˆ—p
+**åˆ¤æ–­ç†ç”±:**
+- WindowsCdDriveAdapterãŒä»•æ§˜é€šã‚Šå®Ÿè£…å®Œäº†
+- SafeHandleã«ã‚ˆã‚‹ãƒªã‚½ãƒ¼ã‚¹ç®¡ç†ãŒé©åˆ‡
+- Clean Architectureã®åŸå‰‡ã‚’éµå®ˆ
+- å…¨30ãƒ†ã‚¹ãƒˆãŒæˆåŠŸ
+- çµ±åˆãƒ†ã‚¹ãƒˆãŒæº–å‚™å®Œäº†
+- .NET 10ã®æœ€æ–°æ©Ÿèƒ½ã‚’æ´»ç”¨
 
-**•i¿w•W:**
-| €–Ú | Œ‹‰Ê |
+**å“è³ªæŒ‡æ¨™:**
+| é …ç›® | çµæœ |
 |------|------|
-| ƒrƒ‹ƒhƒGƒ‰[ | 0 |
-| Œx | 0 |
-| ’P‘ÌƒeƒXƒg¬Œ÷—¦ | 100% (30/30) |
-| Clean Architecture€‹’ | ? |
-| SafeHandleÀ‘• | ? |
-| P/InvokeÀ‘• | ? |
+| ãƒ“ãƒ«ãƒ‰ã‚¨ãƒ©ãƒ¼ | 0 |
+| è­¦å‘Š | 0 |
+| å˜ä½“ãƒ†ã‚¹ãƒˆæˆåŠŸç‡ | 100% (30/30) |
+| Clean Architectureæº–æ‹  | ? |
+| SafeHandleå®Ÿè£… | ? |
+| P/Invokeå®Ÿè£… | ? |
 
-**Ÿ‚ÌƒAƒNƒVƒ‡ƒ“:**
-Step 2.4iƒGƒ‰[ƒnƒ“ƒhƒŠƒ“ƒO‚ÌŠg[j‚Ü‚½‚ÍStep 2.5iÀ‹@ƒeƒXƒgj‚Öi‚Ş€”õŠ®—¹
+**æ¬¡ã®ã‚¢ã‚¯ã‚·ãƒ§ãƒ³:**
+Step 2.4ï¼ˆã‚¨ãƒ©ãƒ¼ãƒãƒ³ãƒ‰ãƒªãƒ³ã‚°ã®æ‹¡å……ï¼‰ã¾ãŸã¯Step 2.5ï¼ˆå®Ÿæ©Ÿãƒ†ã‚¹ãƒˆï¼‰ã¸é€²ã‚€æº–å‚™å®Œäº†

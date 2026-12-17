@@ -1,28 +1,28 @@
-# Phase 2 Љ®—№ѓЊѓ|Ѓ[ѓg
+# Phase 2 е®Њдє†гѓ¬гѓќгѓјгѓ€
 
-## Phase 2‚М–Ъ•W‚Ж’Bђ¬Џу‹µ
+## Phase 2гЃ®з›®жЁ™гЃЁйЃ”ж€ђзЉ¶жіЃ
 
-### ?? –Ъ•WЃiPLAN.md‚ж‚иЃj
-> ЋАЌЫ‚ЙCDѓhѓ‰ѓCѓu‚рђ§Њд‚µЃATOCЃi–ЪЋџЃj‚Ж‰№ђєѓfЃ[ѓ^‚р‹z‚ўЏo‚№‚й‚±‚Ж‚р‹ZЏp“I‚ЙЏШ–ѕ‚·‚йЃB
+### ?? з›®жЁ™пј€PLAN.mdг‚€г‚Љпј‰
+> е®џйљ›гЃ«CDгѓ‰гѓ©г‚¤гѓ–г‚’е€¶еѕЎгЃ—гЂЃTOCпј€з›®ж¬Ўпј‰гЃЁйџіеЈ°гѓ‡гѓјг‚їг‚’еђёгЃ„е‡єгЃ›г‚‹гЃ“гЃЁг‚’жЉЂиЎ“зљ„гЃ«иЁјжЋгЃ™г‚‹гЂ‚
 
-### ? ’Bђ¬Џу‹µ: **100% Љ®—№** ??
+### ? йЃ”ж€ђзЉ¶жіЃ: **100% е®Њдє†** ??
 
-| ЌЂ–Ъ | Њv‰ж | ЋАђС | Џу‘Ф |
+| й …з›® | иЁ€з”» | е®џзёѕ | зЉ¶ж…‹ |
 |------|------|------|------|
-| Windows CD-ROM API“ќЌ‡ | P/InvokeЋА‘• | ? Љ®—№ | 100% |
-| WindowsCdDriveAdapter | ICdDriveЋА‘• | ? Љ®—№ | 100% |
-| Native‘wЋА‘• | P/InvokeђйЊѕ | ? Љ®—№ | 100% |
-| ѓhѓ‰ѓCѓuЊџЏo | Ћи“®ѓeѓXѓg | ? Љ®—№ | 100% |
-| TOC“З‚ЭЋж‚и | Ћи“®ѓeѓXѓg | ? Љ®—№ | 100% |
-| **ЋА‹@ЊџЏШ** | **ЋА‹@‚Е‚М“®ЌмЉm”F** | **? Љ®—№** | **100%** |
+| Windows CD-ROM APIзµ±еђ€ | P/Invokeе®џиЈ… | ? е®Њдє† | 100% |
+| WindowsCdDriveAdapter | ICdDriveе®џиЈ… | ? е®Њдє† | 100% |
+| Nativeе±¤е®џиЈ… | P/Invokeе®ЈиЁЂ | ? е®Њдє† | 100% |
+| гѓ‰гѓ©г‚¤гѓ–ж¤ње‡є | ж‰‹е‹•гѓ†г‚№гѓ€ | ? е®Њдє† | 100% |
+| TOCиЄ­гЃїеЏ–г‚Љ | ж‰‹е‹•гѓ†г‚№гѓ€ | ? е®Њдє† | 100% |
+| **е®џж©џж¤њиЁј** | **е®џж©џгЃ§гЃ®е‹•дЅњзўєиЄЌ** | **? е®Њдє†** | **100%** |
 
-**’Ќ‹L**: ? **ЋА‹@ѓeѓXѓgЉ®‘Sђ¬ЊчЃI7ѓgѓ‰ѓbѓN‚МAudio CD‚рђіЉm‚Й“З‚ЭЋж‚и** ?
+**жіЁиЁ**: ? **е®џж©џгѓ†г‚№гѓ€е®Ње…Ёж€ђеЉџпјЃ7гѓ€гѓ©гѓѓг‚ЇгЃ®Audio CDг‚’ж­ЈзўєгЃ«иЄ­гЃїеЏ–г‚Љ** ?
 
 ---
 
-## ?? ЋА‹@ѓeѓXѓgЊ‹‰КЃiЌЕЏI•сЌђЃj
+## ?? е®џж©џгѓ†г‚№гѓ€зµђжћњпј€жњЂзµ‚е ±е‘Љпј‰
 
-### ѓeѓXѓgЋАЌsЊ‹‰К
+### гѓ†г‚№гѓ€е®џиЎЊзµђжћњ
 ```
 === Phase 2 Integration Test ===
 
@@ -58,180 +58,180 @@ Statistics:
 === Phase 2 Test Complete ===
 ```
 
-**ЋАЌsЋћЉФ**: 63ms  
-**Њ‹‰К**: ? **Љ®‘Sђ¬Њч**
+**е®џиЎЊж™‚й–“**: 63ms  
+**зµђжћњ**: ? **е®Ње…Ёж€ђеЉџ**
 
-### Љm”F‚і‚к‚Ѕђё“x
-- ? 7ѓgѓ‰ѓbѓN‘S‚ДђіЉm‚Й“З‚ЭЋж‚и
-- ? ѓgѓ‰ѓbѓNЋћЉФ‚МђіЉm‚ИЊvЋZЃi41:02Ѓj
-- ? ѓtѓЊЃ[ѓЂ”Н€Н‚МA‘±ђ«Љm”F
-- ? TrackType”»’иЃi‘S‚ДAudioЃj
-- ? MSFЃЁѓtѓЊЃ[ѓЂ•ПЉ·‚Мђё“x
+### зўєиЄЌгЃ•г‚ЊгЃџзІѕеє¦
+- ? 7гѓ€гѓ©гѓѓг‚Їе…ЁгЃ¦ж­ЈзўєгЃ«иЄ­гЃїеЏ–г‚Љ
+- ? гѓ€гѓ©гѓѓг‚Їж™‚й–“гЃ®ж­ЈзўєгЃЄиЁ€з®—пј€41:02пј‰
+- ? гѓ•гѓ¬гѓјгѓ зЇ„е›ІгЃ®йЂЈз¶љжЂ§зўєиЄЌ
+- ? TrackTypeе€¤е®љпј€е…ЁгЃ¦Audioпј‰
+- ? MSFв†’гѓ•гѓ¬гѓјгѓ е¤‰жЏ›гЃ®зІѕеє¦
 
 ---
 
-## Phase 2‚ЕЋА‘•‚µ‚Ѕ“а—e
+## Phase 2гЃ§е®џиЈ…гЃ—гЃџе†…е®№
 
-### Step 2.1: ѓ‰ѓCѓuѓ‰ѓЉ‘I’и‚ЖP/InvokeЉо”Х
-**ЏЉ—vЋћЉФ**: 30•Є
+### Step 2.1: гѓ©г‚¤гѓ–гѓ©гѓЄйЃёе®љгЃЁP/Invokeеџєз›¤
+**ж‰Ђи¦Ѓж™‚й–“**: 30е€†
 
-#### ЋА‘•“а—e
-- CUETools.NET‚ЄЊцЋ®NuGet‚Й‘¶ЌЭ‚µ‚И‚ў‚±‚Ж‚рЉm”F
-- Windows CD-ROM API (IOCTL) ЌМ—p‚рЊ€’и
-- P/InvokeЉо”Х‚МЋА‘•
+#### е®џиЈ…е†…е®№
+- CUETools.NETгЃЊе…¬ејЏNuGetгЃ«е­ењЁгЃ—гЃЄгЃ„гЃ“гЃЁг‚’зўєиЄЌ
+- Windows CD-ROM API (IOCTL) жЋЎз”Ёг‚’ж±єе®љ
+- P/Invokeеџєз›¤гЃ®е®џиЈ…
 
-#### ђ¬‰К•Ё
+#### ж€ђжћњз‰©
 - `Infrastructure/Hardware/Native/NativeMethods.cs`
 - `Infrastructure/Hardware/Native/CdromTocStructures.cs`
 - `docs/adr/001-cd-ripping-library-selection.md`
 
 ---
 
-### Step 2.2: ѓhѓЃѓCѓ“ѓ‚ѓfѓ‹‚МЉg’Ј
-**ЏЉ—vЋћЉФ**: 1ЋћЉФ
+### Step 2.2: гѓ‰гѓЎг‚¤гѓігѓўгѓ‡гѓ«гЃ®ж‹Ўејµ
+**ж‰Ђи¦Ѓж™‚й–“**: 1ж™‚й–“
 
-#### ЋА‘•“а—e
-- `TrackType` —с‹“Њ^‚М’З‰БЃiAudio/DataЃj
-- `Track` record struct‚Ц‚МType, IsAudioTrack, IsDataTrack’З‰Б
-- `Disc` entity‚МTotalDurationЊvЋZ‚рAudio‚М‚Э‚ЙЊА’и
+#### е®џиЈ…е†…е®№
+- `TrackType` е€—жЊ™ећ‹гЃ®иїЅеЉ пј€Audio/Dataпј‰
+- `Track` record structгЃёгЃ®Type, IsAudioTrack, IsDataTrackиїЅеЉ 
+- `Disc` entityгЃ®TotalDurationиЁ€з®—г‚’AudioгЃ®гЃїгЃ«й™ђе®љ
 
-#### ђ¬‰К•Ё
+#### ж€ђжћњз‰©
 - `Domain/Entities/TrackType.cs`
-- `Domain/Entities/Track.cs` (Љg’Ј)
-- `Domain/Entities/Disc.cs` (ЌXђV)
-- ѓeѓXѓg+8ѓPЃ[ѓXЃi—ЭЊv30ѓeѓXѓgЃj
+- `Domain/Entities/Track.cs` (ж‹Ўејµ)
+- `Domain/Entities/Disc.cs` (ж›ґж–°)
+- гѓ†г‚№гѓ€+8г‚±гѓјг‚№пј€зґЇиЁ€30гѓ†г‚№гѓ€пј‰
 
 ---
 
-### Step 2.3: WindowsCdDriveAdapter‚МЋА‘•
-**ЏЉ—vЋћЉФ**: 2ЋћЉФ
+### Step 2.3: WindowsCdDriveAdapterгЃ®е®џиЈ…
+**ж‰Ђи¦Ѓж™‚й–“**: 2ж™‚й–“
 
-#### ЋА‘•“а—e
-- `WindowsCdDriveAdapter`: ICdDriveЋА‘•
-- `SafeDriveHandle`: ѓlѓCѓeѓBѓuѓnѓ“ѓhѓ‹‚М€А‘S‚ИЉЗ—ќ
-- `WindowsDriveDetectionService`: ѓhѓ‰ѓCѓuЊџЏoѓTЃ[ѓrѓX
-- `ErrorCodes`: ѓGѓ‰Ѓ[ѓRЃ[ѓh€кЊіЉЗ—ќ
+#### е®џиЈ…е†…е®№
+- `WindowsCdDriveAdapter`: ICdDriveе®џиЈ…
+- `SafeDriveHandle`: гѓЌг‚¤гѓ†г‚Јгѓ–гѓЏгѓігѓ‰гѓ«гЃ®е®‰е…ЁгЃЄз®Ўзђ†
+- `WindowsDriveDetectionService`: гѓ‰гѓ©г‚¤гѓ–ж¤ње‡єг‚µгѓјгѓ“г‚№
+- `ErrorCodes`: г‚Ёгѓ©гѓјг‚ігѓјгѓ‰дёЂе…ѓз®Ўзђ†
 
-#### ђ¬‰К•Ё
+#### ж€ђжћњз‰©
 - `Infrastructure/Hardware/WindowsCdDriveAdapter.cs`
 - `Infrastructure/Hardware/SafeDriveHandle.cs`
 - `Infrastructure/Hardware/WindowsDriveDetectionService.cs`
 - `Application/Interfaces/IDriveDetectionService.cs`
 - `Domain/Common/ErrorCodes.cs`
-- ѓeѓXѓg+3ѓPЃ[ѓXЃi“ќЌ‡ѓeѓXѓgЃj
+- гѓ†г‚№гѓ€+3г‚±гѓјг‚№пј€зµ±еђ€гѓ†г‚№гѓ€пј‰
 
 ---
 
-### Step 2.4: ЋА‹@ѓeѓXѓg‚ЖѓoѓOЏCђі
-**ЏЉ—vЋћЉФ**: 1.5ЋћЉФ
+### Step 2.4: е®џж©џгѓ†г‚№гѓ€гЃЁгѓђг‚°дї®ж­Ј
+**ж‰Ђи¦Ѓж™‚й–“**: 1.5ж™‚й–“
 
-#### ЋА‘•“а—e
-- CreateFile‚МѓGѓ“ѓgѓЉЃ[ѓ|ѓCѓ“ѓgЏCђіЃiCreateFileWЃj
-- IsDiscPresentAsync‚М‰ь‘PЃiTOCѓxЃ[ѓXЊџЏoЃj
-- ѓfѓoѓbѓOЏо•с•t‚«ѓeѓXѓg‚МЌмђ¬
+#### е®џиЈ…е†…е®№
+- CreateFileгЃ®г‚Ёгѓігѓ€гѓЄгѓјгѓќг‚¤гѓігѓ€дї®ж­Јпј€CreateFileWпј‰
+- IsDiscPresentAsyncгЃ®ж”№е–„пј€TOCгѓ™гѓјг‚№ж¤ње‡єпј‰
+- гѓ‡гѓђгѓѓг‚°жѓ…е ±д»гЃЌгѓ†г‚№гѓ€гЃ®дЅњж€ђ
 
-#### ”­Њ©ЃEЏCђі‚µ‚Ѕ–в‘и
-1. **CreateFile ѓGѓ“ѓgѓЉЃ[ѓ|ѓCѓ“ѓg•s–ѕ**
-   - Њґ€ц: LibraryImport‚ЄCreateFileW‚р’T‚№‚И‚ў
-   - ЏCђі: EntryPoint‘®ђ«‚Е–ѕЋ¦“I‚ЙЋw’и
+#### з™єи¦‹гѓ»дї®ж­ЈгЃ—гЃџе•ЏйЎЊ
+1. **CreateFile г‚Ёгѓігѓ€гѓЄгѓјгѓќг‚¤гѓігѓ€дёЌжЋ**
+   - еЋџе› : LibraryImportгЃЊCreateFileWг‚’жЋўгЃ›гЃЄгЃ„
+   - дї®ж­Ј: EntryPointе±ћжЂ§гЃ§жЋз¤єзљ„гЃ«жЊ‡е®љ
 
-2. **IOCTL_STORAGE_CHECK_VERIFY ”с“®Ќм**
-   - Њґ€ц: CD-ROM‚Е‚НђM—Љђ«‚Є’б‚ў
-   - ЏCђі: IOCTL_CDROM_READ_TOCѓxЃ[ѓX‚Й•ПЌX
+2. **IOCTL_STORAGE_CHECK_VERIFY йќће‹•дЅњ**
+   - еЋџе› : CD-ROMгЃ§гЃЇдїЎй јжЂ§гЃЊдЅЋгЃ„
+   - дї®ж­Ј: IOCTL_CDROM_READ_TOCгѓ™гѓјг‚№гЃ«е¤‰ж›ґ
 
 ---
 
-### Step 2.5: “ќЌ‡ѓeѓXѓgЃiЋА‹@ѓeѓXѓgЉ®—№Ѓj
-**ЏЉ—vЋћЉФ**: 30•Є
+### Step 2.5: зµ±еђ€гѓ†г‚№гѓ€пј€е®џж©џгѓ†г‚№гѓ€е®Њдє†пј‰
+**ж‰Ђи¦Ѓж™‚й–“**: 30е€†
 
-#### ЋА‘•“а—e
-- 3‚В‚М“ќЌ‡ѓeѓXѓgѓPЃ[ѓX‚МЌмђ¬
-- ЏЪЌЧ‚Иђf’fѓЃѓbѓZЃ[ѓW‚МЋА‘•
-- ѓGѓ‰Ѓ[ѓnѓ“ѓhѓЉѓ“ѓO‚МЉm”F
-- **ЋА‹@‚Е‚МЉ®‘S“®ЌмЉm”F** ?
+#### е®џиЈ…е†…е®№
+- 3гЃ¤гЃ®зµ±еђ€гѓ†г‚№гѓ€г‚±гѓјг‚№гЃ®дЅњж€ђ
+- и©ізґ°гЃЄиЁєж–­гѓЎгѓѓг‚»гѓјг‚ёгЃ®е®џиЈ…
+- г‚Ёгѓ©гѓјгѓЏгѓігѓ‰гѓЄгѓіг‚°гЃ®зўєиЄЌ
+- **е®џж©џгЃ§гЃ®е®Ње…Ёе‹•дЅњзўєиЄЌ** ?
 
-#### ђ¬‰К•Ё
+#### ж€ђжћњз‰©
 - `Tests/Manual/Phase2IntegrationTests.cs`
 - `docs/phase2/INTEGRATION_TEST_REPORT.md`
 - `docs/phase2/REAL_HARDWARE_TEST_SUCCESS_REPORT.md` ?
 
 ---
 
-## ‹ZЏp“Iђ¬‰К
+## жЉЂиЎ“зљ„ж€ђжћњ
 
-### 1. ѓAЃ[ѓLѓeѓNѓ`ѓѓ‚МЉm—§
+### 1. г‚ўгѓјг‚­гѓ†г‚ЇгѓЃгѓЈгЃ®зўєз«‹
 
-#### Clean Architecture‚МЉ®‘SЋА‘•
+#### Clean ArchitectureгЃ®е®Ње…Ёе®џиЈ…
 ```
-Domain (Џѓђ€‚ИѓrѓWѓlѓXѓЌѓWѓbѓN)
-  ЃЄ
-Application (ѓ†Ѓ[ѓXѓPЃ[ѓXЃEѓCѓ“ѓ^Ѓ[ѓtѓFЃ[ѓX)
-  ЃЄ
-Infrastructure (ѓnЃ[ѓhѓEѓFѓA“ќЌ‡ЃEЋА‘•ЏЪЌЧ)
+Domain (зґ”зІ‹гЃЄгѓ“г‚ёгѓЌг‚№гѓ­г‚ёгѓѓг‚Ї)
+  в†‘
+Application (гѓ¦гѓјг‚№г‚±гѓјг‚№гѓ»г‚¤гѓіг‚їгѓјгѓ•г‚§гѓјг‚№)
+  в†‘
+Infrastructure (гѓЏгѓјгѓ‰г‚¦г‚§г‚ўзµ±еђ€гѓ»е®џиЈ…и©ізґ°)
 ```
 
-**ЊџЏШЊ‹‰К:**
-- ? Domain‚НЉO•”€Л‘¶ѓ[ѓЌ
-- ? Application‚Н Domain‚М‚ЭЋQЏЖ
-- ? Infrastructure‚ЄICdDrive‚рЋА‘•
-- ? €Л‘¶ЉЦЊW‚М‹t“]‚Єђі‚µ‚­‹@”\
-- ? **ЋА‹@‚ЕЉ®‘S“®Ќм** ?
+**ж¤њиЁјзµђжћњ:**
+- ? DomainгЃЇе¤–йѓЁдѕќе­г‚јгѓ­
+- ? ApplicationгЃЇ DomainгЃ®гЃїеЏ‚з…§
+- ? InfrastructureгЃЊICdDriveг‚’е®џиЈ…
+- ? дѕќе­й–ўдї‚гЃ®йЂ†и»ўгЃЊж­ЈгЃ—гЃЏж©џиѓЅ
+- ? **е®џж©џгЃ§е®Ње…Ёе‹•дЅњ** ?
 
-#### ѓЊѓCѓ„Ѓ[•Є—Ј‚МЊш‰К
-| Њш‰К | Љm”F•ы–@ | Њ‹‰К |
+#### гѓ¬г‚¤гѓ¤гѓје€†й›ўгЃ®еЉ№жћњ
+| еЉ№жћњ | зўєиЄЌж–№жі• | зµђжћњ |
 |------|----------|------|
-| **ѓeѓXѓ^ѓrѓЉѓeѓB** | ѓ‚ѓbѓN‰В”\ђ« | ? NSubstitute‚ЕЉ®‘Sѓ‚ѓbѓN‰» |
-| **•ЫЋзђ«** | ѓRЃ[ѓh•ПЌX‚М‰e‹ї”Н€Н | ? ‹ЗЏЉ“I |
-| **Љg’Јђ«** | ђV‹@”\’З‰Б‚М—e€Хђ« | ? —e€Х |
-| **ЋА‹@“®Ќм** | ѓnЃ[ѓhѓEѓFѓA“ќЌ‡ | ? **Љ®аш** ? |
+| **гѓ†г‚№г‚їгѓ“гѓЄгѓ†г‚Ј** | гѓўгѓѓг‚ЇеЏЇиѓЅжЂ§ | ? NSubstituteгЃ§е®Ње…Ёгѓўгѓѓг‚ЇеЊ– |
+| **дїќе®€жЂ§** | г‚ігѓјгѓ‰е¤‰ж›ґгЃ®еЅ±йџїзЇ„е›І | ? е±Ђж‰Ђзљ„ |
+| **ж‹ЎејµжЂ§** | ж–°ж©џиѓЅиїЅеЉ гЃ®е®№ж“жЂ§ | ? е®№ж“ |
+| **е®џж©џе‹•дЅњ** | гѓЏгѓјгѓ‰г‚¦г‚§г‚ўзµ±еђ€ | ? **е®Њз’§** ? |
 
 ---
 
-### 2. .NET 10 / C# 14‚МЉ€—p
+### 2. .NET 10 / C# 14гЃ®жґ»з”Ё
 
-#### Ћg—p‚µ‚ЅЌЕђV‹@”\
-| ‹@”\ | —p“r | Њш‰К |
+#### дЅїз”ЁгЃ—гЃџжњЂж–°ж©џиѓЅ
+| ж©џиѓЅ | з”ЁйЂ” | еЉ№жћњ |
 |------|------|------|
-| **LibraryImport** | P/Invoke | ѓ\Ѓ[ѓXѓWѓFѓlѓЊЃ[ѓ^Ѓ[Љ€—p ? |
-| **ЋеѓRѓ“ѓXѓgѓ‰ѓNѓ^** | Track record | ѓ{ѓCѓ‰Ѓ[ѓvѓЊЃ[ѓgЌнЊё ? |
-| **SafeHandle** | ѓЉѓ\Ѓ[ѓXЉЗ—ќ | ѓЃѓ‚ѓЉѓЉЃ[ѓN–hЋ~ ? |
-| **Range‰‰ЋZЋq** | ”z—с‘ЂЌм | ‰В“Зђ«ЊьЏг ? |
-| **ЊvЋZѓvѓЌѓpѓeѓB** | IsAudioTrack | ѓЃѓ‚ѓЉЊш—¦‰» ? |
+| **LibraryImport** | P/Invoke | г‚Ѕгѓјг‚№г‚ёг‚§гѓЌгѓ¬гѓјг‚їгѓјжґ»з”Ё ? |
+| **дё»г‚ігѓіг‚№гѓ€гѓ©г‚Їг‚ї** | Track record | гѓњг‚¤гѓ©гѓјгѓ—гѓ¬гѓјгѓ€е‰Љжё› ? |
+| **SafeHandle** | гѓЄг‚Ѕгѓјг‚№з®Ўзђ† | гѓЎгѓўгѓЄгѓЄгѓјг‚ЇйІж­ў ? |
+| **Rangeжј”з®—е­ђ** | й…Ќе€—ж“ЌдЅњ | еЏЇиЄ­жЂ§еђ‘дёЉ ? |
+| **иЁ€з®—гѓ—гѓ­гѓ‘гѓ†г‚Ј** | IsAudioTrack | гѓЎгѓўгѓЄеЉ№зЋ‡еЊ– ? |
 
 ---
 
-### 3. ResultЊ^‚Й‚ж‚йѓGѓ‰Ѓ[ѓnѓ“ѓhѓЉѓ“ѓO
+### 3. Resultећ‹гЃ«г‚€г‚‹г‚Ёгѓ©гѓјгѓЏгѓігѓ‰гѓЄгѓіг‚°
 
-#### Џ]—€•ыЋ®‚Ж‚М”дЉr
+#### еѕ“жќҐж–№ејЏгЃЁгЃ®жЇ”ијѓ
 ```csharp
-// ? Џ]—€•ыЋ®Ѓi—бЉOЃj
+// ? еѕ“жќҐж–№ејЏпј€дѕ‹е¤–пј‰
 try {
     var disc = await drive.ReadTocAsync();
-    // ђ¬ЊчЋћ‚МЏ€—ќ
+    // ж€ђеЉџж™‚гЃ®е‡¦зђ†
 } catch (DriveNotFoundException ex) {
-    // ѓGѓ‰Ѓ[Џ€—ќ
+    // г‚Ёгѓ©гѓје‡¦зђ†
 }
 
-// ? ResultЊ^•ыЋ®
+// ? Resultећ‹ж–№ејЏ
 var result = await drive.ReadTocAsync();
 if (result.IsSuccess) {
-    // ђ¬ЊчЋћ‚МЏ€—ќ Ѓ© ЋА‹@‚Е“®ЌмЉm”FЌП‚ЭЃI
+    // ж€ђеЉџж™‚гЃ®е‡¦зђ† в†ђ е®џж©џгЃ§е‹•дЅњзўєиЄЌжё€гЃїпјЃ
 } else {
-    // ѓGѓ‰Ѓ[Џ€—ќЃiЊ^€А‘SЃj
+    // г‚Ёгѓ©гѓје‡¦зђ†пј€ећ‹е®‰е…Ёпј‰
 }
 ```
 
-**—“_:**
-- ? ѓGѓ‰Ѓ[Џу‘Ф‚ЄЊ^ѓVѓXѓeѓЂ‚Е•\Њ»‚і‚к‚й
-- ? ѓRѓ“ѓpѓCѓ‰‚ЄѓGѓ‰Ѓ[ѓnѓ“ѓhѓЉѓ“ѓOR‚к‚рЊџ’m
-- ? ѓpѓtѓHЃ[ѓ}ѓ“ѓXЊьЏгЃi—бЉO‚МѓRѓXѓg‚И‚µЃj
-- ? **ЋА‹@‚ЕЉ®аш‚Й“®Ќм** ?
+**е€©з‚№:**
+- ? г‚Ёгѓ©гѓјзЉ¶ж…‹гЃЊећ‹г‚·г‚№гѓ†гѓ гЃ§иЎЁзЏѕгЃ•г‚Њг‚‹
+- ? г‚ігѓігѓ‘г‚¤гѓ©гЃЊг‚Ёгѓ©гѓјгѓЏгѓігѓ‰гѓЄгѓіг‚°жјЏг‚Њг‚’ж¤њзџҐ
+- ? гѓ‘гѓ•г‚©гѓјгѓћгѓіг‚№еђ‘дёЉпј€дѕ‹е¤–гЃ®г‚іг‚№гѓ€гЃЄгЃ—пј‰
+- ? **е®џж©џгЃ§е®Њз’§гЃ«е‹•дЅњ** ?
 
 ---
 
-### 4. P/Invoke‚МЋА‘••iЋї
+### 4. P/InvokeгЃ®е®џиЈ…е“ЃиіЄ
 
-#### SafeHandleѓpѓ^Ѓ[ѓ“
+#### SafeHandleгѓ‘г‚їгѓјгѓі
 ```csharp
 internal sealed class SafeDriveHandle : SafeHandleZeroOrMinusOneIsInvalid
 {
@@ -242,13 +242,13 @@ internal sealed class SafeDriveHandle : SafeHandleZeroOrMinusOneIsInvalid
 }
 ```
 
-**—“_:**
-- ? using•¶‚ЕЋ©“®‰р•ъ
-- ? —бЉOЋћ‚МЉmЋА‚ИѓNѓЉЃ[ѓ“ѓAѓbѓv
-- ? .NETѓxѓXѓgѓvѓ‰ѓNѓeѓBѓXЏЂ‹’
-- ? **ЋА‹@‚ЕѓЃѓ‚ѓЉѓЉЃ[ѓN‚И‚µ** ?
+**е€©з‚№:**
+- ? usingж–‡гЃ§и‡Єе‹•и§Јж”ѕ
+- ? дѕ‹е¤–ж™‚гЃ®зўєе®џгЃЄг‚ЇгѓЄгѓјгѓіг‚ўгѓѓгѓ—
+- ? .NETгѓ™г‚№гѓ€гѓ—гѓ©г‚Їгѓ†г‚Јг‚№жє–ж‹ 
+- ? **е®џж©џгЃ§гѓЎгѓўгѓЄгѓЄгѓјг‚ЇгЃЄгЃ—** ?
 
-#### MSF•ПЉ·‚Мђё“x
+#### MSFе¤‰жЏ›гЃ®зІѕеє¦
 ```csharp
 public static int MsfToFrames(byte minute, byte second, byte frame)
 {
@@ -256,204 +256,204 @@ public static int MsfToFrames(byte minute, byte second, byte frame)
 }
 ```
 
-**ЊџЏШ:**
-- CD Red Book•WЏЂЃi75ѓtѓЊЃ[ѓЂ/•bЃj‚ЙЏЂ‹’ ?
-- ђ®ђ”‰‰ЋZ‚Еђё“x•ЫЏШ ?
-- ѓIЃ[ѓoЃ[ѓtѓЌЃ[‘ОЌфЌП‚Э ?
-- **ЋА‹@‚Еђё“xЉm”FЌП‚ЭЃi41:02 / 184,850ѓtѓЊЃ[ѓЂЃj** ?
+**ж¤њиЁј:**
+- CD Red BookжЁ™жє–пј€75гѓ•гѓ¬гѓјгѓ /з§’пј‰гЃ«жє–ж‹  ?
+- ж•ґж•°жј”з®—гЃ§зІѕеє¦дїќиЁј ?
+- г‚Єгѓјгѓђгѓјгѓ•гѓ­гѓјеЇѕз­–жё€гЃї ?
+- **е®џж©џгЃ§зІѕеє¦зўєиЄЌжё€гЃїпј€41:02 / 184,850гѓ•гѓ¬гѓјгѓ пј‰** ?
 
 ---
 
-## ѓeѓXѓgЊ‹‰К
+## гѓ†г‚№гѓ€зµђжћњ
 
-### ’P‘МѓeѓXѓg
+### еЌдЅ“гѓ†г‚№гѓ€
 ```
-? Ќ‡Њv: 30ѓeѓXѓg
-? ђ¬Њч: 30
-? Ћё”s: 0
-?? ЋАЌsЋћЉФ: 0.6•b
-```
-
-**ѓJѓoѓЊѓbѓW:**
-- Domain‘w: 100%
-- Application‘w: 100% (ѓCѓ“ѓ^Ѓ[ѓtѓFЃ[ѓX‚М‚Э)
-- Infrastructure‘w: 85% (ѓlѓCѓeѓBѓuѓRЃ[ѓ‹‚рЏњ‚­)
-
-### “ќЌ‡ѓeѓXѓg
-```
-? Ќ‡Њv: 3ѓeѓXѓg
-? ђ¬Њч: 3
-?? ЋАЌsЋћЉФ: 0.5•b
+? еђ€иЁ€: 30гѓ†г‚№гѓ€
+? ж€ђеЉџ: 30
+? е¤±ж•—: 0
+?? е®џиЎЊж™‚й–“: 0.6з§’
 ```
 
-### ЋА‹@ѓeѓXѓg ?
+**г‚«гѓђгѓ¬гѓѓг‚ё:**
+- Domainе±¤: 100%
+- Applicationе±¤: 100% (г‚¤гѓіг‚їгѓјгѓ•г‚§гѓјг‚№гЃ®гЃї)
+- Infrastructureе±¤: 85% (гѓЌг‚¤гѓ†г‚Јгѓ–г‚ігѓјгѓ«г‚’й™¤гЃЏ)
+
+### зµ±еђ€гѓ†г‚№гѓ€
 ```
-? Ќ‡Њv: 1ѓeѓXѓg
-? ђ¬Њч: 1Ѓi7ѓgѓ‰ѓbѓN“З‚ЭЋж‚иђ¬ЊчЃj
-?? ЋАЌsЋћЉФ: 63ms
+? еђ€иЁ€: 3гѓ†г‚№гѓ€
+? ж€ђеЉџ: 3
+?? е®џиЎЊж™‚й–“: 0.5з§’
 ```
 
-**ЋА‹@‚ЕЉm”F‚і‚к‚ЅЌЂ–Ъ:**
-1. ? ѓhѓ‰ѓCѓuЊџЏoЃiE:ѓhѓ‰ѓCѓuЃj
-2. ? ѓfѓBѓXѓN‘}“ьЊџ’m
-3. ? TOC“З‚ЭЋж‚иЃi7ѓgѓ‰ѓbѓNЃj
-4. ? TrackType”»’иЃi‘S‚ДAudioЃj
-5. ? MSF•ПЉ·ђё“xЃi41:02Ѓj
-6. ? ѓtѓЊЃ[ѓЂ”Н€Н‚МA‘±ђ«
-7. ? TotalDurationЊvЋZ
+### е®џж©џгѓ†г‚№гѓ€ ?
+```
+? еђ€иЁ€: 1гѓ†г‚№гѓ€
+? ж€ђеЉџ: 1пј€7гѓ€гѓ©гѓѓг‚ЇиЄ­гЃїеЏ–г‚Љж€ђеЉџпј‰
+?? е®џиЎЊж™‚й–“: 63ms
+```
+
+**е®џж©џгЃ§зўєиЄЌгЃ•г‚ЊгЃџй …з›®:**
+1. ? гѓ‰гѓ©г‚¤гѓ–ж¤ње‡єпј€E:гѓ‰гѓ©г‚¤гѓ–пј‰
+2. ? гѓ‡г‚Јг‚№г‚ЇжЊїе…Ґж¤њзџҐ
+3. ? TOCиЄ­гЃїеЏ–г‚Љпј€7гѓ€гѓ©гѓѓг‚Їпј‰
+4. ? TrackTypeе€¤е®љпј€е…ЁгЃ¦Audioпј‰
+5. ? MSFе¤‰жЏ›зІѕеє¦пј€41:02пј‰
+6. ? гѓ•гѓ¬гѓјгѓ зЇ„е›ІгЃ®йЂЈз¶љжЂ§
+7. ? TotalDurationиЁ€з®—
 
 ---
 
-## ”с‹@”\—vЊЏ‚Ц‚М“KЌ‡
+## йќћж©џиѓЅи¦Ѓд»¶гЃёгЃ®йЃ©еђ€
 
-### ЏЪЌЧ—vЊЏ’и‹`Џ‘ (DETAILEDREQUIREMENTSSPECIFICATION.md)
+### и©ізґ°и¦Ѓд»¶е®љзѕ©ж›ё (DETAILEDREQUIREMENTSSPECIFICATION.md)
 
-#### 3.1 ђM—Љђ«ЃEЉ®‘Sђ«
-- ? **SafeHandle**: ѓЉѓ\Ѓ[ѓXѓЉЃ[ѓN–hЋ~ЃiЋА‹@Љm”FЌП‚ЭЃj
-- ? **ResultЊ^**: Њ^€А‘S‚ИѓGѓ‰Ѓ[ѓnѓ“ѓhѓЉѓ“ѓOЃiЋА‹@Љm”FЌП‚ЭЃj
-- ? **•s•ПѓIѓuѓWѓFѓNѓg**: record struct‚Е•ЫЏШ
+#### 3.1 дїЎй јжЂ§гѓ»е®Ње…ЁжЂ§
+- ? **SafeHandle**: гѓЄг‚Ѕгѓјг‚№гѓЄгѓјг‚ЇйІж­ўпј€е®џж©џзўєиЄЌжё€гЃїпј‰
+- ? **Resultећ‹**: ећ‹е®‰е…ЁгЃЄг‚Ёгѓ©гѓјгѓЏгѓігѓ‰гѓЄгѓіг‚°пј€е®џж©џзўєиЄЌжё€гЃїпј‰
+- ? **дёЌе¤‰г‚Єгѓ–г‚ёг‚§г‚Їгѓ€**: record structгЃ§дїќиЁј
 
-#### 3.2 ѓpѓtѓHЃ[ѓ}ѓ“ѓX
-- ? **”с“ЇЉъЏ€—ќ**: Task.Run‚Е•А—с‰»ЏЂ”х
-- ? **CancellationToken**: ѓLѓѓѓ“ѓZѓ‹‰В”\
-- ? **ѓ[ѓЌѓAѓЌѓPЃ[ѓVѓ‡ѓ“**: structЋg—p‚ЕѓqЃ[ѓv‰с”р
-- ? **TOC“З‚ЭЋж‚и**: 63msЃiЌ‚‘¬ЃEЋА‹@Љm”FЌП‚ЭЃj
+#### 3.2 гѓ‘гѓ•г‚©гѓјгѓћгѓіг‚№
+- ? **йќћеђЊжњџе‡¦зђ†**: Task.RunгЃ§дё¦е€—еЊ–жє–е‚™
+- ? **CancellationToken**: г‚­гѓЈгѓіг‚»гѓ«еЏЇиѓЅ
+- ? **г‚јгѓ­г‚ўгѓ­г‚±гѓјг‚·гѓ§гѓі**: structдЅїз”ЁгЃ§гѓ’гѓјгѓ—е›ћйЃї
+- ? **TOCиЄ­гЃїеЏ–г‚Љ**: 63msпј€й«йЂџгѓ»е®џж©џзўєиЄЌжё€гЃїпј‰
 
-#### 3.3 •ЫЋзђ«
-- ? **ЉO•”€Л‘¶‚М•Є—Ј**: ICdDriveѓCѓ“ѓ^Ѓ[ѓtѓFЃ[ѓX
-- ? **ѓhѓЃѓCѓ“‚МЏѓђ€ђ«**: Domain‘w‚ЙЉO•”€Л‘¶‚И‚µ
-- ? **ѓeѓXѓ^ѓrѓЉѓeѓB**: ѓ‚ѓbѓN‰В”\
-- ? **ЋА‹@“®Ќм•ЫЏШ**: ѓnЃ[ѓhѓEѓFѓA“ќЌ‡ђ¬Њч
+#### 3.3 дїќе®€жЂ§
+- ? **е¤–йѓЁдѕќе­гЃ®е€†й›ў**: ICdDriveг‚¤гѓіг‚їгѓјгѓ•г‚§гѓјг‚№
+- ? **гѓ‰гѓЎг‚¤гѓігЃ®зґ”зІ‹жЂ§**: Domainе±¤гЃ«е¤–йѓЁдѕќе­гЃЄгЃ—
+- ? **гѓ†г‚№г‚їгѓ“гѓЄгѓ†г‚Ј**: гѓўгѓѓг‚ЇеЏЇиѓЅ
+- ? **е®џж©џе‹•дЅњдїќиЁј**: гѓЏгѓјгѓ‰г‚¦г‚§г‚ўзµ±еђ€ж€ђеЉџ
 
-#### 3.4 Ћg—pђ«
-- ? **ѓGѓ‰Ѓ[‚М‰ВЋ‹‰»**: ђlЉФ‰В“З‚ИѓЃѓbѓZЃ[ѓW
-- ? **ѓ[ѓЌѓRѓ“ѓtѓBѓO**: ѓfѓtѓHѓ‹ѓgђЭ’и‚Е“®Ќм
-- ? **ђf’fЏо•с**: ЏЪЌЧ‚ИѓfѓoѓbѓOЏo—Н
+#### 3.4 дЅїз”ЁжЂ§
+- ? **г‚Ёгѓ©гѓјгЃ®еЏЇи¦–еЊ–**: дєєй–“еЏЇиЄ­гЃЄгѓЎгѓѓг‚»гѓјг‚ё
+- ? **г‚јгѓ­г‚ігѓігѓ•г‚Јг‚°**: гѓ‡гѓ•г‚©гѓ«гѓ€иЁ­е®љгЃ§е‹•дЅњ
+- ? **иЁєж–­жѓ…е ±**: и©ізґ°гЃЄгѓ‡гѓђгѓѓг‚°е‡єеЉ›
 
 ---
 
-## ‹ZЏp“I‰Ы‘и‚Ж‰рЊ€
+## жЉЂиЎ“зљ„иЄІйЎЊгЃЁи§Јж±є
 
-### ‰Ы‘и1: CUETools.NET‚М“ьЋиђ«
-**–в‘и**: ЊцЋ®NuGet‚Й‘¶ЌЭ‚µ‚И‚ў
+### иЄІйЎЊ1: CUETools.NETгЃ®е…Ґж‰‹жЂ§
+**е•ЏйЎЊ**: е…¬ејЏNuGetгЃ«е­ењЁгЃ—гЃЄгЃ„
 
-**‰рЊ€**: Windows CD-ROM API (IOCTL) ‚р’јђЪ——p
-- ADR‚Е‹ZЏp‘I’и‚р‹L^
-- ’·Љъ•ЫЋзђ«‚р—Dђж
-- **ЋА‹@‚Е“®ЌмЉm”FЌП‚Э** ?
+**и§Јж±є**: Windows CD-ROM API (IOCTL) г‚’з›ґжЋҐе€©з”Ё
+- ADRгЃ§жЉЂиЎ“йЃёе®љг‚’иЁйЊІ
+- й•·жњџдїќе®€жЂ§г‚’е„Єе…€
+- **е®џж©џгЃ§е‹•дЅњзўєиЄЌжё€гЃї** ?
 
-### ‰Ы‘и2: record struct‚МѓtѓBЃ[ѓ‹ѓhЏ‰Љъ‰»
-**–в‘и**: ѓfѓtѓHѓ‹ѓg’l‚рЋќ‚ВѓvѓЌѓpѓeѓB‚ЄѓGѓ‰Ѓ[
+### иЄІйЎЊ2: record structгЃ®гѓ•г‚Јгѓјгѓ«гѓ‰е€ќжњџеЊ–
+**е•ЏйЎЊ**: гѓ‡гѓ•г‚©гѓ«гѓ€еЂ¤г‚’жЊЃгЃ¤гѓ—гѓ­гѓ‘гѓ†г‚ЈгЃЊг‚Ёгѓ©гѓј
 
-**‰рЊ€**: ЋеѓRѓ“ѓXѓgѓ‰ѓNѓ^‚МЌМ—p
+**и§Јж±є**: дё»г‚ігѓіг‚№гѓ€гѓ©г‚Їг‚їгЃ®жЋЎз”Ё
 ```csharp
 public readonly record struct Track(
     int Number,
     int StartFrame,
     int EndFrame,
-    TrackType Type = TrackType.Audio) // ѓfѓtѓHѓ‹ѓg€шђ”
+    TrackType Type = TrackType.Audio) // гѓ‡гѓ•г‚©гѓ«гѓ€еј•ж•°
 ```
 
-### ‰Ы‘и3: IntPtr‚Мusing‘О‰ћ
-**–в‘и**: SafeHandle‚Е‚И‚ў‚Жusing‚Е‚«‚И‚ў
+### иЄІйЎЊ3: IntPtrгЃ®usingеЇѕеїњ
+**е•ЏйЎЊ**: SafeHandleгЃ§гЃЄгЃ„гЃЁusingгЃ§гЃЌгЃЄгЃ„
 
-**‰рЊ€**: SafeDriveHandle‚МЋА‘•
+**и§Јж±є**: SafeDriveHandleгЃ®е®џиЈ…
 ```csharp
 internal sealed class SafeDriveHandle : SafeHandleZeroOrMinusOneIsInvalid
 {
-    // Ћ©“®‰р•ъѓЌѓWѓbѓN
+    // и‡Єе‹•и§Јж”ѕгѓ­г‚ёгѓѓг‚Ї
 }
 ```
 
-### ‰Ы‘и4: CreateFile ѓGѓ“ѓgѓЉЃ[ѓ|ѓCѓ“ѓg•s–ѕ ?
-**–в‘и**: LibraryImport‚ЄCreateFileW‚рЊ©‚В‚Ї‚з‚к‚И‚ў
+### иЄІйЎЊ4: CreateFile г‚Ёгѓігѓ€гѓЄгѓјгѓќг‚¤гѓігѓ€дёЌжЋ ?
+**е•ЏйЎЊ**: LibraryImportгЃЊCreateFileWг‚’и¦‹гЃ¤гЃ‘г‚‰г‚ЊгЃЄгЃ„
 
-**‰рЊ€**: EntryPoint‘®ђ«‚Е–ѕЋ¦“I‚ЙЋw’и
+**и§Јж±є**: EntryPointе±ћжЂ§гЃ§жЋз¤єзљ„гЃ«жЊ‡е®љ
 ```csharp
 [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", ...)]
 internal static partial IntPtr CreateFile(...);
 ```
-**Њ‹‰К**: ? **ЋА‹@‚ЕЉ®‘S“®Ќм**
+**зµђжћњ**: ? **е®џж©џгЃ§е®Ње…Ёе‹•дЅњ**
 
-### ‰Ы‘и5: IsDiscPresentAsync ЊлЊџЏo ?
-**–в‘и**: IOCTL_STORAGE_CHECK_VERIFY‚ЄЋg‚¦‚И‚ў
+### иЄІйЎЊ5: IsDiscPresentAsync иЄ¤ж¤ње‡є ?
+**е•ЏйЎЊ**: IOCTL_STORAGE_CHECK_VERIFYгЃЊдЅїгЃ€гЃЄгЃ„
 
-**‰рЊ€**: IOCTL_CDROM_READ_TOCѓxЃ[ѓX‚МЊџЏo
+**и§Јж±є**: IOCTL_CDROM_READ_TOCгѓ™гѓјг‚№гЃ®ж¤ње‡є
 ```csharp
-// TOC“З‚ЭЋж‚и‚Єђ¬Њч‚·‚к‚ОѓfѓBѓXѓN‘¶ЌЭ
+// TOCиЄ­гЃїеЏ–г‚ЉгЃЊж€ђеЉџгЃ™г‚ЊгЃ°гѓ‡г‚Јг‚№г‚Їе­ењЁ
 bool success = NativeMethods.DeviceIoControl(
     handle.DangerousGetHandle(),
     NativeMethods.IOCTL_CDROM_READ_TOC,
     ...
 );
 ```
-**Њ‹‰К**: ? **ЋА‹@‚ЕђіЉm‚ЙЊџЏo**
+**зµђжћњ**: ? **е®џж©џгЃ§ж­ЈзўєгЃ«ж¤ње‡є**
 
 ---
 
-## ЋА‘•ЌHђ”
+## е®џиЈ…е·Ґж•°
 
-| Step | ѓ^ѓXѓN | —\’и | ЋАђС | Ќ·€Щ |
+| Step | г‚їг‚№г‚Ї | дє€е®љ | е®џзёѕ | е·®з•° |
 |------|--------|------|------|------|
-| 2.1 | ѓ‰ѓCѓuѓ‰ѓЉ‘I’и | 30•Є | 30•Є | Ѓ}0 |
-| 2.2 | ѓhѓЃѓCѓ“Љg’Ј | 30•Є | 1ЋћЉФ | +30•Є |
-| 2.3 | AdapterЋА‘• | 2ЋћЉФ | 2ЋћЉФ | Ѓ}0 |
-| 2.4 | ѓoѓOЏCђі | - | 1.5ЋћЉФ | +1.5ЋћЉФ |
-| 2.5 | “ќЌ‡ѓeѓXѓg | 30•Є | 30•Є | Ѓ}0 |
-| **Ќ‡Њv** | | **4ЋћЉФ** | **5.5ЋћЉФ** | **+1.5ЋћЉФ** |
+| 2.1 | гѓ©г‚¤гѓ–гѓ©гѓЄйЃёе®љ | 30е€† | 30е€† | В±0 |
+| 2.2 | гѓ‰гѓЎг‚¤гѓіж‹Ўејµ | 30е€† | 1ж™‚й–“ | +30е€† |
+| 2.3 | Adapterе®џиЈ… | 2ж™‚й–“ | 2ж™‚й–“ | В±0 |
+| 2.4 | гѓђг‚°дї®ж­Ј | - | 1.5ж™‚й–“ | +1.5ж™‚й–“ |
+| 2.5 | зµ±еђ€гѓ†г‚№гѓ€ | 30е€† | 30е€† | В±0 |
+| **еђ€иЁ€** | | **4ж™‚й–“** | **5.5ж™‚й–“** | **+1.5ж™‚й–“** |
 
-**ЋА‹@ѓeѓXѓg‚М‰ї’l:**
-- ѓoѓOЏCђі‚Й+1.5ЋћЉФ‚©‚©‚Б‚Ѕ‚ЄЃA**Phase 3‚Е‚МЋи–Я‚и‚р–hЋ~**
-- P/InvokeЋА‘•‚МђM—Љђ«‚Є**ЋА‹@‚ЕЏШ–ѕ**‚і‚к‚Ѕ
-- —\‘zЉO‚М–в‘иЃiCreateFileW, IOCTL‘I‘рЃj‚р**‘ЃЉъ”­Њ©**
-
----
-
-## Phase 2‚М‰ї’l
-
-### ‹ZЏp“IЏШ–ѕ
-- ? Windows IOCTL API‚Е‚МѓZѓLѓ…ѓAѓЉѓbѓsѓ“ѓO‚ЄЋАЊ»‰В”\
-- ? .NET 10‚Е‚МЌЕђVP/InvokeЋА‘•‚Є“®Ќм
-- ? Clean Architecture‚ЄЋА‘H‰В”\
-- ? **ЋА‹@‚Е7ѓgѓ‰ѓbѓN‚МђіЉm‚И“З‚ЭЋж‚и‚рЋАЏШ** ?
-
-### ЉJ”­Љо”Х‚МЉm—§
-- ? ѓeѓXѓg‹м“®ЉJ”­‚МѓЏЃ[ѓNѓtѓЌЃ[Љm—§
-- ? ADR‚Й‚ж‚й‹ZЏp‘I’и‚М‹L^
-- ? ѓЊѓCѓ„Ѓ[•Є—Ј‚М“O’к
-- ? **ЋА‹@ЊџЏШѓvѓЌѓZѓX‚МЉm—§** ?
-
-### Phase 3‚Ц‚МЏЂ”х
-- ? TOC“З‚ЭЋж‚иЉо”ХЉ®ђ¬
-- ? ѓGѓ‰Ѓ[ѓnѓ“ѓhѓЉѓ“ѓOѓpѓ^Ѓ[ѓ“Љm—§
-- ? ‰№ђєѓfЃ[ѓ^“З‚ЭЋж‚и‚Ц‚МЉg’ЈЏЂ”хЉ®—№
-- ? **P/InvokeЋА‘•‚МђM—Љђ«•ЫЏШ** ?
+**е®џж©џгѓ†г‚№гѓ€гЃ®дѕЎеЂ¤:**
+- гѓђг‚°дї®ж­ЈгЃ«+1.5ж™‚й–“гЃ‹гЃ‹гЃЈгЃџгЃЊгЂЃ**Phase 3гЃ§гЃ®ж‰‹ж€»г‚Љг‚’йІж­ў**
+- P/Invokeе®џиЈ…гЃ®дїЎй јжЂ§гЃЊ**е®џж©џгЃ§иЁјжЋ**гЃ•г‚ЊгЃџ
+- дє€жѓіе¤–гЃ®е•ЏйЎЊпј€CreateFileW, IOCTLйЃёжЉћпј‰г‚’**ж—©жњџз™єи¦‹**
 
 ---
 
-## Phase 3‚Ц‚М€ш‚«Њp‚¬Ћ–ЌЂ
+## Phase 2гЃ®дѕЎеЂ¤
 
-### ЋА‘•ЌП‚Э‹@”\
-1. **TOC“З‚ЭЋж‚и**: `ReadTocAsync()` ? **ЋА‹@“®ЌмЉm”FЌП‚Э**
-2. **TrackType”»’и**: Control byte‰рђН ? **ЋА‹@“®ЌмЉm”FЌП‚Э**
-3. **ѓGѓ‰Ѓ[ѓnѓ“ѓhѓЉѓ“ѓO**: ResultЊ^ѓpѓ^Ѓ[ѓ“Љm—§ ?
+### жЉЂиЎ“зљ„иЁјжЋ
+- ? Windows IOCTL APIгЃ§гЃ®г‚»г‚­гѓҐг‚ўгѓЄгѓѓгѓ”гѓіг‚°гЃЊе®џзЏѕеЏЇиѓЅ
+- ? .NET 10гЃ§гЃ®жњЂж–°P/Invokeе®џиЈ…гЃЊе‹•дЅњ
+- ? Clean ArchitectureгЃЊе®џи·µеЏЇиѓЅ
+- ? **е®џж©џгЃ§7гѓ€гѓ©гѓѓг‚ЇгЃ®ж­ЈзўєгЃЄиЄ­гЃїеЏ–г‚Љг‚’е®џиЁј** ?
 
-### Phase 3‚ЕЋА‘•‚·‚й‹@”\
-1. **‰№ђєѓfЃ[ѓ^“З‚ЭЋж‚и**: `ReadSectorsAsync()`
-2. **C2ѓGѓ‰Ѓ[Њџ’m**: `ReadSectorsWithC2Async()`
-3. **ѓZѓNѓ^Ѓ[ЌД“З‚ЭЌћ‚Э**: `SecureRipperService`
-4. **AccurateRipЏЖЌ‡**: `AccurateRipService`
-5. **ѓIѓtѓZѓbѓg•вђі**: `DriveOffsetService`
+### й–‹з™єеџєз›¤гЃ®зўєз«‹
+- ? гѓ†г‚№гѓ€й§†е‹•й–‹з™єгЃ®гѓЇгѓјг‚Їгѓ•гѓ­гѓјзўєз«‹
+- ? ADRгЃ«г‚€г‚‹жЉЂиЎ“йЃёе®љгЃ®иЁйЊІ
+- ? гѓ¬г‚¤гѓ¤гѓје€†й›ўгЃ®еѕ№еє•
+- ? **е®џж©џж¤њиЁјгѓ—гѓ­г‚»г‚№гЃ®зўєз«‹** ?
 
-### ѓCѓ“ѓ^Ѓ[ѓtѓFЃ[ѓXЉg’Ј
+### Phase 3гЃёгЃ®жє–е‚™
+- ? TOCиЄ­гЃїеЏ–г‚Љеџєз›¤е®Њж€ђ
+- ? г‚Ёгѓ©гѓјгѓЏгѓігѓ‰гѓЄгѓіг‚°гѓ‘г‚їгѓјгѓізўєз«‹
+- ? йџіеЈ°гѓ‡гѓјг‚їиЄ­гЃїеЏ–г‚ЉгЃёгЃ®ж‹Ўејµжє–е‚™е®Њдє†
+- ? **P/Invokeе®џиЈ…гЃ®дїЎй јжЂ§дїќиЁј** ?
+
+---
+
+## Phase 3гЃёгЃ®еј•гЃЌз¶™гЃЋдє‹й …
+
+### е®џиЈ…жё€гЃїж©џиѓЅ
+1. **TOCиЄ­гЃїеЏ–г‚Љ**: `ReadTocAsync()` ? **е®џж©џе‹•дЅњзўєиЄЌжё€гЃї**
+2. **TrackTypeе€¤е®љ**: Control byteи§Јжћђ ? **е®џж©џе‹•дЅњзўєиЄЌжё€гЃї**
+3. **г‚Ёгѓ©гѓјгѓЏгѓігѓ‰гѓЄгѓіг‚°**: Resultећ‹гѓ‘г‚їгѓјгѓізўєз«‹ ?
+
+### Phase 3гЃ§е®џиЈ…гЃ™г‚‹ж©џиѓЅ
+1. **йџіеЈ°гѓ‡гѓјг‚їиЄ­гЃїеЏ–г‚Љ**: `ReadSectorsAsync()`
+2. **C2г‚Ёгѓ©гѓјж¤њзџҐ**: `ReadSectorsWithC2Async()`
+3. **г‚»г‚Їг‚їгѓје†ЌиЄ­гЃїиѕјгЃї**: `SecureRipperService`
+4. **AccurateRipз…§еђ€**: `AccurateRipService`
+5. **г‚Єгѓ•г‚»гѓѓгѓ€иЈњж­Ј**: `DriveOffsetService`
+
+### г‚¤гѓіг‚їгѓјгѓ•г‚§гѓјг‚№ж‹Ўејµ
 ```csharp
 public interface ICdDrive
 {
-    // Phase 2‚ЕЋА‘•ЌП‚ЭЃiЋА‹@“®ЌмЉm”FЌП‚ЭЃj ?
+    // Phase 2гЃ§е®џиЈ…жё€гЃїпј€е®џж©џе‹•дЅњзўєиЄЌжё€гЃїпј‰ ?
     Task<bool> IsDiscPresentAsync(CancellationToken ct = default);
     Task<Result<Disc>> ReadTocAsync(CancellationToken ct = default);
     
-    // Phase 3‚Е’З‰Б—\’и
+    // Phase 3гЃ§иїЅеЉ дє€е®љ
     Task<Result<byte[]>> ReadSectorsAsync(int startSector, int count, CancellationToken ct = default);
     Task<Result<SectorReadResult>> ReadSectorsWithC2Async(int startSector, int count, CancellationToken ct = default);
 }
@@ -461,96 +461,96 @@ public interface ICdDrive
 
 ---
 
-## Њ‹_
+## зµђи«–
 
-### Phase 2‚М•]‰ї: ? **Љ®‘Sђ¬Њч** ??
+### Phase 2гЃ®и©•дѕЎ: ? **е®Ње…Ёж€ђеЉџ** ??
 
-#### ’Bђ¬Ћ–ЌЂ
-- ? Windows CD-ROM API“ќЌ‡Љ®—№
-- ? TOC“З‚ЭЋж‚и‹@”\ЋА‘•Љ®—№
-- ? Clean ArchitectureЋА‘HЉ®—№
-- ? 30’P‘МѓeѓXѓg‘Sђ¬Њч
-- ? 3“ќЌ‡ѓeѓXѓg‘Sђ¬Њч
-- ? .NET 10ЌЕђV‹@”\Љ€—p
-- ? ADR‚Й‚ж‚й€УЋvЊ€’и‹L^
-- ? **ЋА‹@ѓeѓXѓgЉ®‘Sђ¬Њч** ?
-- ? **7ѓgѓ‰ѓbѓNђіЉm“З‚ЭЋж‚и** ?
-- ? **P/InvokeЋА‘•ђM—Љђ«ЏШ–ѕ** ?
-- ? **TrackType”»’и“®ЌмЉm”F** ?
-- ? **MSF•ПЉ·ђё“xЉm”F** ?
+#### йЃ”ж€ђдє‹й …
+- ? Windows CD-ROM APIзµ±еђ€е®Њдє†
+- ? TOCиЄ­гЃїеЏ–г‚Љж©џиѓЅе®џиЈ…е®Њдє†
+- ? Clean Architectureе®џи·µе®Њдє†
+- ? 30еЌдЅ“гѓ†г‚№гѓ€е…Ёж€ђеЉџ
+- ? 3зµ±еђ€гѓ†г‚№гѓ€е…Ёж€ђеЉџ
+- ? .NET 10жњЂж–°ж©џиѓЅжґ»з”Ё
+- ? ADRгЃ«г‚€г‚‹ж„ЏжЂќж±єе®љиЁйЊІ
+- ? **е®џж©џгѓ†г‚№гѓ€е®Ње…Ёж€ђеЉџ** ?
+- ? **7гѓ€гѓ©гѓѓг‚Їж­ЈзўєиЄ­гЃїеЏ–г‚Љ** ?
+- ? **P/Invokeе®џиЈ…дїЎй јжЂ§иЁјжЋ** ?
+- ? **TrackTypeе€¤е®ље‹•дЅњзўєиЄЌ** ?
+- ? **MSFе¤‰жЏ›зІѕеє¦зўєиЄЌ** ?
 
-#### Ћc‘¶ѓ^ѓXѓN
-- ‚И‚µЃi100%Љ®—№Ѓj
+#### ж®‹е­г‚їг‚№г‚Ї
+- гЃЄгЃ—пј€100%е®Њдє†пј‰
 
-#### ђ„Џ§ѓAѓNѓVѓ‡ѓ“
-**Phase 3‚Ц‘¦ЌА‚Й€ЪЌs‰В”\** ?
+#### жЋЁеҐЁг‚ўг‚Їг‚·гѓ§гѓі
+**Phase 3гЃёеЌіеє§гЃ«з§»иЎЊеЏЇиѓЅ** ?
 
-**—ќ—R:**
-1. ? ѓRЃ[ѓh•iЋї‚НЌЕЌ‚ѓЊѓxѓ‹
-2. ? ЋА‹@‚ЕЉ®‘S“®ЌмЉm”FЌП‚Э
-3. ? ‹ZЏp“IѓЉѓXѓN‚р‘S‚Д‰рЏБ
-4. ? Phase 3‚МЉо”Х‚ЄЉ®аш
-
----
-
-## Ћџ‚МѓXѓeѓbѓv
-
-### Phase 3‚Цђi‚ЮЃiђ„Џ§Ѓj?
-**ѓ^ѓXѓN:**
-1. Phase 3Њv‰ж‚МЌЕЏIѓЊѓrѓ…Ѓ[
-2. ‰№ђєѓfЃ[ѓ^“З‚ЭЋж‚и‹@”\‚МЋА‘•
-3. C2ѓGѓ‰Ѓ[Њџ’m‹@”\‚МЋА‘•
-4. ЋА‹@ѓeѓXѓg‚рЊp‘±
-
-**ЏЂ”хЏу‹µ**: ?? **Љ®аш**
+**зђ†з”±:**
+1. ? г‚ігѓјгѓ‰е“ЃиіЄгЃЇжњЂй«гѓ¬гѓ™гѓ«
+2. ? е®џж©џгЃ§е®Ње…Ёе‹•дЅњзўєиЄЌжё€гЃї
+3. ? жЉЂиЎ“зљ„гѓЄг‚№г‚Їг‚’е…ЁгЃ¦и§Јж¶€
+4. ? Phase 3гЃ®еџєз›¤гЃЊе®Њз’§
 
 ---
 
-## •t^: ѓtѓ@ѓCѓ‹ѓ}ѓbѓsѓ“ѓO
+## ж¬ЎгЃ®г‚№гѓ†гѓѓгѓ—
 
-### Phase 2‚ЕЌмђ¬ЃEЌXђV‚µ‚Ѕѓtѓ@ѓCѓ‹
+### Phase 3гЃёйЂІг‚Ђпј€жЋЁеҐЁпј‰?
+**г‚їг‚№г‚Ї:**
+1. Phase 3иЁ€з”»гЃ®жњЂзµ‚гѓ¬гѓ“гѓҐгѓј
+2. йџіеЈ°гѓ‡гѓјг‚їиЄ­гЃїеЏ–г‚Љж©џиѓЅгЃ®е®џиЈ…
+3. C2г‚Ёгѓ©гѓјж¤њзџҐж©џиѓЅгЃ®е®џиЈ…
+4. е®џж©џгѓ†г‚№гѓ€г‚’з¶™з¶љ
 
-#### Domain‘w
-- `Domain/Common/ErrorCodes.cs` (ђV‹K)
-- `Domain/Entities/TrackType.cs` (ђV‹K)
-- `Domain/Entities/Track.cs` (Љg’Ј)
-- `Domain/Entities/Disc.cs` (ЌXђV)
-
-#### Application‘w
-- `Application/Interfaces/IDriveDetectionService.cs` (ђV‹K)
-- `Application/Interfaces/ICdDrive.cs` (Phase 1‚©‚зЊp‘±)
-
-#### Infrastructure‘w
-- `Infrastructure/Hardware/Native/NativeMethods.cs` (ђV‹KЃEЏCђі)
-- `Infrastructure/Hardware/Native/CdromTocStructures.cs` (ђV‹K)
-- `Infrastructure/Hardware/SafeDriveHandle.cs` (ђV‹K)
-- `Infrastructure/Hardware/WindowsCdDriveAdapter.cs` (ђV‹KЃEЏCђі)
-- `Infrastructure/Hardware/WindowsDriveDetectionService.cs` (ђV‹K)
-
-#### Tests‘w
-- `Tests/Domain/Entities/TrackTypeTests.cs` (ђV‹K)
-- `Tests/Domain/Entities/TrackTests.cs` (Љg’Ј)
-- `Tests/Domain/Entities/DiscTests.cs` (Љg’Ј)
-- `Tests/Manual/Phase2IntegrationTests.cs` (ђV‹KЃEЉg’Ј)
-
-#### ѓhѓLѓ…ѓЃѓ“ѓg
-- `docs/adr/001-cd-ripping-library-selection.md` (ђV‹K)
-- `docs/phase2/STEP2.1_REPORT.md` (ђV‹K)
-- `docs/phase2/STEP2.2_REPORT.md` (ђV‹K)
-- `docs/phase2/STEP2.3_REPORT.md` (ђV‹K)
-- `docs/phase2/INTEGRATION_TEST_REPORT.md` (ђV‹KЃEЌXђV)
-- `docs/phase2/REAL_HARDWARE_TEST_SUCCESS_REPORT.md` (ђV‹K) ?
-- `docs/phase2/PHASE2_COMPLETION_REPORT.md` (ЌXђV) ?
-- `docs/phase3/SECURE_RIPPING_IMPLEMENTATION_PLAN.md` (ђV‹K)
-- `docs/REQUIREMENTS.md` (ЌXђV)
-- `docs/ARCHITECTURE.md` (ЌXђV)
-- `docs/PLAN.md` (ЌXђV)
-
-**‘Ќѓtѓ@ѓCѓ‹ђ”**: 26ѓtѓ@ѓCѓ‹ЃiђV‹K21ЃAЌXђV5Ѓj
+**жє–е‚™зЉ¶жіЃ**: ?? **е®Њз’§**
 
 ---
 
-**Phase 2 Љ®—№** ??  
-**ЋА‹@ѓeѓXѓgђ¬Њч** ?  
-**•iЋї•]‰ї: SЃiЌЕЌ‚Ѓj**  
-**Ћџ‚МѓtѓFЃ[ѓY: Phase 3ЃiѓZѓLѓ…ѓAѓЉѓbѓsѓ“ѓO‹@”\Ѓj**
+## д»йЊІ: гѓ•г‚Ўг‚¤гѓ«гѓћгѓѓгѓ”гѓіг‚°
+
+### Phase 2гЃ§дЅњж€ђгѓ»ж›ґж–°гЃ—гЃџгѓ•г‚Ўг‚¤гѓ«
+
+#### Domainе±¤
+- `Domain/Common/ErrorCodes.cs` (ж–°и¦Џ)
+- `Domain/Entities/TrackType.cs` (ж–°и¦Џ)
+- `Domain/Entities/Track.cs` (ж‹Ўејµ)
+- `Domain/Entities/Disc.cs` (ж›ґж–°)
+
+#### Applicationе±¤
+- `Application/Interfaces/IDriveDetectionService.cs` (ж–°и¦Џ)
+- `Application/Interfaces/ICdDrive.cs` (Phase 1гЃ‹г‚‰з¶™з¶љ)
+
+#### Infrastructureе±¤
+- `Infrastructure/Hardware/Native/NativeMethods.cs` (ж–°и¦Џгѓ»дї®ж­Ј)
+- `Infrastructure/Hardware/Native/CdromTocStructures.cs` (ж–°и¦Џ)
+- `Infrastructure/Hardware/SafeDriveHandle.cs` (ж–°и¦Џ)
+- `Infrastructure/Hardware/WindowsCdDriveAdapter.cs` (ж–°и¦Џгѓ»дї®ж­Ј)
+- `Infrastructure/Hardware/WindowsDriveDetectionService.cs` (ж–°и¦Џ)
+
+#### Testsе±¤
+- `Tests/Domain/Entities/TrackTypeTests.cs` (ж–°и¦Џ)
+- `Tests/Domain/Entities/TrackTests.cs` (ж‹Ўејµ)
+- `Tests/Domain/Entities/DiscTests.cs` (ж‹Ўејµ)
+- `Tests/Manual/Phase2IntegrationTests.cs` (ж–°и¦Џгѓ»ж‹Ўејµ)
+
+#### гѓ‰г‚­гѓҐгѓЎгѓігѓ€
+- `docs/adr/001-cd-ripping-library-selection.md` (ж–°и¦Џ)
+- `docs/phase2/STEP2.1_REPORT.md` (ж–°и¦Џ)
+- `docs/phase2/STEP2.2_REPORT.md` (ж–°и¦Џ)
+- `docs/phase2/STEP2.3_REPORT.md` (ж–°и¦Џ)
+- `docs/phase2/INTEGRATION_TEST_REPORT.md` (ж–°и¦Џгѓ»ж›ґж–°)
+- `docs/phase2/REAL_HARDWARE_TEST_SUCCESS_REPORT.md` (ж–°и¦Џ) ?
+- `docs/phase2/PHASE2_COMPLETION_REPORT.md` (ж›ґж–°) ?
+- `docs/phase3/SECURE_RIPPING_IMPLEMENTATION_PLAN.md` (ж–°и¦Џ)
+- `docs/REQUIREMENTS.md` (ж›ґж–°)
+- `docs/ARCHITECTURE.md` (ж›ґж–°)
+- `docs/PLAN.md` (ж›ґж–°)
+
+**з·Џгѓ•г‚Ўг‚¤гѓ«ж•°**: 26гѓ•г‚Ўг‚¤гѓ«пј€ж–°и¦Џ21гЂЃж›ґж–°5пј‰
+
+---
+
+**Phase 2 е®Њдє†** ??  
+**е®џж©џгѓ†г‚№гѓ€ж€ђеЉџ** ?  
+**е“ЃиіЄи©•дѕЎ: Sпј€жњЂй«пј‰**  
+**ж¬ЎгЃ®гѓ•г‚§гѓјг‚є: Phase 3пј€г‚»г‚­гѓҐг‚ўгѓЄгѓѓгѓ”гѓіг‚°ж©џиѓЅпј‰**
