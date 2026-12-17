@@ -15,6 +15,7 @@ public static class ErrorCodes
     public const string ReadError = "READ_ERROR";
     public const string ReadTocError = "READ_TOC_ERROR";
     public const string InvalidToc = "INVALID_TOC";
+    public const string UnverifiableSector = "UNVERIFIABLE_SECTOR";
     
     // Disc errors
     public const string InvalidDisc = "INVALID_DISC";
