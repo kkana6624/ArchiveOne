@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using ArchiveOne.Application.Interfaces;
@@ -22,6 +23,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
     private const string BaseUrl = "https://musicbrainz.org/ws/2/";
     private const string CoverArtBaseUrl = "https://coverartarchive.org/";
     private static readonly TimeSpan MinRequestInterval = TimeSpan.FromSeconds(1);
+    private static readonly string[] ReleaseDateFormats = ["yyyy-MM-dd", "yyyy-MM", "yyyy"];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MusicBrainzClient"/> class.
@@ -53,7 +55,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
         {
             await EnforceRateLimitAsync(cancellationToken);
 
-            var url = $"{BaseUrl}discid/{discId}?inc=recordings+artist-credits+release-groups+discids&fmt=json";
+            var url = $"{BaseUrl}discid/{discId}?inc=recordings+artist-credits+release-groups+discids+isrcs&fmt=json";
 
             _logger.LogInformation("Querying MusicBrainz for DiscID: {DiscId}", discId);
             System.Diagnostics.Debug.WriteLine($"[MusicBrainzClient] Request URL: {url}");
@@ -305,11 +307,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             DateTime? releaseDate = null;
             if (releaseElement.TryGetProperty("date", out var dateElement))
             {
-                var dateString = dateElement.GetString();
-                if (!string.IsNullOrEmpty(dateString) && DateTime.TryParse(dateString, out var parsedDate))
-                {
-                    releaseDate = parsedDate;
-                }
+                releaseDate = ParseReleaseDate(dateElement.GetString());
             }
 
             // Parse barcode
@@ -349,6 +347,27 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             _logger.LogWarning(ex, "Failed to parse individual release");
             return null;
         }
+    }
+
+    /// <summary>
+    /// Parses a MusicBrainz date string (YYYY, YYYY-MM, or YYYY-MM-DD).
+    /// Missing month and day components default to 1.
+    /// </summary>
+    private static DateTime? ParseReleaseDate(string? dateString)
+    {
+        if (string.IsNullOrWhiteSpace(dateString))
+        {
+            return null;
+        }
+
+        return DateTime.TryParseExact(
+            dateString.Trim(),
+            ReleaseDateFormats,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out var date)
+            ? date
+            : null;
     }
 
     /// <summary>
@@ -432,13 +451,25 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             // Artist defaults to track artist or empty
             var artist = ReadArtistCredit(trackElement) ?? ReadArtistCredit(recordingElement) ?? string.Empty;
 
+            // ISRCs are returned on the recording when "isrcs" is included in the lookup.
+            string? isrc = null;
+            if (recordingElement.TryGetProperty("isrcs", out var isrcsElement)
+                && isrcsElement.ValueKind == JsonValueKind.Array)
+            {
+                isrc = isrcsElement.EnumerateArray()
+                    .Where(e => e.ValueKind == JsonValueKind.String)
+                    .Select(e => e.GetString())
+                    .FirstOrDefault(s => !string.IsNullOrWhiteSpace(s));
+            }
+
             return new Recording
             {
                 Id = id,
                 Title = title,
                 Artist = artist,
                 Position = position,
-                Duration = duration
+                Duration = duration,
+                Isrc = isrc
             };
         }
         catch (Exception ex)

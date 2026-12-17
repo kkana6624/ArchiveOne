@@ -157,6 +157,7 @@ public class MusicBrainzClientBasicTests
         handler.LastRequestUri.Should().NotBeNull();
         handler.LastRequestUri!.ToString().Should().Contain($"discid/{discId}");
         handler.LastRequestUri.ToString().Should().Contain("inc=recordings+artist-credits");
+        handler.LastRequestUri.ToString().Should().Contain("+isrcs");
         handler.LastRequestUri.ToString().Should().Contain("fmt=json");
     }
 
