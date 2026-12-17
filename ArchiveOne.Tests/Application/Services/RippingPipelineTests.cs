@@ -551,8 +551,3 @@ public sealed class RippingPipelineTests
         throw new IOException("Read failed");
     }
 }
-
-internal sealed class InlineProgress<T>(Action<T> callback) : IProgress<T>
-{
-    public void Report(T value) => callback(value);
-}

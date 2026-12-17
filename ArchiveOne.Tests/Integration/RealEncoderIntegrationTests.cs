@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -268,12 +267,5 @@ public sealed class RealEncoderIntegrationTests : IDisposable
             BitConverter.TryWriteBytes(data.AsSpan(i * 4 + 2, 2), right);
         }
         return data;
-    }
-
-    private sealed class RecordingProgress : IProgress<EncodingProgress>
-    {
-        public ConcurrentQueue<EncodingProgress> Reports { get; } = new();
-
-        public void Report(EncodingProgress value) => Reports.Enqueue(value);
     }
 }

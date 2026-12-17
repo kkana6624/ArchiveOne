@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using ArchiveOne.Application.Interfaces;
@@ -257,12 +256,5 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         var content = File.ReadAllText(outputPath);
         content.Should().StartWith("stdinBytes=");
         return long.Parse(content["stdinBytes=".Length..]);
-    }
-
-    private sealed class RecordingProgress : IProgress<EncodingProgress>
-    {
-        public ConcurrentQueue<EncodingProgress> Reports { get; } = new();
-
-        public void Report(EncodingProgress value) => Reports.Enqueue(value);
     }
 }
