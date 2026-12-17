@@ -1,4 +1,3 @@
-using CommunityToolkit.Mvvm.ComponentModel;
 using ArchiveOne.Domain.Entities;
 
 namespace ArchiveOne.Presentation.ViewModels;
@@ -7,7 +6,7 @@ namespace ArchiveOne.Presentation.ViewModels;
 /// ViewModel wrapper for MusicBrainz Release entity.
 /// Provides UI-friendly properties for ComboBox display.
 /// </summary>
-public partial class ReleaseViewModel : ObservableObject
+public class ReleaseViewModel
 {
     /// <summary>
     /// Gets the underlying Release entity.
