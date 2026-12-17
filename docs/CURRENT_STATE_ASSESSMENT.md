@@ -107,7 +107,7 @@ GUIはmetadataをTrackViewModelへ設定するが、取り込み時にはTrack�
 
 ### F. 同じ役割の実装が重複し、契約が不一致（高）
 
-MusicBrainzClientがInfrastructure.MetadataとInfrastructure.MusicBrainzにある。タグもMetadata.TagLibWriterとTagging.TagLibTagWriterに分かれる。GUI登録はMetadata側。
+（解消済み）MusicBrainzClientはInfrastructure.MetadataとInfrastructure.MusicBrainzにあったが、未使用のInfrastructure.MusicBrainz側を削除し、レート制限・ISRC・部分日付の処理をMetadata側に移して一本化した。タグはMetadata.TagLibWriterとTagging.TagLibTagWriterに分かれたまま。GUI登録はMetadata側。
 
 タグのUUIDキーは前者がARCHIVEONE_UUID、後者がArchiveOneId。UUID欠落時も前者はGuid.Emptyで成功し、後者はNO_ARCHIVEONE_IDで失敗する。Scannerは後者の契約を期待する。未整理のままGUI側実装に接続すると、UUIDなしファイルのID衝突・誤更新などが起こりうる。
 
