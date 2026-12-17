@@ -1,6 +1,7 @@
 using FluentAssertions;
 using NSubstitute;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using ArchiveOne.Infrastructure.MusicBrainz;
 using System.Net;
 using System.Text;
@@ -12,6 +13,9 @@ namespace ArchiveOne.Tests.Infrastructure.MusicBrainz;
 /// </summary>
 public sealed class MusicBrainzClientTests : IDisposable
 {
+    // Real-time upper bound used only to fail fast if a request never completes.
+    private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(10);
+
     private readonly ILogger<MusicBrainzClient> _logger;
     private readonly HttpMessageHandlerMock _mockHandler;
     private readonly HttpClient _httpClient;
@@ -142,20 +146,75 @@ public sealed class MusicBrainzClientTests : IDisposable
     }
 
     [Fact]
-    public async Task LookupDiscAsync_ShouldRespectRateLimit()
+    public async Task LookupDiscAsync_ShouldNotDelay_WhenFirstRequest()
     {
         // Arrange
         const string discId = "qOb7RUL1_W6dvoLbo4lN.7jzwAw-";
-        _mockHandler.SetResponse(HttpStatusCode.OK, CreateSampleMusicBrainzResponse());
+        var timeProvider = new FakeTimeProvider();
+        using var handler = new HttpMessageHandlerMock();
+        handler.SetResponse(HttpStatusCode.OK, CreateSampleMusicBrainzResponse());
+        using var httpClient = new HttpClient(handler);
+        using var client = new MusicBrainzClient(httpClient, _logger, timeProvider);
 
-        // Act
-        var startTime = DateTime.UtcNow;
-        await _client.LookupDiscAsync(discId);
-        await _client.LookupDiscAsync(discId);
-        var elapsed = DateTime.UtcNow - startTime;
+        // Act: fake time is never advanced, so any rate limit delay would never complete
+        var result = await client.LookupDiscAsync(discId).WaitAsync(TestTimeout);
 
-        // Assert: Should take at least 1 second due to rate limiting
-        elapsed.TotalMilliseconds.Should().BeGreaterOrEqualTo(1000);
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        handler.RequestCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task LookupDiscAsync_ShouldDelaySecondRequest_WhenLessThanOneSecondHasElapsed()
+    {
+        // Arrange
+        const string discId = "qOb7RUL1_W6dvoLbo4lN.7jzwAw-";
+        var timeProvider = new FakeTimeProvider();
+        using var handler = new HttpMessageHandlerMock();
+        handler.SetResponse(HttpStatusCode.OK, CreateSampleMusicBrainzResponse());
+        using var httpClient = new HttpClient(handler);
+        using var client = new MusicBrainzClient(httpClient, _logger, timeProvider);
+
+        await client.LookupDiscAsync(discId).WaitAsync(TestTimeout);
+
+        // Act: the uncontended semaphore is acquired synchronously, so the delay timer
+        // is registered with the fake time provider before LookupDiscAsync returns.
+        var secondRequest = client.LookupDiscAsync(discId);
+        var countBeforeAdvance = handler.RequestCount;
+        timeProvider.Advance(TimeSpan.FromMilliseconds(999));
+        var completedBeforeOneSecond = secondRequest.IsCompleted;
+        var countBeforeOneSecond = handler.RequestCount;
+        timeProvider.Advance(TimeSpan.FromMilliseconds(1));
+        var result = await secondRequest.WaitAsync(TestTimeout);
+
+        // Assert
+        countBeforeAdvance.Should().Be(1);
+        completedBeforeOneSecond.Should().BeFalse();
+        countBeforeOneSecond.Should().Be(1);
+        result.IsSuccess.Should().BeTrue();
+        handler.RequestCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task LookupDiscAsync_ShouldNotDelay_WhenOneSecondHasAlreadyElapsed()
+    {
+        // Arrange
+        const string discId = "qOb7RUL1_W6dvoLbo4lN.7jzwAw-";
+        var timeProvider = new FakeTimeProvider();
+        using var handler = new HttpMessageHandlerMock();
+        handler.SetResponse(HttpStatusCode.OK, CreateSampleMusicBrainzResponse());
+        using var httpClient = new HttpClient(handler);
+        using var client = new MusicBrainzClient(httpClient, _logger, timeProvider);
+
+        await client.LookupDiscAsync(discId).WaitAsync(TestTimeout);
+        timeProvider.Advance(TimeSpan.FromSeconds(1));
+
+        // Act: fake time is not advanced any further, so a delay would never complete
+        var result = await client.LookupDiscAsync(discId).WaitAsync(TestTimeout);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        handler.RequestCount.Should().Be(2);
     }
 
     public void Dispose()
@@ -222,6 +281,9 @@ public sealed class MusicBrainzClientTests : IDisposable
         private HttpStatusCode _statusCode = HttpStatusCode.OK;
         private string _content = string.Empty;
         private byte[]? _binaryContent;
+        private int _requestCount;
+
+        public int RequestCount => Volatile.Read(ref _requestCount);
 
         public void SetResponse(HttpStatusCode statusCode, string content)
         {
@@ -241,6 +303,7 @@ public sealed class MusicBrainzClientTests : IDisposable
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
+            Interlocked.Increment(ref _requestCount);
             var response = new HttpResponseMessage(_statusCode);
 
             if (_binaryContent != null)
