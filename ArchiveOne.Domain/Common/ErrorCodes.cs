@@ -52,4 +52,7 @@ public static class ErrorCodes
 
     // Tag errors: the file carries no ArchiveOne UUID (not an ArchiveOne rip)
     public const string NoArchiveOneId = "NO_ARCHIVEONE_ID";
+
+    // Track errors: a track entry violates its invariants
+    public const string InvalidTrack = "INVALID_TRACK";
 }

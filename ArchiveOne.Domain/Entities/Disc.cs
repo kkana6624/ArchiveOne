@@ -50,7 +50,7 @@ public readonly record struct Disc
         if (tracks is null)
         {
             return Result<Disc>.Failure(
-                new Error("INVALID_DISC", "Tracks collection cannot be null")
+                new Error(ErrorCodes.InvalidDisc, "Tracks collection cannot be null")
             );
         }
 
@@ -59,7 +59,7 @@ public readonly record struct Disc
         if (trackList.Count == 0)
         {
             return Result<Disc>.Failure(
-                new Error("INVALID_DISC", "Disc must contain at least one track")
+                new Error(ErrorCodes.InvalidDisc, "Disc must contain at least one track")
             );
         }
 
