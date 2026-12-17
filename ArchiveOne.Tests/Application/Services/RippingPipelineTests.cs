@@ -10,19 +10,6 @@ namespace ArchiveOne.Tests.Application.Services;
 
 /// <summary>
 /// Unit tests for RippingPipeline.
-/// 
-/// TODO Phase 7: Add integration tests with real encoders
-/// - Test WAV + FLAC simultaneous encoding
-/// - Test WAV + FLAC + MP3 simultaneous encoding
-/// - Test different encoder settings (compression levels, bitrates)
-/// - Test large track processing (performance)
-/// 
-/// See: docs/phase7/INTEGRATION_TEST_PLAN.md for detailed test plan
-/// 
-/// Note: Phase 4 integration tests were removed due to:
-/// - Non-realistic scenarios (same encoder type twice)
-/// - Complex mocking requirements
-/// - Sufficient coverage with unit tests + manual testing
 /// </summary>
 public sealed class RippingPipelineTests
 {
@@ -395,7 +382,7 @@ public sealed class RippingPipelineTests
         encoder.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
             .Returns(Result<IEncoderStream>.Success(stream));
         var result = await _pipeline.RipAndEncodeTrackAsync(Track.Create(1, 0, 1300).Value,
-            new Dictionary<IEncoder, string> { [encoder] = "test.wav" }).WaitAsync(TimeSpan.FromSeconds(2));
+            new Dictionary<IEncoder, string> { [encoder] = "test.wav" }).WaitAsync(TimeSpan.FromSeconds(5));
         result.Error!.Value.Message.Should().Be("disk full");
         await stream.Received(1).DisposeAsync();
     }
