@@ -13,9 +13,6 @@ public sealed class ProcessOutputPumpTests
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
-    private static readonly string FakeEncoderPath =
-        Path.Combine(AppContext.BaseDirectory, "ArchiveOne.Tests.FakeEncoder.exe");
-
     // 70 characters per line; 3000 lines is about 216 KB, far more than a pipe buffer.
     private const string Line = "0123456789012345678901234567890123456789012345678901234567890123456789";
     private const int LineCount = 3000;
@@ -99,7 +96,7 @@ public sealed class ProcessOutputPumpTests
         using var directory = new TempDirectory();
         var outputPath = directory.Combine("progress.out");
         File.WriteAllText(outputPath + ".fake", @"stderrText=10%\r20%\rdone\n");
-        using var process = StartProcess(FakeEncoderPath, $"\"{outputPath}\"", redirectStandardInput: true);
+        using var process = StartProcess(EncoderTestHelpers.FakeEncoderPath, $"\"{outputPath}\"", redirectStandardInput: true);
         process.StandardInput.Close();
         var lines = new ConcurrentQueue<string>();
 

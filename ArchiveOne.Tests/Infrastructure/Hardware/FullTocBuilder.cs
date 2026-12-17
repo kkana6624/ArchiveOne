@@ -11,7 +11,6 @@ internal sealed class FullTocBuilder
     public const byte AudioControl = 0x00;
     public const byte DataControl = 0x04;
 
-    private const int PregapFrames = 150;
     private const byte PointFirstTrack = 0xA0;
     private const byte PointLastTrack = 0xA1;
     private const byte PointLeadOut = 0xA2;
@@ -22,7 +21,7 @@ internal sealed class FullTocBuilder
     /// Adds a track descriptor (point = track number) starting at the given LBA.
     /// </summary>
     public FullTocBuilder AddTrackPoint(int session, int track, int lba, byte control = AudioControl) =>
-        AddDescriptor(session, (byte)track, control, LbaToMsf(lba));
+        AddDescriptor(session, (byte)track, control, TestMsf.FromLba(lba));
 
     /// <summary>
     /// Adds the A0 descriptor (first track number of the session in PMIN).
@@ -40,7 +39,7 @@ internal sealed class FullTocBuilder
     /// Adds the A2 descriptor (lead-out start of the session).
     /// </summary>
     public FullTocBuilder AddSessionLeadOut(int session, int lba, int adr = 1) =>
-        AddDescriptor(session, PointLeadOut, AudioControl, LbaToMsf(lba), adr);
+        AddDescriptor(session, PointLeadOut, AudioControl, TestMsf.FromLba(lba), adr);
 
     /// <summary>
     /// Adds a descriptor with an arbitrary point and raw MSF bytes.
@@ -81,16 +80,5 @@ internal sealed class FullTocBuilder
         }
 
         return bytes.ToArray();
-    }
-
-    private static byte[] LbaToMsf(int lba)
-    {
-        int frames = lba + PregapFrames;
-        return new byte[]
-        {
-            (byte)(frames / (60 * 75)),
-            (byte)((frames / 75) % 60),
-            (byte)(frames % 75)
-        };
     }
 }
