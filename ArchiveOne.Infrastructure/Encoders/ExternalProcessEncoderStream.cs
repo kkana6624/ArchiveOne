@@ -1,8 +1,5 @@
 using System.Diagnostics;
-using System.Text;
-using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
-using ArchiveOne.Application.Enums;
 using ArchiveOne.Application.Interfaces;
 using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
@@ -10,16 +7,19 @@ using ArchiveOne.Domain.Entities;
 namespace ArchiveOne.Infrastructure.Encoders;
 
 /// <summary>
-/// Streaming MP3 encoder using external lame.exe process.
-/// Allows encoding audio data in chunks as it becomes available.
+/// Streaming encoder backed by an external encoder process (lame.exe, flac.exe).
+/// PCM chunks are written to the process's standard input as they become available;
+/// standard output and standard error are drained from the start so the encoder
+/// never blocks on a full pipe.
 /// </summary>
-internal sealed class Mp3EncoderStream : IEncoderStream
+internal sealed class ExternalProcessEncoderStream : IEncoderStream
 {
-    private readonly string _lameExePath;
+    private readonly string _encoderName;
+    private readonly string _executablePath;
+    private readonly string _arguments;
     private readonly string _outputPath;
-    private readonly AudioFormat _format;
     private readonly long _totalBytes;
-    private readonly Mp3EncoderOptions _options;
+    private readonly bool _flushAfterEachWrite;
     private readonly ILogger _logger;
 
     private Process? _process;
@@ -28,24 +28,33 @@ internal sealed class Mp3EncoderStream : IEncoderStream
     private long _writtenBytes;
     private bool _isDisposed;
 
-    public Mp3EncoderStream(
-        string lameExePath,
+    /// <param name="encoderName">Encoder name used in progress reports and messages ("MP3", "FLAC").</param>
+    /// <param name="executablePath">Path of the encoder executable.</param>
+    /// <param name="arguments">Command line arguments, reading PCM from standard input.</param>
+    /// <param name="outputPath">The file the encoder writes.</param>
+    /// <param name="totalBytes">Expected number of PCM bytes (for progress).</param>
+    /// <param name="flushAfterEachWrite">Whether to flush standard input after every chunk.</param>
+    /// <param name="logger">The logger.</param>
+    public ExternalProcessEncoderStream(
+        string encoderName,
+        string executablePath,
+        string arguments,
         string outputPath,
-        AudioFormat format,
         long totalBytes,
-        Mp3EncoderOptions options,
+        bool flushAfterEachWrite,
         ILogger logger)
     {
-        _lameExePath = lameExePath;
+        _encoderName = encoderName;
+        _executablePath = executablePath;
+        _arguments = arguments;
         _outputPath = outputPath;
-        _format = format;
         _totalBytes = totalBytes;
-        _options = options;
+        _flushAfterEachWrite = flushAfterEachWrite;
         _logger = logger;
     }
 
     /// <summary>
-    /// Initializes the lame.exe process and prepares for streaming.
+    /// Starts the encoder process and prepares for streaming.
     /// </summary>
     public async Task InitializeAsync(CancellationToken _ = default)
     {
@@ -58,14 +67,10 @@ internal sealed class Mp3EncoderStream : IEncoderStream
                 Directory.CreateDirectory(directory);
             }
 
-            // Build arguments
-            var arguments = BuildLameArguments();
-
-            // Start lame.exe process
             var startInfo = new ProcessStartInfo
             {
-                FileName = _lameExePath,
-                Arguments = arguments,
+                FileName = _executablePath,
+                Arguments = _arguments,
                 UseShellExecute = false,
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
@@ -84,13 +89,13 @@ internal sealed class Mp3EncoderStream : IEncoderStream
             _stdin = _process.StandardInput.BaseStream;
             _writtenBytes = 0;
 
-            _logger.LogDebug("MP3 encoder stream initialized: {OutputPath}", _outputPath);
+            _logger.LogDebug("{Encoder} encoder stream initialized: {OutputPath}", _encoderName, _outputPath);
 
             await Task.CompletedTask;
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to initialize MP3 encoder stream");
+            _logger.LogError(ex, "Failed to initialize {Encoder} encoder stream", _encoderName);
             throw;
         }
     }
@@ -105,28 +110,30 @@ internal sealed class Mp3EncoderStream : IEncoderStream
         {
             return Result.Failure(new Error(
                 ErrorCodes.EncodingError,
-                "Mp3EncoderStream has been disposed"));
+                $"{_encoderName} encoder stream has been disposed"));
         }
 
         if (_stdin == null)
         {
             return Result.Failure(new Error(
                 ErrorCodes.EncodingError,
-                "Mp3EncoderStream not initialized"));
+                $"{_encoderName} encoder stream not initialized"));
         }
 
         try
         {
-            // Write audio data to lame.exe stdin
             await _stdin.WriteAsync(audioData, cancellationToken);
-            await _stdin.FlushAsync(cancellationToken);
+            if (_flushAfterEachWrite)
+            {
+                await _stdin.FlushAsync(cancellationToken);
+            }
+            // Otherwise data is flushed when CompleteAsync is called
 
             _writtenBytes += audioData.Length;
 
-            // Report progress
             progress?.Report(new EncodingProgress
             {
-                EncoderName = "MP3",
+                EncoderName = _encoderName,
                 ProcessedBytes = _writtenBytes,
                 TotalBytes = _totalBytes,
                 IsComplete = false
@@ -136,10 +143,10 @@ internal sealed class Mp3EncoderStream : IEncoderStream
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to write to MP3 encoder stream");
+            _logger.LogError(ex, "Failed to write to {Encoder} encoder stream", _encoderName);
             return Result.Failure(new Error(
                 ErrorCodes.EncodingError,
-                $"MP3 stream write failed: {ex.Message}"));
+                $"{_encoderName} stream write failed: {ex.Message}"));
         }
     }
 
@@ -150,14 +157,14 @@ internal sealed class Mp3EncoderStream : IEncoderStream
         {
             return Result.Failure(new Error(
                 ErrorCodes.EncodingError,
-                "Mp3EncoderStream has been disposed"));
+                $"{_encoderName} encoder stream has been disposed"));
         }
 
         if (_process == null)
         {
             return Result.Failure(new Error(
                 ErrorCodes.EncodingError,
-                "Mp3EncoderStream not initialized"));
+                $"{_encoderName} encoder stream not initialized"));
         }
 
         try
@@ -170,7 +177,7 @@ internal sealed class Mp3EncoderStream : IEncoderStream
                 _stdin = null;
             }
 
-            // Wait for lame.exe to finish
+            // Wait for the encoder to finish
             await _process.WaitForExitAsync(cancellationToken);
             if (_outputPump != null)
             {
@@ -180,33 +187,32 @@ internal sealed class Mp3EncoderStream : IEncoderStream
             if (_process.ExitCode != 0)
             {
                 var error = _outputPump?.GetStandardError() ?? string.Empty;
-                _logger.LogError("MP3 encoding failed with exit code {ExitCode}: {Error}", 
-                    _process.ExitCode, error);
+                _logger.LogError("{Encoder} encoding failed with exit code {ExitCode}: {Error}",
+                    _encoderName, _process.ExitCode, error);
                 return Result.Failure(new Error(
                     ErrorCodes.EncodingError,
-                    $"MP3 encoding failed (exit code {_process.ExitCode}): {ProcessOutputPump.Tail(error)}"));
+                    $"{_encoderName} encoding failed (exit code {_process.ExitCode}): {ProcessOutputPump.Tail(error)}"));
             }
 
-            // Verify output file exists
             if (!File.Exists(_outputPath))
             {
                 return Result.Failure(new Error(
                     ErrorCodes.EncodingError,
-                    "MP3 encoding completed but output file not found"));
+                    $"{_encoderName} encoding completed but output file not found"));
             }
 
             var outputFileSize = new FileInfo(_outputPath).Length;
-            _logger.LogInformation("MP3 encoding completed: {OutputPath} ({InputBytes} -> {OutputBytes} bytes)",
-                _outputPath, _writtenBytes, outputFileSize);
+            _logger.LogInformation("{Encoder} encoding completed: {OutputPath} ({InputBytes} -> {OutputBytes} bytes)",
+                _encoderName, _outputPath, _writtenBytes, outputFileSize);
 
             return Result.Success();
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to complete MP3 encoding");
+            _logger.LogError(ex, "Failed to complete {Encoder} encoding", _encoderName);
             return Result.Failure(new Error(
                 ErrorCodes.EncodingError,
-                $"MP3 encoding completion failed: {ex.Message}"));
+                $"{_encoderName} encoding completion failed: {ex.Message}"));
         }
     }
 
@@ -237,11 +243,12 @@ internal sealed class Mp3EncoderStream : IEncoderStream
                         // Wait for graceful exit with timeout
                         var exitTask = _process.WaitForExitAsync();
                         var timeoutTask = Task.Delay(2000); // 2 second timeout
-                        
+
                         if (await Task.WhenAny(exitTask, timeoutTask) == timeoutTask)
                         {
                             // Timeout - force kill
-                            _logger.LogWarning("MP3 encoder process did not exit gracefully, forcing termination");
+                            _logger.LogWarning("{Encoder} encoder process did not exit gracefully, forcing termination",
+                                _encoderName);
                             _process.Kill();
                             await _process.WaitForExitAsync();
                         }
@@ -271,56 +278,7 @@ internal sealed class Mp3EncoderStream : IEncoderStream
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Error disposing MP3 encoder stream");
+            _logger.LogWarning(ex, "Error disposing {Encoder} encoder stream", _encoderName);
         }
-    }
-
-    /// <summary>
-    /// Builds command line arguments for lame.exe.
-    /// </summary>
-    private string BuildLameArguments()
-    {
-        var args = new StringBuilder();
-
-        // Input format specification
-        args.Append("-r "); // Raw PCM input
-        args.Append("-s 44.1 "); // Sample rate
-        args.Append("--bitwidth 16 "); // 16-bit samples
-        args.Append("--signed "); // Signed samples
-        args.Append("--little-endian "); // Little-endian byte order
-
-        // Quality and bitrate
-        switch (_options.Mode)
-        {
-            case Mp3EncodingMode.CBR:
-                args.Append($"-b {_options.Bitrate} ");
-                args.Append("--cbr ");
-                break;
-            
-            case Mp3EncodingMode.VBR:
-                args.Append($"-V {_options.VbrQuality} ");
-                break;
-            
-            case Mp3EncodingMode.ABR:
-                args.Append($"--abr {_options.Bitrate} ");
-                break;
-        }
-
-        // Quality preset
-        if (_options.UsePreset)
-        {
-            args.Append("--preset standard ");
-        }
-
-        // Silent mode
-        args.Append("--silent ");
-
-        // Input from stdin
-        args.Append("- ");
-
-        // Output file
-        args.Append($"\"{_outputPath}\"");
-
-        return args.ToString();
     }
 }

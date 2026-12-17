@@ -1,10 +1,7 @@
-using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using ArchiveOne.Application.Enums;
-using ArchiveOne.Application.Interfaces;
-using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
 
 namespace ArchiveOne.Infrastructure.Encoders;
@@ -17,11 +14,9 @@ namespace ArchiveOne.Infrastructure.Encoders;
 /// - User customization (replace encoder binary)
 /// - Official LAME quality and compatibility
 /// </summary>
-public sealed class Mp3Encoder : IEncoder
+public sealed class Mp3Encoder : ExternalProcessEncoder
 {
-    private readonly ILogger<Mp3Encoder> _logger;
     private readonly Mp3EncoderOptions _options;
-    private readonly string _lameExePath;
 
     public Mp3Encoder(ILogger<Mp3Encoder> logger, Mp3EncoderOptions? options = null)
         : this(logger, options, lameExePath: null)
@@ -32,193 +27,24 @@ public sealed class Mp3Encoder : IEncoder
     /// Creates the encoder with an explicit lame.exe path (null searches the default locations).
     /// </summary>
     internal Mp3Encoder(ILogger<Mp3Encoder> logger, Mp3EncoderOptions? options, string? lameExePath)
+        : base(logger, "lame.exe", lameExePath)
     {
-        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _options = options ?? new Mp3EncoderOptions();
-        
-        // Determine lame.exe path
-        _lameExePath = lameExePath ?? FindLameExecutable();
-        
-        if (string.IsNullOrEmpty(_lameExePath) || !File.Exists(_lameExePath))
-        {
-            throw new FileNotFoundException(
-                "lame.exe not found. Please ensure lame.exe is in the 'encoders' directory or system PATH.");
-        }
-        
-        _logger.LogInformation("MP3 encoder initialized: {LamePath}", _lameExePath);
     }
 
     /// <inheritdoc/>
-    public string EncoderName => "MP3";
+    public override string EncoderName => "MP3";
 
     /// <inheritdoc/>
-    public string FileExtension => ".mp3";
+    public override string FileExtension => ".mp3";
 
     /// <inheritdoc/>
-    public async Task<Result> EncodeAsync(
-        byte[] audioData,
-        string outputPath,
-        AudioFormat format,
-        IProgress<EncodingProgress>? progress = null,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            _logger.LogInformation("Starting MP3 encoding to: {OutputPath} (Bitrate: {Bitrate} kbps, Mode: {Mode})", 
-                outputPath, _options.Bitrate, _options.Mode);
-
-            // Ensure directory exists
-            var directory = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            // Build lame.exe command line arguments
-            var arguments = BuildLameArguments(format, outputPath);
-
-            // Start lame.exe process
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = _lameExePath,
-                Arguments = arguments,
-                UseShellExecute = false,
-                RedirectStandardInput = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true,
-                StandardInputEncoding = null, // Binary mode
-                WorkingDirectory = directory ?? Environment.CurrentDirectory
-            };
-
-            using var process = new Process { StartInfo = startInfo };
-
-            process.Start();
-
-            // Drain stdout/stderr from the start so lame never blocks on a full pipe
-            long totalBytes = audioData.Length;
-            var outputPump = ProcessOutputPump.Start(
-                process,
-                progress is null ? null : line => ParseProgressLine(line, totalBytes, progress),
-                logger: _logger);
-
-            // Write PCM data to stdin
-            await using (var stdin = process.StandardInput.BaseStream)
-            {
-                await stdin.WriteAsync(audioData, cancellationToken);
-                await stdin.FlushAsync(cancellationToken);
-            }
-
-            // Wait for completion
-            await process.WaitForExitAsync(cancellationToken);
-            await outputPump.WaitAsync(cancellationToken);
-
-            if (process.ExitCode != 0)
-            {
-                var error = outputPump.GetStandardError();
-                _logger.LogError("MP3 encoding failed with exit code {ExitCode}: {Error}",
-                    process.ExitCode, error);
-                return Result.Failure(new Error(
-                    ErrorCodes.EncodingError,
-                    $"MP3 encoding failed (exit code {process.ExitCode}): {ProcessOutputPump.Tail(error)}"));
-            }
-
-            // Verify output file exists
-            if (!File.Exists(outputPath))
-            {
-                return Result.Failure(new Error(
-                    ErrorCodes.EncodingError,
-                    "MP3 encoding completed but output file not found"));
-            }
-
-            // Report completion
-            progress?.Report(new EncodingProgress
-            {
-                EncoderName = EncoderName,
-                ProcessedBytes = audioData.Length,
-                TotalBytes = audioData.Length,
-                IsComplete = true
-            });
-
-            _logger.LogInformation("MP3 encoding completed: {OutputPath} ({Bytes} bytes -> {OutputBytes} bytes)",
-                outputPath, audioData.Length, new FileInfo(outputPath).Length);
-
-            return Result.Success();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "MP3 encoding failed: {OutputPath}", outputPath);
-            return Result.Failure(new Error(
-                ErrorCodes.EncodingError,
-                $"MP3 encoding failed: {ex.Message}"));
-        }
-    }
-
-    /// <inheritdoc/>
-    public async Task<Result<IEncoderStream>> BeginStreamAsync(
-        string outputPath,
-        AudioFormat format,
-        long totalBytes,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            _logger.LogDebug("Initializing MP3 encoder stream: {OutputPath}", outputPath);
-
-            var stream = new Mp3EncoderStream(_lameExePath, outputPath, format, totalBytes, _options, _logger);
-            await stream.InitializeAsync(cancellationToken);
-
-            return Result<IEncoderStream>.Success(stream);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to initialize MP3 encoder stream: {OutputPath}", outputPath);
-            return Result<IEncoderStream>.Failure(new Error(
-                ErrorCodes.EncoderInitializationFailed,
-                $"Failed to initialize MP3 encoder: {ex.Message}"));
-        }
-    }
-
-    /// <summary>
-    /// Finds the lame.exe executable.
-    /// Search order: 1) encoders/ directory, 2) application directory, 3) PATH
-    /// </summary>
-    private static string FindLameExecutable()
-    {
-        // 1. Check encoders/ directory (recommended location)
-        var appDir = AppContext.BaseDirectory;
-        var encodersDir = Path.Combine(appDir, "encoders");
-        var lameInEncoders = Path.Combine(encodersDir, "lame.exe");
-        if (File.Exists(lameInEncoders))
-        {
-            return lameInEncoders;
-        }
-
-        // 2. Check application directory
-        var lameInAppDir = Path.Combine(appDir, "lame.exe");
-        if (File.Exists(lameInAppDir))
-        {
-            return lameInAppDir;
-        }
-
-        // 3. Check PATH
-        var pathEnv = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
-        foreach (var path in pathEnv.Split(Path.PathSeparator))
-        {
-            var lameInPath = Path.Combine(path, "lame.exe");
-            if (File.Exists(lameInPath))
-            {
-                return lameInPath;
-            }
-        }
-
-        return string.Empty;
-    }
+    protected override bool FlushStreamAfterEachWrite => true;
 
     /// <summary>
     /// Builds command line arguments for lame.exe.
     /// </summary>
-    private string BuildLameArguments(AudioFormat format, string outputPath)
+    protected override string BuildArguments(AudioFormat format, string outputPath)
     {
         var args = new StringBuilder();
 
@@ -268,8 +94,10 @@ public sealed class Mp3Encoder : IEncoder
     /// Parses a progress line from lame.exe stderr (delivered by <see cref="ProcessOutputPump"/>).
     /// Example: "2345/5678 (42%) | ratio: 11.234"
     /// </summary>
-    private void ParseProgressLine(string line, long totalBytes, IProgress<EncodingProgress> progress)
+    protected override void OnStandardErrorLine(string line, long totalBytes, IProgress<EncodingProgress>? progress)
     {
+        if (progress == null) return;
+
         // LAME progress format: frame/totalFrames (percent%)
         var match = Regex.Match(line, @"(\d+)/(\d+)\s+\((\d+)%\)");
         if (match.Success)
