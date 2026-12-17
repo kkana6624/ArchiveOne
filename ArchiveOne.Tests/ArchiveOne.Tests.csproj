@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -8,14 +8,15 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="coverlet.collector" Version="6.0.4" />
-    <PackageReference Include="FluentAssertions" Version="7.0.0" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
-    <PackageReference Include="NSubstitute" Version="5.3.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="coverlet.collector" Version="10.1.1" />
+    <PackageReference Include="FluentAssertions" Version="7.2.2" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="NSubstitute" Version="6.2.0" />
     <PackageReference Include="NSubstitute.Analyzers.CSharp" Version="1.0.17" />
     <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.15" />
   </ItemGroup>
 
   <ItemGroup>
@@ -32,4 +33,10 @@
     <Folder Include="Presentation\ViewModels\" />
   </ItemGroup>
 
+  <!-- UI-independent view models are exercised without loading WinUI in testhost. -->
+  <ItemGroup>
+    <Compile Include="../ArchiveOne.Presentation/ViewModels/*.cs" Link="PresentationSource/%(Filename)%(Extension)" />
+    <Compile Include="../ArchiveOne.Presentation/Services/*.cs" Link="PresentationSource/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../ArchiveOne.Presentation/Strings/ja-JP/Resources.resw" LogicalName="ArchiveOne.Strings" />
+  </ItemGroup>
 </Project>

@@ -108,4 +108,14 @@ public class ErrorCodesTests
         // Assert
         errorCode.Should().Be("NETWORK_ERROR");
     }
+
+    [Fact]
+    public void ErrorCodes_ShouldHaveUnverifiableSector()
+    {
+        // Arrange & Act
+        var errorCode = ErrorCodes.UnverifiableSector;
+
+        // Assert
+        errorCode.Should().Be("UNVERIFIABLE_SECTOR");
+    }
 }

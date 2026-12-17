@@ -19,6 +19,6 @@ public interface IRippingStrategy
     /// <param name="sector">The starting sector.</param>
     /// <param name="count">The number of sectors to read.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The read data or an error.</returns>
-    Task<Result<byte[]>> ReadChunkAsync(int sector, int count, CancellationToken cancellationToken);
+    /// <returns>The read data with retry/error statistics, or an error.</returns>
+    Task<Result<ChunkReadResult>> ReadChunkAsync(int sector, int count, CancellationToken cancellationToken);
 }

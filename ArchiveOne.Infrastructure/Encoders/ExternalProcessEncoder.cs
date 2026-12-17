@@ -71,10 +71,14 @@ public abstract class ExternalProcessEncoder : IEncoder
 
             using var process = new Process { StartInfo = startInfo };
 
-            // Start progress monitoring if supported
-            var progressTask = MonitorProgressAsync(process, audioData.Length, progress, cancellationToken);
-
             process.Start();
+
+            // Drain stdout/stderr from the start so the encoder never blocks on a full pipe
+            long totalBytes = audioData.Length;
+            var outputPump = ProcessOutputPump.Start(
+                process,
+                line => OnStandardErrorLine(line, totalBytes, progress),
+                logger: _logger);
 
             // Write PCM data to stdin
             await using (var stdin = process.StandardInput.BaseStream)
@@ -85,16 +89,16 @@ public abstract class ExternalProcessEncoder : IEncoder
 
             // Wait for completion
             await process.WaitForExitAsync(cancellationToken);
-            await progressTask;
+            await outputPump.WaitAsync(cancellationToken);
 
             if (process.ExitCode != 0)
             {
-                var error = await process.StandardError.ReadToEndAsync(cancellationToken);
+                var error = outputPump.GetStandardError();
                 _logger.LogError("{Encoder} encoding failed with exit code {ExitCode}: {Error}",
                     EncoderName, process.ExitCode, error);
                 return Result.Failure(new Error(
                     ErrorCodes.EncodingError,
-                    $"{EncoderName} encoding failed: {error}"));
+                    $"{EncoderName} encoding failed (exit code {process.ExitCode}): {ProcessOutputPump.Tail(error)}"));
             }
 
              if (!File.Exists(outputPath))
@@ -127,30 +131,16 @@ public abstract class ExternalProcessEncoder : IEncoder
 
     public abstract Task<Result<IEncoderStream>> BeginStreamAsync(string outputPath, AudioFormat format, long totalBytes, CancellationToken cancellationToken = default);
 
-    protected virtual async Task MonitorProgressAsync(
-        Process process,
-        long totalBytes,
-        IProgress<EncodingProgress>? progress,
-        CancellationToken cancellationToken)
+    /// <summary>
+    /// Called for each line the encoder writes to standard error (lines end at '\r' or '\n').
+    /// Standard error is always drained, whether or not this is overridden.
+    /// Subclasses can override to parse progress; the default implementation does nothing.
+    /// </summary>
+    /// <param name="line">The standard error line (without line terminator).</param>
+    /// <param name="totalBytes">Total number of PCM bytes being encoded.</param>
+    /// <param name="progress">Progress reporter, or null when progress is not requested.</param>
+    protected virtual void OnStandardErrorLine(string line, long totalBytes, IProgress<EncodingProgress>? progress)
     {
-         if (progress == null) return;
-
-         // Default implementation: just read stderr to prevent deadlock, but don't parse
-         // Subclasses can override to parse specific output
-         try
-         {
-             var stderr = process.StandardError;
-             var buffer = new char[1024];
-             while (!cancellationToken.IsCancellationRequested)
-             {
-                 var read = await stderr.ReadAsync(buffer, 0, buffer.Length);
-                 if (read == 0) break;
-             }
-         }
-         catch
-         {
-             // Ignore monitoring errors
-         }
     }
 
     private static string FindExecutable(string executableName)

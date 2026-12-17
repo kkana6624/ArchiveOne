@@ -9,52 +9,56 @@ namespace ArchiveOne.Presentation.ViewModels;
 /// </summary>
 public partial class TrackMetadataViewModel : ObservableObject
 {
+    private TrackMetadata? _original;
+    public string TitleAutomationId => $"EditTitle{TrackNumber}";
+    public string ArtistAutomationId => $"EditArtist{TrackNumber}";
+    public string AlbumAutomationId => $"EditAlbum{TrackNumber}";
     // Standard metadata properties (editable)
     [ObservableProperty]
-    private string _title = string.Empty;
+    public partial string Title { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _artist = string.Empty;
+    public partial string Artist { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _album = string.Empty;
+    public partial string Album { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string? _albumArtist;
+    public partial string? AlbumArtist { get; set; }
 
     [ObservableProperty]
-    private int _trackNumber;
+    public partial int TrackNumber { get; set; }
 
     [ObservableProperty]
-    private int? _totalTracks;
+    public partial int? TotalTracks { get; set; }
 
     [ObservableProperty]
-    private int? _year;
+    public partial int? Year { get; set; }
 
     [ObservableProperty]
-    private string? _genre;
+    public partial string? Genre { get; set; }
 
     [ObservableProperty]
-    private TimeSpan? _duration;
+    public partial TimeSpan? Duration { get; set; }
 
     [ObservableProperty]
-    private string? _comment;
+    public partial string? Comment { get; set; }
 
     // UUID Anchor System properties (read-only display)
     [ObservableProperty]
-    private Guid _archiveOneId;
+    public partial Guid ArchiveOneId { get; set; }
 
     [ObservableProperty]
-    private string? _musicBrainzRecordingId;
+    public partial string? MusicBrainzRecordingId { get; set; }
 
     [ObservableProperty]
-    private string? _musicBrainzReleaseId;
+    public partial string? MusicBrainzReleaseId { get; set; }
 
     [ObservableProperty]
-    private string? _isrc;
+    public partial string? Isrc { get; set; }
 
     [ObservableProperty]
-    private string? _barcode;
+    public partial string? Barcode { get; set; }
 
     /// <summary>
     /// Gets the ArchiveOne UUID in display format (with dashes).
@@ -64,7 +68,7 @@ public partial class TrackMetadataViewModel : ObservableObject
     /// <summary>
     /// Gets the track number in display format (e.g., "Track 01").
     /// </summary>
-    public string TrackNumberDisplay => $"Track {TrackNumber:D2}";
+    public string TrackNumberDisplay => TrackNumber.ToString("D2");
 
     /// <summary>
     /// Gets the duration in display format (mm:ss).
@@ -88,6 +92,7 @@ public partial class TrackMetadataViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(metadata);
 
+        _original = metadata;
         Title = metadata.Title;
         Artist = metadata.Artist;
         Album = metadata.Album;
@@ -113,7 +118,7 @@ public partial class TrackMetadataViewModel : ObservableObject
     /// <returns>A TrackMetadata entity with current property values.</returns>
     public TrackMetadata ToTrackMetadata()
     {
-        return new TrackMetadata
+        return (_original ?? new TrackMetadata { Title = Title, Artist = Artist, Album = Album, TrackNumber = TrackNumber, ArchiveOneId = ArchiveOneId }) with
         {
             Title = Title,
             Artist = Artist,

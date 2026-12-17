@@ -7,6 +7,8 @@ namespace ArchiveOne.Infrastructure.Services;
 /// </summary>
 public sealed class LocalFileStorageService : IFileStorageService
 {
+    public Task MoveFileAsync(string source, string destination) => Task.Run(() => File.Move(source, destination, overwrite: false));
+
     public Task CreateDirectoryAsync(string path)
     {
         return Task.Run(() =>

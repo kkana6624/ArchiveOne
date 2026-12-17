@@ -9,6 +9,7 @@ namespace ArchiveOne.Application.UseCases;
 
 public class RipDiscUseCase : IRipDiscUseCase
 {
+    private readonly ITagWriter? _tagWriter;
     private readonly ICdDriveFactory _cdDriveFactory;
     private readonly IEncoderFactory _encoderFactory;
     private readonly IFileStorageService _fileStorageService;
@@ -20,8 +21,10 @@ public class RipDiscUseCase : IRipDiscUseCase
         IEncoderFactory encoderFactory,
         IFileStorageService fileStorageService,
         ILogger<RipDiscUseCase> logger,
-        ILoggerFactory loggerFactory)
+        ILoggerFactory loggerFactory,
+        ITagWriter? tagWriter = null)
     {
+        _tagWriter = tagWriter;
         _cdDriveFactory = cdDriveFactory ?? throw new ArgumentNullException(nameof(cdDriveFactory));
         _encoderFactory = encoderFactory ?? throw new ArgumentNullException(nameof(encoderFactory));
         _fileStorageService = fileStorageService ?? throw new ArgumentNullException(nameof(fileStorageService));
@@ -35,7 +38,8 @@ public class RipDiscUseCase : IRipDiscUseCase
         IEnumerable<EncoderSettings> encoderSettings,
         string outputDirectory,
         IProgress<(int TrackNumber, PipelineProgress Progress)>? progress,
-        CancellationToken ct)
+        CancellationToken ct,
+        IReadOnlyDictionary<int, TrackMetadata>? metadata = null)
     {
         if (tracks == null || !tracks.Any())
             return Result.Failure(new Error(ErrorCodes.InvalidOperation, "No tracks selected"));
@@ -73,12 +77,18 @@ public class RipDiscUseCase : IRipDiscUseCase
                 _logger.LogInformation("Processing Track {TrackNumber}", track.Number);
 
                 var encoders = new Dictionary<IEncoder, string>();
+                var destinations = new Dictionary<string, string>();
 
                 // Initialize encoders for this track
                 foreach (var settings in settingsList)
                 {
                     var fileName = $"Track{track.Number:D2}{settings.FileExtension}";
-                    var outputPath = Path.Combine(outputDirectory, fileName);
+                    var destination = Path.Combine(outputDirectory, fileName);
+                    if (await _fileStorageService.ExistsAsync(destination))
+                        return Result.Failure(new Error(ErrorCodes.InvalidOperation, $"Output already exists: {destination}"));
+                    // Keep the real extension for encoder and TagLib format detection.
+                    var outputPath = Path.Combine(outputDirectory, $".{track.Number:D2}-{Guid.NewGuid():N}{settings.FileExtension}");
+                    destinations.Add(outputPath, destination);
 
                     try
                     {
@@ -94,7 +104,7 @@ public class RipDiscUseCase : IRipDiscUseCase
 
                 var trackProgress = new Progress<PipelineProgress>(p =>
                 {
-                    progress?.Report((track.Number, p));
+                    if (p.CurrentStage != PipelineStage.Completed) progress?.Report((track.Number, p));
                 });
 
                 Result result;
@@ -123,6 +133,27 @@ public class RipDiscUseCase : IRipDiscUseCase
                         return result;
                     }
                 }
+
+                // Tag the completed temporary output before it becomes an archive file.
+                try
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (_tagWriter is not null && metadata?.TryGetValue(track.Number, out var tags) == true)
+                    {
+                        foreach (var path in encoders.Values)
+                        {
+                            var tagResult = await Task.Run(() => _tagWriter.WriteMetadata(path, tags), ct);
+                            if (tagResult.IsFailure) return tagResult;
+                        }
+                    }
+                    foreach (var path in encoders.Values)
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        await _fileStorageService.MoveFileAsync(path, destinations[path]);
+                    }
+                    progress?.Report((track.Number, new PipelineProgress { CurrentStage = PipelineStage.Completed, RippingProgress = default, EncodingProgress = Array.Empty<EncodingProgress>() }));
+                }
+                finally { await DeleteIncompleteFilesAsync(encoders.Values); }
             }
 
             return Result.Success();
