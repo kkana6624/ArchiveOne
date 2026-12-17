@@ -4,7 +4,7 @@ using ArchiveOne.Presentation.ViewModels;
 
 namespace ArchiveOne.Tests.Presentation.ViewModels;
 
-public sealed class TrackViewModelTests
+public sealed class TrackViewModelProgressTests
 {
     private readonly TrackViewModel _track = new(Track.Create(1, 0, 26).Value);
 
