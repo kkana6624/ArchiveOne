@@ -21,12 +21,13 @@ public sealed class MusicBrainzClient : IMusicBrainzClient, IDisposable
     private const string BaseUrl = "https://musicbrainz.org/ws/2/";
     private const string CoverArtArchiveBaseUrl = "https://coverartarchive.org/";
     private const string UserAgent = "ArchiveOne/0.1.0 (https://github.com/kkana6624/ArchiveOne)";
-    private const int RateLimitDelayMs = 1000; // 1 second between requests
+    private static readonly TimeSpan RateLimitInterval = TimeSpan.FromSeconds(1); // 1 second between requests
 
     private readonly HttpClient _httpClient;
     private readonly ILogger<MusicBrainzClient> _logger;
+    private readonly TimeProvider _timeProvider;
     private readonly SemaphoreSlim _rateLimitSemaphore;
-    private DateTime _lastRequestTime;
+    private long? _lastRequestTimestamp;
     private bool _isDisposed;
 
     public MusicBrainzClient(ILogger<MusicBrainzClient> logger)
@@ -34,12 +35,16 @@ public sealed class MusicBrainzClient : IMusicBrainzClient, IDisposable
     {
     }
 
-    public MusicBrainzClient(HttpClient httpClient, ILogger<MusicBrainzClient> logger)
+    public MusicBrainzClient(
+        HttpClient httpClient,
+        ILogger<MusicBrainzClient> logger,
+        TimeProvider? timeProvider = null)
     {
         _httpClient = httpClient;
         _logger = logger;
+        _timeProvider = timeProvider ?? TimeProvider.System;
         _rateLimitSemaphore = new SemaphoreSlim(1, 1);
-        _lastRequestTime = DateTime.MinValue;
+        _lastRequestTimestamp = null;
 
         // Configure HttpClient
         _httpClient.BaseAddress = new Uri(BaseUrl);
@@ -261,19 +266,30 @@ public sealed class MusicBrainzClient : IMusicBrainzClient, IDisposable
         await _rateLimitSemaphore.WaitAsync(cancellationToken);
         try
         {
-            var timeSinceLastRequest = DateTime.UtcNow - _lastRequestTime;
-            if (timeSinceLastRequest.TotalMilliseconds < RateLimitDelayMs)
+            // The first request is never delayed.
+            if (_lastRequestTimestamp is long lastRequestTimestamp)
             {
-                var delay = RateLimitDelayMs - (int)timeSinceLastRequest.TotalMilliseconds;
-                
-                if (_logger.IsEnabled(LogLevel.Debug))
+                // Monotonic timestamps are used so that wall-clock adjustments cannot affect the interval.
+                var remaining = RateLimitInterval - _timeProvider.GetElapsedTime(lastRequestTimestamp);
+                if (remaining > TimeSpan.Zero)
                 {
-                    _logger.LogDebug("Rate limit delay: {Delay}ms", delay);
+                    if (_logger.IsEnabled(LogLevel.Debug))
+                    {
+                        _logger.LogDebug("Rate limit delay: {Delay}ms", (int)Math.Ceiling(remaining.TotalMilliseconds));
+                    }
+
+                    // Timers may fire slightly early, so re-check and keep waiting
+                    // until the full interval has actually elapsed.
+                    do
+                    {
+                        await Task.Delay(remaining, _timeProvider, cancellationToken);
+                        remaining = RateLimitInterval - _timeProvider.GetElapsedTime(lastRequestTimestamp);
+                    }
+                    while (remaining > TimeSpan.Zero);
                 }
-                await Task.Delay(delay, cancellationToken);
             }
 
-            _lastRequestTime = DateTime.UtcNow;
+            _lastRequestTimestamp = _timeProvider.GetTimestamp();
         }
         finally
         {
