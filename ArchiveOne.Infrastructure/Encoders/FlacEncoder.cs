@@ -60,47 +60,11 @@ public sealed class FlacEncoder : ExternalProcessEncoder
         return args.ToString();
     }
 
-    protected override async Task MonitorProgressAsync(
-        Process process,
-        long totalBytes,
-        IProgress<EncodingProgress>? progress,
-        CancellationToken cancellationToken)
+    protected override void OnStandardErrorLine(string line, long totalBytes, IProgress<EncodingProgress>? progress)
     {
         if (progress == null) return;
 
-        try
-        {
-            var stderr = process.StandardError;
-            var buffer = new char[1024];
-            var line = new StringBuilder();
-
-            while (!cancellationToken.IsCancellationRequested)
-            {
-                var read = await stderr.ReadAsync(buffer, 0, buffer.Length);
-                if (read == 0) break;
-
-                for (int i = 0; i < read; i++)
-                {
-                    var ch = buffer[i];
-                    if (ch == '\r' || ch == '\n')
-                    {
-                        if (line.Length > 0)
-                        {
-                            ParseProgressLine(line.ToString(), totalBytes, progress);
-                            line.Clear();
-                        }
-                    }
-                    else
-                    {
-                        line.Append(ch);
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Error monitoring FLAC progress");
-        }
+        ParseProgressLine(line, totalBytes, progress);
     }
 
     private void ParseProgressLine(string line, long totalBytes, IProgress<EncodingProgress> progress)
