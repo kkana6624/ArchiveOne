@@ -165,14 +165,16 @@ public sealed class SecureRipperService : ISecureRipperService
             {
                 _logger.LogError("Failed to read sectors {StartSector}-{EndSector}: {Error}",
                     sector, sector + remainingSectors - 1, result.Error!.Value.Message);
-                throw new InvalidOperationException($"Failed to read sectors: {result.Error.Value.Message}");
+                // Carry the original error (code included) to the pipeline
+                throw new SecureRipException(result.Error.Value);
             }
 
             // Verify chunk size
             var expectedChunkSize = remainingSectors * BytesPerSector;
             if (result.Value.Length != expectedChunkSize)
             {
-                throw new IOException($"Incomplete audio read at sector {sector}: expected {expectedChunkSize} bytes, got {result.Value.Length}");
+                throw new SecureRipException(new Error(ErrorCodes.ReadError,
+                    $"Incomplete audio read at sector {sector}: expected {expectedChunkSize} bytes, got {result.Value.Length}"));
             }
 
             totalBytesRead += result.Value.Length;
@@ -201,7 +203,8 @@ public sealed class SecureRipperService : ISecureRipperService
         {
             _logger.LogError("Total bytes mismatch: expected {Expected}, got {Actual}",
                 expectedTotalBytes, totalBytesRead);
-            throw new IOException($"Incomplete audio read for Track {track.Number}: expected {expectedTotalBytes} bytes, got {totalBytesRead}");
+            throw new SecureRipException(new Error(ErrorCodes.ReadError,
+                $"Incomplete audio read for Track {track.Number}: expected {expectedTotalBytes} bytes, got {totalBytesRead}"));
         }
     }
 
