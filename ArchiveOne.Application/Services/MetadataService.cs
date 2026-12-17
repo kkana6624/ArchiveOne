@@ -53,11 +53,11 @@ public sealed class MetadataService : IMetadataService
         {
             var track = tracks[i];
             
-            // Find corresponding recording
-            var recording = release.Recordings.ElementAtOrDefault(i);
+            // Match by position so a missing or reordered recording cannot shift later tracks
+            var recording = release.Recordings.FirstOrDefault(r => r.Position == track.Number);
             if (recording == null)
             {
-                // The release lists fewer recordings than the disc has tracks
+                // The release has no recording at this track's position
                 metadataList.Add(TrackMetadata.ForMissingRecording(
                     release,
                     Guid.NewGuid(),
