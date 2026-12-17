@@ -20,22 +20,6 @@ public interface IEncoder
     string FileExtension { get; }
 
     /// <summary>
-    /// Encodes audio data to a file.
-    /// </summary>
-    /// <param name="audioData">Raw PCM audio data (16-bit stereo, 44.1kHz).</param>
-    /// <param name="outputPath">Path to the output file.</param>
-    /// <param name="format">Audio format specifications.</param>
-    /// <param name="progress">Progress reporter for encoding operation.</param>
-    /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>A Result indicating success or failure.</returns>
-    Task<Result> EncodeAsync(
-        byte[] audioData,
-        string outputPath,
-        AudioFormat format,
-        IProgress<EncodingProgress>? progress = null,
-        CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Begins streaming encoding operation.
     /// Allows processing audio data in chunks as it becomes available.
     /// </summary>

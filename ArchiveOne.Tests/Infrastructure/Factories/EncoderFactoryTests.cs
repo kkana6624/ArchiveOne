@@ -77,8 +77,8 @@ public sealed class EncoderFactoryTests : IDisposable
     public async Task Create_ShouldPassTheFlacCompressionLevel()
     {
         // flac uses 1152-sample blocks for levels 0-2 and 4096-sample blocks for levels 3-8.
-        var fast = await EncodeAsync(new EncoderSettings("FLAC", ".flac", CompressionLevel: 0, Verify: false), "level0");
-        var best = await EncodeAsync(new EncoderSettings("FLAC", ".flac", CompressionLevel: 8, Verify: true), "level8");
+        var fast = await EncodeStreamingAsync(new EncoderSettings("FLAC", ".flac", CompressionLevel: 0, Verify: false), "level0");
+        var best = await EncodeStreamingAsync(new EncoderSettings("FLAC", ".flac", CompressionLevel: 8, Verify: true), "level8");
 
         ReadFlacMaxBlockSize(fast).Should().Be(1152);
         ReadFlacMaxBlockSize(best).Should().Be(4096);
@@ -87,7 +87,7 @@ public sealed class EncoderFactoryTests : IDisposable
     [RealEncoderFact("lame.exe")]
     public async Task Create_ShouldPassTheMp3CbrBitrate()
     {
-        var bytes = await EncodeAsync(
+        var bytes = await EncodeStreamingAsync(
             new EncoderSettings("MP3", ".mp3", Bitrate: 192, Mp3Mode: Mp3EncodingMode.CBR, Mp3UsePreset: false), "cbr192");
 
         ReadFirstFrameBitrate(bytes).Should().Be(192);
@@ -97,18 +97,18 @@ public sealed class EncoderFactoryTests : IDisposable
     [RealEncoderFact("lame.exe")]
     public async Task Create_ShouldPassTheMp3AbrMode()
     {
-        var bytes = await EncodeAsync(
+        var bytes = await EncodeStreamingAsync(
             new EncoderSettings("MP3", ".mp3", Bitrate: 128, Mp3Mode: Mp3EncodingMode.ABR, Mp3UsePreset: false), "abr128");
 
         FirstFrameContains(bytes, "Xing").Should().BeTrue("lame marks a variable bitrate stream with a Xing tag");
     }
 
-    private async Task<byte[]> EncodeAsync(EncoderSettings settings, string name)
+    private async Task<byte[]> EncodeStreamingAsync(EncoderSettings settings, string name)
     {
         IEncoder encoder = _factory.Create(settings);
         var outputPath = _directory.Combine(name + settings.FileExtension);
 
-        var result = await encoder.EncodeAsync(CreateSinePcm(), outputPath, AudioFormat.CdAudio).WaitAsync(Timeout);
+        var result = await EncoderTestHelpers.EncodeStreamingAsync(encoder, outputPath, CreateSinePcm()).WaitAsync(Timeout);
 
         result.IsSuccess.Should().BeTrue(result.Error?.Message);
         return await File.ReadAllBytesAsync(outputPath);
