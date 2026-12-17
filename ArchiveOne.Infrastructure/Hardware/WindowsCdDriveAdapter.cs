@@ -1,6 +1,7 @@
 using ArchiveOne.Application.Interfaces;
 using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
+using Microsoft.Extensions.Logging;
 
 namespace ArchiveOne.Infrastructure.Hardware;
 
@@ -10,6 +11,7 @@ namespace ArchiveOne.Infrastructure.Hardware;
 public sealed class WindowsCdDriveAdapter : ICdDrive, IDisposable
 {
     private readonly CdDriveInfo _driveInfo;
+    private readonly ILogger? _logger;
     private bool _isDisposed;
 
     public string DriveLetter => _driveInfo.DriveLetter;
@@ -18,9 +20,11 @@ public sealed class WindowsCdDriveAdapter : ICdDrive, IDisposable
     /// Initializes a new instance of the <see cref="WindowsCdDriveAdapter"/> class.
     /// </summary>
     /// <param name="driveInfo">CD drive information.</param>
-    public WindowsCdDriveAdapter(CdDriveInfo driveInfo)
+    /// <param name="logger">Optional logger for TOC diagnostics (e.g. the CD-Extra session gap fallback).</param>
+    public WindowsCdDriveAdapter(CdDriveInfo driveInfo, ILogger? logger = null)
     {
         _driveInfo = driveInfo ?? throw new ArgumentNullException(nameof(driveInfo));
+        _logger = logger;
     }
 
     public async Task<bool> IsDiscPresentAsync(CancellationToken cancellationToken = default)
@@ -46,7 +50,7 @@ public sealed class WindowsCdDriveAdapter : ICdDrive, IDisposable
         {
             try
             {
-                using var interop = new WindowsCdRomInterop();
+                using var interop = new WindowsCdRomInterop(_logger);
                 try
                 {
                     interop.Open(_driveInfo.DevicePath);

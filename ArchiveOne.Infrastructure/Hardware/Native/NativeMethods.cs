@@ -9,6 +9,7 @@ internal static partial class NativeMethods
 {
     // IOCTL codes for CD-ROM operations
     internal const uint IOCTL_CDROM_READ_TOC = 0x00024000;
+    internal const uint IOCTL_CDROM_READ_TOC_EX = 0x00024054;
     internal const uint IOCTL_CDROM_RAW_READ = 0x0002403E;
 
     // DeviceIoControl for various IOCTL operations

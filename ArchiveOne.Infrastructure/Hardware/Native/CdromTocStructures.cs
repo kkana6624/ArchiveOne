@@ -32,6 +32,71 @@ internal struct TRACK_DATA
 }
 
 /// <summary>
+/// Input structure for IOCTL_CDROM_READ_TOC_EX (ntddcdrm.h CDROM_READ_TOC_EX).
+/// The first byte packs the bit fields <c>Format : 4; Reserved1 : 3; Msf : 1</c>
+/// (MSVC allocates bit fields from the least significant bit, so Format is the low nibble
+/// and Msf is bit 7).
+/// </summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct CDROM_READ_TOC_EX
+{
+    /// <summary>Format value for the full (raw) TOC, which includes session information.</summary>
+    public const byte FormatFullToc = 0x02;
+
+    private const byte MsfBit = 0x80;
+
+    public byte FormatAndMsf;
+    public byte SessionTrack;
+    public byte Reserved2;
+    public byte Reserved3;
+
+    /// <summary>
+    /// Creates a FULL_TOC request with MSF addresses, starting from session 1.
+    /// </summary>
+    public static CDROM_READ_TOC_EX CreateFullTocRequest() => new()
+    {
+        FormatAndMsf = FormatFullToc | MsfBit,
+        SessionTrack = 1
+    };
+}
+
+/// <summary>
+/// Layout of the IOCTL_CDROM_READ_TOC_EX FULL_TOC output (ntddcdrm.h CDROM_TOC_FULL_TOC_DATA).
+/// The output is parsed from raw bytes rather than marshalled, because the number of
+/// descriptors is variable:
+/// <code>
+/// Header (4 bytes): Length[2] (big-endian, bytes after this field), FirstCompleteSession, LastCompleteSession
+/// Descriptor (11 bytes, CDROM_TOC_FULL_TOC_DATA_BLOCK):
+///   [0] SessionNumber
+///   [1] Control : 4 (low nibble), Adr : 4 (high nibble)
+///   [2] Reserved1
+///   [3] Point
+///   [4..6] MsfExtra
+///   [7] Zero
+///   [8..10] Msf (M, S, F)
+/// </code>
+/// </summary>
+internal static class FullTocLayout
+{
+    public const int HeaderSize = 4;
+    public const int DescriptorSize = 11;
+
+    public const int SessionNumberOffset = 0;
+    public const int ControlAdrOffset = 1;
+    public const int PointOffset = 3;
+    public const int MsfOffset = 8;
+
+    /// <summary>Point value of the descriptor holding the session's lead-out start.</summary>
+    public const byte PointLeadOut = 0xA2;
+
+    /// <summary>
+    /// Output buffer size used for the request: room for 256 descriptors, enough for
+    /// 99 tracks plus the A0/A1/A2 (and B0/C0) points of many sessions.
+    /// </summary>
+    public const int BufferSize = HeaderSize + (DescriptorSize * 256);
+}
+
+/// <summary>
 /// Input structure for IOCTL_CDROM_RAW_READ to read raw audio data.
 /// </summary>
 [StructLayout(LayoutKind.Sequential)]
