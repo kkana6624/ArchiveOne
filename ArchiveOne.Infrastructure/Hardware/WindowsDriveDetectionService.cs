@@ -9,26 +9,6 @@ namespace ArchiveOne.Infrastructure.Hardware;
 /// </summary>
 public sealed class WindowsDriveDetectionService : IDriveDetectionService
 {
-    public IReadOnlyList<CdDriveInfo> GetAvailableDrives()
-    {
-        try
-        {
-            var drives = System.IO.DriveInfo.GetDrives()
-                .Where(d => d.DriveType == DriveType.CDRom && d.IsReady)
-                .Select(d => new CdDriveInfo(
-                    DevicePath: $"\\\\.\\{d.Name.TrimEnd('\\')}",
-                    DisplayName: $"{d.Name.TrimEnd('\\')} - CD-ROM Drive"
-                ))
-                .ToList();
-
-            return drives.AsReadOnly();
-        }
-        catch (Exception)
-        {
-            return Array.Empty<CdDriveInfo>();
-        }
-    }
-
     public async Task<Result<IReadOnlyList<CdDriveInfo>>> GetAvailableDrivesAsync(
         CancellationToken cancellationToken = default)
     {
@@ -36,7 +16,8 @@ public sealed class WindowsDriveDetectionService : IDriveDetectionService
         {
             try
             {
-                var drives = GetAvailableDrives();
+                var drives = SelectCdDrives(System.IO.DriveInfo.GetDrives()
+                    .Select(d => new DriveDescriptor(d.Name, d.DriveType)));
 
                 if (drives.Count == 0)
                 {
@@ -55,4 +36,23 @@ public sealed class WindowsDriveDetectionService : IDriveDetectionService
             }
         }, cancellationToken);
     }
+
+    /// <summary>
+    /// The properties of a system drive that drive selection depends on.
+    /// </summary>
+    internal readonly record struct DriveDescriptor(string Name, DriveType DriveType);
+
+    /// <summary>
+    /// Selects the CD-ROM drives. Readiness is deliberately not checked: a drive without a
+    /// disc is not ready, and disc presence is reported separately by
+    /// <see cref="ICdDrive.IsDiscPresentAsync"/> (NoDisc rather than NoDrive).
+    /// </summary>
+    internal static IReadOnlyList<CdDriveInfo> SelectCdDrives(IEnumerable<DriveDescriptor> drives) =>
+        drives
+            .Where(d => d.DriveType == DriveType.CDRom)
+            .Select(d => new CdDriveInfo(
+                DevicePath: $"\\\\.\\{d.Name.TrimEnd('\\')}",
+                DisplayName: $"{d.Name.TrimEnd('\\')} - CD-ROM Drive"))
+            .ToList()
+            .AsReadOnly();
 }
