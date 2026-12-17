@@ -1,0 +1,79 @@
+# ArchiveOne 現在の状況
+
+最終確認: 2026-12-18（`origin/main` `02e4640` と、その上の未使用コード整理ブランチ）
+
+この文書は現在のコードを根拠にした状況一覧で、問題が解決・追加されるたびに更新する。2026-11-18時点の調査記録は[archive/CURRENT_STATE_ASSESSMENT.md](archive/CURRENT_STATE_ASSESSMENT.md)に凍結して残している（解決済みの問題や削除済みファイルへの参照を含むため、現状の判断には使わない）。
+
+状態の意味:
+
+- **解決済み**: コードとテストで対処を確認できたもの
+- **未解決**: 問題が残っていると確認できたもの
+- **判断待ち**: 残すか・作るか・接続するかの方針決定が必要なもの
+
+根拠はリポジトリ内に実在するファイルのみを挙げる。
+
+## 1. 現在の取り込み経路
+
+```text
+CdRipperViewModel
+  → IRipDiscUseCase / RipDiscUseCase（一時ファイル → タグ書き込み → 確定名へ移動）
+    → RippingPipeline（エンコーダ別Channel、最初の失敗で全体を停止）
+      → SecureRipperService.StreamTrackSecurelyAsync → MultiReadRippingStrategy
+        → WindowsCdDriveAdapter → WindowsCdRomInterop → Windows IOCTL
+      → IEncoderStream: WavEncoderStream / ExternalProcessEncoderStream（FLAC・MP3）
+  → ITagWriter: TagLibWriter
+```
+
+DIの構成は`ArchiveOne.Presentation/App.xaml.cs`。
+
+## 2. 過去の調査で挙げた問題の現状
+
+| 項目 | 状態 | 根拠 |
+|---|---|---|
+| 既存音源の上書き・削除 | 解決済み | 出力先は取り込みごとの新規フォルダ（`ArchiveOne.Presentation/ViewModels/CdRipperViewModel.cs`）。確定名が既にあれば失敗し、一時ファイル（`.NN-<guid>.ext`）に書いてから上書きなしで移動する（`ArchiveOne.Application/UseCases/RipDiscUseCase.cs`、`ArchiveOne.Infrastructure/Services/LocalFileStorageService.cs`）。削除対象は今回作った一時ファイルのみ。テスト: `ArchiveOne.Tests/Application/UseCases/ArchiveOutputTests.cs` |
+| エンコーダ失敗時にパイプラインが終了しない | 解決済み | 各段の失敗で連結CancellationTokenSourceを取り消し、producer・consumerを全てjoinしてからstreamを破棄する（`ArchiveOne.Application/Services/RippingPipeline.cs`）。テスト: `ArchiveOne.Tests/Application/Services/RippingPipelineTests.cs`（チャネル容量超過時のエンコーダ失敗、producer失敗、ユーザーキャンセル） |
+| 欠落したPCMを成功として保存 | 解決済み | Interopは短いreadを失敗にする（`ArchiveOne.Infrastructure/Hardware/WindowsCdRomInterop.cs`）。SecureRipperServiceはチャンク・合計バイト数の不一致で`SecureRipException`を投げる（`ArchiveOne.Application/Services/SecureRipperService.cs`）。テスト: `ArchiveOne.Tests/Application/Services/SecureRipperServiceTests.cs` |
+| WAV完了時のサイズ不一致が警告のみ | 未解決 | `WavEncoderStream.CompleteAsync`は書き込み量と期待値の不一致をログに出すだけで成功を返す（`ArchiveOne.Infrastructure/Encoders/WavEncoderStream.cs`）。上流で不足を検出するため通常経路では到達しにくい |
+| セキュア読み取り（比較読み・再試行・cache回避） | 解決済み | 同一内容が`RequiredMatches`回得られるまで読み、cache回避の空読み・`MaxRetries`・`RetryDelayMs`を使い、合わなければ`UnverifiableSector`で失敗する（`ArchiveOne.Application/Services/RippingStrategies/MultiReadRippingStrategy.cs`、`ArchiveOne.Domain/Common/RippingConfiguration.cs`）。テスト: `ArchiveOne.Tests/Application/Services/RippingStrategies/MultiReadRippingStrategyTests.cs` |
+| 読み取り設定の不正値（0以下のチャンク数など） | 解決済み | `MultiReadRippingStrategy.ValidateConfiguration`が範囲外の値を拒否する |
+| C2エラー検出 | 未解決 | ドライブは常に非対応を返し（`ArchiveOne.Infrastructure/Hardware/WindowsCdDriveAdapter.cs`の`SupportsC2Async`）、C2対応時もMultiReadを使う（`SecureRipperService.cs`）。未実装のC2戦略は削除済み |
+| AccurateRip・読み取りoffset・gap検出・CUE | 未解決 | 該当コードなし。詳細要件ではMustを含む（`docs/DETAILEDREQUIREMENTSSPECIFICATION.md`） |
+| metadata・UUIDを取り込みへ渡す | 解決済み | 画面のmetadataをトラック番号別に`RipDiscUseCase.ExecuteAsync`へ渡し、一時ファイルにタグを書いてから確定する（`CdRipperViewModel.cs`、`RipDiscUseCase.cs`）。UUIDは`ARCHIVEONE_UUID`に統一（`ArchiveOne.Infrastructure/Metadata/TagLibWriter.cs`） |
+| UUIDなしファイルの扱い | 解決済み | 読み取りは`ErrorCodes.NoArchiveOneId`で失敗し、Guid.Emptyで成功しない（`ArchiveOne.Application/Interfaces/ITagWriter.cs`、`TagLibWriter.cs`）。テスト: `ArchiveOne.Tests/Infrastructure/Metadata/TagLibWriterUuidTests.cs` |
+| MusicBrainzClient・タグライターの重複 | 解決済み | `ArchiveOne.Infrastructure/Metadata/MusicBrainzClient.cs`と`TagLibWriter.cs`に一本化 |
+| 複数枚組で対象mediumを選ばない | 解決済み | DiscIDに一致するmediumだけの曲を使う（`MusicBrainzClient.cs`の`ParseRecordings`）。曲別artistも反映（`ArchiveOne.Domain/Entities/TrackMetadata.cs`の`FromRecording`） |
+| ディスク交換・TOC失敗後に古いトラックが残る | 解決済み | 読み込み開始時（および例外・キャンセル時）に`ClearDisc`する（`CdRipperViewModel.cs`の`LoadDiscAsync`） |
+| ディスク読み込みと取り込みで経路が異なる | 解決済み | どちらも`ICdDriveFactory`経由（`CdRipperViewModel.cs`、`RipDiscUseCase.cs`） |
+| Metadata画面がダミーTrackを使う | 解決済み | 取り込み画面と同じセッションのTrackを編集する（`ArchiveOne.Presentation/ViewModels/MetadataViewModel.cs`） |
+| 外部エンコーダのstderr詰まり | 解決済み | stream版はFLAC・MP3共通の`ExternalProcessEncoderStream`に統合し、出力は`ProcessOutputPump`で常時排出する（`ArchiveOne.Infrastructure/Encoders/ProcessOutputPump.cs`）。テスト: `ArchiveOne.Tests/Infrastructure/Encoders/ProcessOutputPumpTests.cs` |
+| TOC不足時の終端推定（startFrame+1000） | 解決済み | 推定は廃止し、CD-Extraのsession gap規則で求め、開始以前になる場合は失敗する（`WindowsCdRomInterop.cs`）。テスト: `ArchiveOne.Tests/Infrastructure/Hardware/WindowsCdRomInteropMultisessionTests.cs` |
+| Track・Disc・Resultを不正な値で構築できる | 未解決 | `Track`は`public init`とオブジェクト初期化子で`Create`の検証を回避できる（テストでも`new Track { ... }`を使用）。`ArchiveOne.Domain/Entities/Track.cs`、`Disc.cs`、`ArchiveOne.Domain/Common/Result.cs` |
+| Presentationの自動テストがない | 解決済み | テストプロジェクトがViewModels/Servicesのソースをリンクしてテストする（`ArchiveOne.Tests/ArchiveOne.Tests.csproj`、`ArchiveOne.Tests/Presentation/ViewModels/CdRipperViewModelTests.cs`）。UI操作の確認は`scripts/test-ui.ps1`と`tools/UiSmokeVerifier` |
+| 非決定的な進捗テスト・陳腐化したUser-Agentテスト | 解決済み | 進捗は同期の`InlineProgress`で収集する（`ArchiveOne.Tests/TestHelpers/InlineProgress.cs`）。実機・通信を除くテストは全件成功 |
+| SDK固定・CI | 未解決 | `global.json`とCIワークフローはリポジトリにない |
+| 依存パッケージの脆弱性警告 | 未解決 | ビルドで`System.Text.Json` 11.0.0のNU1903が出る |
+| 資料の文字コード混在 | 解決済み | `docs/`直下・`docs/adr`・`docs/phase2`・`docs/phase7`はUTF-8。`docs/archive`配下と`encoders/README.md`はCP932のまま |
+
+## 3. 判断待ち
+
+| 項目 | 状態 | 現状と根拠 |
+|---|---|---|
+| ライブラリDB・LibraryScanner | 判断待ち | EF Core SQLiteの`ArchiveOne.Infrastructure/Database/ArchiveOneDbContext.cs`と`ArchiveOne.Infrastructure/Library/LibraryScanner.cs`（`ILibraryScanner`）があり単体テストもある（`ArchiveOne.Tests/Infrastructure/Library/LibraryScannerTests.cs`）が、GUIにもConsoleにもDI登録・利用経路がない。移動ファイルのUUID探索`FindFileByIdAsync`は常にnullを返す。接続するか削除するかを決める |
+| カバーアートAPI | 判断待ち | `IMetadataService.GetCoverArtAsync`（`ArchiveOne.Application/Services/IMetadataService.cs`）と`IMusicBrainzClient.GetCoverArtUrlAsync`・`DownloadCoverArtAsync`（`ArchiveOne.Application/Interfaces/IMusicBrainzClient.cs`）はあるが、画面・取り込みから呼ばれない。タグへの埋め込みもない |
+| `IEncoder.EncodeAsync`（一括エンコード） | 判断待ち | 製品経路は`BeginStreamAsync`のみを使う。`EncodeAsync`の利用は`ArchiveOne.EncoderVerification/Program.cs`だけ（`ArchiveOne.Application/Interfaces/IEncoder.cs`、`ArchiveOne.Infrastructure/Encoders/ExternalProcessEncoder.cs`、`WavEncoder.cs`） |
+| ArchiveOne.ConsoleApp | 判断待ち | 実機でのWAV取り込み確認用。ソリューションに含まれビルドされるが、GUIとは別に処理を組み立てる（`ArchiveOne.ConsoleApp/Program.cs`）。残すなら共通UseCase経由に揃えるか決める |
+| ArchiveOne.EncoderVerification | 判断待ち | 一括エンコード検証用。ソリューション外だが単独でビルドは通る（`ArchiveOne.EncoderVerification/Program.cs`）。`IEncoder.EncodeAsync`の扱いと一緒に決める |
+| Presentation/Assets | 判断待ち | アプリはunpackaged（`ArchiveOne.Presentation/ArchiveOne.Presentation.csproj`の`WindowsPackageType=None`）で、XAML・コードから`Assets`の画像を参照していない。`ArchiveOne.Presentation/Assets/README.md`は仮画像と説明している。パッケージ化の方針と合わせて決める |
+| 手動テストのSkip属性 | 判断待ち | `ArchiveOne.Tests/Manual/Phase7IntegrationTests.cs`は`Skip`付き、他の`Manual/Step*`・`Phase2`はSkipがコメントアウトされ、実機がないと早期returnで成功扱いになる。テスト実行はフィルタで`Manual`・`Integration`を除外している。統一方法（Skip・Trait・環境変数など）を決める |
+| タグのキー名（Picard互換） | 判断待ち | MusicBrainz IDを`MUSICBRAINZ_RECORDINGID`・`MUSICBRAINZ_RELEASEID`などの独自名で書く（`TagLibWriter.cs`）。MusicBrainz Picardの標準キー（例: `MUSICBRAINZ_TRACKID`、`MUSICBRAINZ_ALBUMID`）とは異なる。既存ファイルとの互換を含めて決める |
+| ViewModelにあるドメイン規則 | 判断待ち | 出力フォルダ名の規則（日時+GUID）と出力先の検証、UUIDの採番・引き継ぎは`CdRipperViewModel.cs`に、metadata必須項目の検証は`MetadataViewModel.cs`の`ApplyEdits`にある。Domain/Applicationへ移すかを決める |
+| C2・AccurateRip・offsetの技術選定 | 判断待ち | ADR 001はC2/AccurateRipの自作を前提にしている（`docs/adr/001-cd-ripping-library-selection.md`）。未実装の現状を踏まえた再評価を新しいADRに残す余地がある |
+
+## 4. ビルドとテスト
+
+```powershell
+dotnet build ArchiveOne.sln
+dotnet test ArchiveOne.Tests/ArchiveOne.Tests.csproj --filter "FullyQualifiedName!~ArchiveOne.Tests.Manual&FullyQualifiedName!~ArchiveOne.Tests.Integration"
+```
+
+2026-12-18時点: ビルド0エラー（警告はNU1903のみ）、実機・通信を除くテストは334件すべて成功。実CD・傷ディスクでの検証は手動テスト（`ArchiveOne.Tests/Manual`）に依存し、自動では実行していない。
