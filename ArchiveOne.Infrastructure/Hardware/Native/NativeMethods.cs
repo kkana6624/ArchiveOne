@@ -12,9 +12,6 @@ internal static partial class NativeMethods
     internal const uint IOCTL_CDROM_READ_TOC_EX = 0x00024054;
     internal const uint IOCTL_CDROM_RAW_READ = 0x0002403E;
 
-    // DeviceIoControl for various IOCTL operations
-    internal const uint IOCTL_STORAGE_CHECK_VERIFY = 0x002D4800;
-
     // File access flags
     internal const uint GENERIC_READ = 0x80000000;
     internal const uint FILE_SHARE_READ = 0x00000001;
@@ -45,6 +42,4 @@ internal static partial class NativeMethods
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool CloseHandle(IntPtr hObject);
-
-    internal static readonly IntPtr INVALID_HANDLE_VALUE = new(-1);
 }
