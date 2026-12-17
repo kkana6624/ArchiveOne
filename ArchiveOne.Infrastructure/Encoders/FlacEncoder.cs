@@ -15,7 +15,15 @@ public sealed class FlacEncoder : ExternalProcessEncoder
     private readonly ILogger<FlacEncoder> _logger;
 
     public FlacEncoder(ILogger<FlacEncoder> logger, FlacEncoderOptions? options = null)
-        : base(logger, "flac.exe")
+        : this(logger, options, flacExePath: null)
+    {
+    }
+
+    /// <summary>
+    /// Creates the encoder with an explicit flac.exe path (null searches the default locations).
+    /// </summary>
+    internal FlacEncoder(ILogger<FlacEncoder> logger, FlacEncoderOptions? options, string? flacExePath)
+        : base(logger, "flac.exe", flacExePath)
     {
         _logger = logger;
         _options = options ?? new FlacEncoderOptions();
