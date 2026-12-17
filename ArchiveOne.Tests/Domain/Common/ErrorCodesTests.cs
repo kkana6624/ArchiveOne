@@ -118,4 +118,14 @@ public class ErrorCodesTests
         // Assert
         errorCode.Should().Be("UNVERIFIABLE_SECTOR");
     }
+
+    [Fact]
+    public void ErrorCodes_ShouldHaveNoArchiveOneId()
+    {
+        // Arrange & Act
+        var errorCode = ErrorCodes.NoArchiveOneId;
+
+        // Assert
+        errorCode.Should().Be("NO_ARCHIVEONE_ID");
+    }
 }
