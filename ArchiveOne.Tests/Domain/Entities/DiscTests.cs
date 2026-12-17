@@ -36,7 +36,7 @@ public sealed class DiscTests
 
         // Assert
         result.IsFailure.Should().BeTrue();
-        result.Error!.Value.Code.Should().Be("INVALID_DISC");
+        result.Error!.Value.Code.Should().Be(ErrorCodes.InvalidDisc);
         result.Error.Value.Message.Should().Contain("at least one track");
     }
 
@@ -51,7 +51,7 @@ public sealed class DiscTests
 
         // Assert
         result.IsFailure.Should().BeTrue();
-        result.Error!.Value.Code.Should().Be("INVALID_DISC");
+        result.Error!.Value.Code.Should().Be(ErrorCodes.InvalidDisc);
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public sealed class DiscTests
     }
 
     [Fact]
-    public void Create_ShouldSetAudioLeadOutToZero_WhenDiscHasNoAudioTracks()
+    public void Create_ShouldFail_WhenDiscHasNoAudioTracks()
     {
         // Arrange
         var tracks = new List<Track>
@@ -243,10 +243,9 @@ public sealed class DiscTests
         // Act
         var result = Disc.Create(tracks);
 
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        result.Value.AudioLeadOutFrame.Should().Be(0);
-        result.Value.HasDataTracks.Should().BeTrue();
+        // Assert: a data-only disc cannot be ripped (and has no MusicBrainz Disc ID)
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.NoAudioTracks);
     }
 
     [Fact]

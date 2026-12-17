@@ -14,7 +14,14 @@
 //   exitCode=<n>         process exit code                                   default 0
 //   createOutput=<bool>  write the output file                               default true
 //   recordArgs=<bool>    write the raw command line to "<output>.args"       default false
-// Standard input is always read to EOF. The output file contains "stdinBytes=<n>".
+//   recordPid=<bool>     write the process id to "<output>.pid" at startup   default false
+//   exitBeforeInput=<bool> write message to stderr and exit with exitCode     default false
+//                        without reading stdin (an encoder that gives up early)
+//   closeStdin=<bool>    close the stdin handle without reading it, then hang default false
+//                        (writes "<output>.closed" once the handle is closed)
+//   hangAfterInput=<bool> after stdin reached EOF and the output was written,  default false
+//                        never exit (an encoder that has to be killed)
+// Unless exitBeforeInput or closeStdin is set, standard input is read to EOF. The output file contains "stdinBytes=<n>".
 
 using System.Runtime.InteropServices;
 using System.Text;
@@ -39,6 +46,28 @@ if (settings.TryGetValue("recordArgs", out var recordArgs) && bool.Parse(recordA
 {
     // The raw command line, quoting included (Environment.CommandLine is rebuilt from args).
     File.WriteAllText(outputPath + ".args", RawCommandLine.Get());
+}
+
+if (GetBool(settings, "recordPid"))
+{
+    File.WriteAllText(outputPath + ".pid", Environment.ProcessId.ToString());
+}
+
+if (GetBool(settings, "exitBeforeInput"))
+{
+    if (!string.IsNullOrEmpty(message))
+    {
+        Console.Error.WriteLine(message);
+    }
+    return exitCode;
+}
+
+if (GetBool(settings, "closeStdin"))
+{
+    // Writes to the parent's end of the pipe now fail, while this process keeps running.
+    NativeMethods.CloseStandardInput();
+    File.WriteAllText(outputPath + ".closed", string.Empty);
+    Thread.Sleep(Timeout.Infinite);
 }
 
 using var stdin = Console.OpenStandardInput();
@@ -91,6 +120,11 @@ if (createOutput)
     File.WriteAllText(outputPath, $"stdinBytes={stdinBytes}");
 }
 
+if (GetBool(settings, "hangAfterInput"))
+{
+    Thread.Sleep(Timeout.Infinite);
+}
+
 return exitCode;
 
 static string? GetOutputPath(string[] args)
@@ -125,6 +159,9 @@ static Dictionary<string, string> ReadSettings(string path)
 static long GetLong(Dictionary<string, string> settings, string key, long defaultValue) =>
     settings.TryGetValue(key, out var value) ? long.Parse(value) : defaultValue;
 
+static bool GetBool(Dictionary<string, string> settings, string key) =>
+    settings.TryGetValue(key, out var value) && bool.Parse(value);
+
 static void WriteLines(Stream stream, long totalBytes, string label)
 {
     if (totalBytes <= 0)
@@ -149,4 +186,17 @@ static class RawCommandLine
     private static extern IntPtr GetCommandLineW();
 
     public static string Get() => Marshal.PtrToStringUni(GetCommandLineW()) ?? string.Empty;
+}
+
+static class NativeMethods
+{
+    private const int StdInputHandle = -10;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr GetStdHandle(int nStdHandle);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr hObject);
+
+    public static void CloseStandardInput() => CloseHandle(GetStdHandle(StdInputHandle));
 }

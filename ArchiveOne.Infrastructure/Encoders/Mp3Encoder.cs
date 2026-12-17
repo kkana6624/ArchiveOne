@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using ArchiveOne.Application.Enums;
 using ArchiveOne.Domain.Entities;
@@ -44,7 +43,13 @@ public sealed class Mp3Encoder : ExternalProcessEncoder
     /// <summary>
     /// Builds command line arguments for lame.exe.
     /// </summary>
-    protected override string BuildArguments(AudioFormat format, string outputPath)
+    protected override string BuildArguments(AudioFormat format, string outputPath) =>
+        BuildLameArguments(_options, outputPath);
+
+    /// <summary>
+    /// Builds the lame.exe command line for <paramref name="options"/>.
+    /// </summary>
+    internal static string BuildLameArguments(Mp3EncoderOptions options, string outputPath)
     {
         var args = new StringBuilder();
 
@@ -55,27 +60,30 @@ public sealed class Mp3Encoder : ExternalProcessEncoder
         args.Append("--signed "); // Signed samples
         args.Append("--little-endian "); // Little-endian byte order
 
-        // Quality and bitrate
-        switch (_options.Mode)
+        // Quality preset. LAME presets are aliases over its settings ("--preset standard"
+        // is "-V 2") and options are parsed left to right, so the preset must come before
+        // the user-selected mode; placed after it, it would silently replace CBR/ABR/-V n
+        // with VBR V2.
+        if (options.UsePreset)
         {
-            case Mp3EncodingMode.CBR:
-                args.Append($"-b {_options.Bitrate} "); // Constant bitrate
-                args.Append("--cbr ");
-                break;
-            
-            case Mp3EncodingMode.VBR:
-                args.Append($"-V {_options.VbrQuality} "); // VBR quality (0-9, 0=best)
-                break;
-            
-            case Mp3EncodingMode.ABR:
-                args.Append($"--abr {_options.Bitrate} "); // Average bitrate
-                break;
+            args.Append("--preset standard ");
         }
 
-        // Quality preset
-        if (_options.UsePreset)
+        // Quality and bitrate (the user-selected mode wins over the preset)
+        switch (options.Mode)
         {
-            args.Append("--preset standard "); // High quality preset
+            case Mp3EncodingMode.CBR:
+                args.Append($"-b {options.Bitrate} "); // Constant bitrate
+                args.Append("--cbr ");
+                break;
+
+            case Mp3EncodingMode.VBR:
+                args.Append($"-V {options.VbrQuality} "); // VBR quality (0-9, 0=best)
+                break;
+
+            case Mp3EncodingMode.ABR:
+                args.Append($"--abr {options.Bitrate} "); // Average bitrate
+                break;
         }
 
         // Silent mode
@@ -88,31 +96,6 @@ public sealed class Mp3Encoder : ExternalProcessEncoder
         args.Append($"\"{outputPath}\"");
 
         return args.ToString();
-    }
-
-    /// <summary>
-    /// Parses a progress line from lame.exe stderr (delivered by <see cref="ProcessOutputPump"/>).
-    /// Example: "2345/5678 (42%) | ratio: 11.234"
-    /// </summary>
-    protected override void OnStandardErrorLine(string line, long totalBytes, IProgress<EncodingProgress>? progress)
-    {
-        if (progress == null) return;
-
-        // LAME progress format: frame/totalFrames (percent%)
-        var match = Regex.Match(line, @"(\d+)/(\d+)\s+\((\d+)%\)");
-        if (match.Success)
-        {
-            var percent = int.Parse(match.Groups[3].Value);
-            var processedBytes = (long)(totalBytes * percent / 100.0);
-
-            progress.Report(new EncodingProgress
-            {
-                EncoderName = EncoderName,
-                ProcessedBytes = processedBytes,
-                TotalBytes = totalBytes,
-                IsComplete = false
-            });
-        }
     }
 }
 
@@ -143,6 +126,8 @@ public sealed class Mp3EncoderOptions
 
     /// <summary>
     /// Use LAME preset for optimal quality.
+    /// The preset is passed before the mode options, so <see cref="Mode"/>,
+    /// <see cref="Bitrate"/> and <see cref="VbrQuality"/> always take precedence.
     /// Default: true (recommended).
     /// </summary>
     public bool UsePreset { get; init; } = true;

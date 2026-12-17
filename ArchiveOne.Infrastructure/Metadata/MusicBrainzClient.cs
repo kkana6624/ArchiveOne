@@ -58,21 +58,12 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             var url = $"{BaseUrl}discid/{discId}?inc=recordings+artist-credits+release-groups+discids+isrcs&fmt=json";
 
             _logger.LogInformation("Querying MusicBrainz for DiscID: {DiscId}", discId);
-            System.Diagnostics.Debug.WriteLine($"[MusicBrainzClient] Request URL: {url}");
-            System.Diagnostics.Debug.WriteLine($"[MusicBrainzClient] DiscID Length: {discId.Length}");
 
-            // Log individual characters of DiscID with their integer values
-            System.Diagnostics.Debug.WriteLine($"[MusicBrainzClient] DiscID Characters: {string.Join(", ", discId.Select(c => $"'{c}'({(int)c})"))}");
-
-            var response = await _httpClient.GetAsync(url, cancellationToken);
-
-            System.Diagnostics.Debug.WriteLine($"[MusicBrainzClient] Response Status: {(int)response.StatusCode} {response.StatusCode}");
+            using var response = await _httpClient.GetAsync(url, cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
-                // Log response body for debugging
                 var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
-                System.Diagnostics.Debug.WriteLine($"[MusicBrainzClient] Error Response Body: {errorBody}");
 
                 if (response.StatusCode == HttpStatusCode.NotFound)
                 {
@@ -103,12 +94,16 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             }
 
             var json = await response.Content.ReadAsStringAsync(cancellationToken);
-            var releases = ParseReleases(json, discId);
+            var releasesResult = ParseReleases(json, discId);
+            if (releasesResult.IsFailure)
+            {
+                return releasesResult;
+            }
 
             _logger.LogInformation("Found {Count} release(s) for DiscID: {DiscId}",
-                releases.Count, discId);
+                releasesResult.Value.Count, discId);
 
-            return Result<IReadOnlyList<Release>>.Success(releases);
+            return releasesResult;
         }
         catch (HttpRequestException ex)
         {
@@ -119,17 +114,27 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
                     "Failed to connect to MusicBrainz")
             );
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             _logger.LogInformation("MusicBrainz query cancelled");
-            throw; // Rethrow cancellation exceptions
+            throw; // Caller-requested cancellation propagates.
+        }
+        catch (OperationCanceledException ex)
+        {
+            // Not requested by the caller: HttpClient.Timeout elapsed.
+            _logger.LogError(ex, "MusicBrainz query timed out");
+            return Result<IReadOnlyList<Release>>.Failure(
+                new Error(
+                    ErrorCodes.NetworkError,
+                    "MusicBrainz request timed out")
+            );
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Unexpected error querying MusicBrainz");
             return Result<IReadOnlyList<Release>>.Failure(
                 new Error(
-                    ErrorCodes.UnexpectedError,
+                    ErrorCodes.UnknownError,
                     $"MusicBrainz query failed: {ex.Message}")
             );
         }
@@ -149,8 +154,8 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             _logger.LogInformation("Checking cover art for release: {ReleaseId}", releaseId);
 
             // HEAD request to check if cover art exists
-            var request = new HttpRequestMessage(HttpMethod.Head, url);
-            var response = await _httpClient.SendAsync(request, cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Head, url);
+            using var response = await _httpClient.SendAsync(request, cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -165,6 +170,21 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             // Return front-500 URL (500px version)
             var coverArtUrl = $"{url}/front-500";
             return Result<string>.Success(coverArtUrl);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogInformation("Cover art check cancelled");
+            throw; // Caller-requested cancellation propagates.
+        }
+        catch (OperationCanceledException ex)
+        {
+            // Not requested by the caller: HttpClient.Timeout elapsed.
+            _logger.LogError(ex, "Cover art check timed out");
+            return Result<string>.Failure(
+                new Error(
+                    ErrorCodes.CoverArtError,
+                    "Cover art check timed out")
+            );
         }
         catch (Exception ex)
         {
@@ -193,6 +213,21 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             _logger.LogInformation("Downloaded cover art: {Size} bytes", imageData.Length);
 
             return Result<byte[]>.Success(imageData);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogInformation("Cover art download cancelled");
+            throw; // Caller-requested cancellation propagates.
+        }
+        catch (OperationCanceledException ex)
+        {
+            // Not requested by the caller: HttpClient.Timeout elapsed.
+            _logger.LogError(ex, "Cover art download timed out");
+            return Result<byte[]>.Failure(
+                new Error(
+                    ErrorCodes.CoverArtDownloadError,
+                    "Cover art download timed out")
+            );
         }
         catch (Exception ex)
         {
@@ -240,21 +275,16 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
     /// <summary>
     /// Parses MusicBrainz JSON response into Release objects.
     /// </summary>
-    private IReadOnlyList<Release> ParseReleases(string json, string discId)
+    private Result<IReadOnlyList<Release>> ParseReleases(string json, string discId)
     {
         try
         {
-            var options = new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            };
-
             using var document = JsonDocument.Parse(json);
             var root = document.RootElement;
 
             if (!root.TryGetProperty("releases", out var releasesElement))
             {
-                return new List<Release>().AsReadOnly();
+                return Result<IReadOnlyList<Release>>.Success(new List<Release>().AsReadOnly());
             }
 
             var releases = new List<Release>();
@@ -268,12 +298,15 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
                 }
             }
 
-            return releases.AsReadOnly();
+            return Result<IReadOnlyList<Release>>.Success(releases.AsReadOnly());
         }
         catch (JsonException ex)
         {
             _logger.LogError(ex, "Failed to parse MusicBrainz JSON response");
-            return new List<Release>().AsReadOnly();
+            return Result<IReadOnlyList<Release>>.Failure(
+                new Error(
+                    ErrorCodes.MetadataServiceError,
+                    $"MusicBrainz returned an invalid response: {ex.Message}"));
         }
     }
 
@@ -294,7 +327,8 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
 
             // Parse artist
             var artist = "Unknown Artist";
-            if (releaseElement.TryGetProperty("artist-credit", out var artistCreditElement))
+            if (releaseElement.TryGetProperty("artist-credit", out var artistCreditElement)
+                && artistCreditElement.ValueKind == JsonValueKind.Array)
             {
                 var firstCredit = artistCreditElement.EnumerateArray().FirstOrDefault();
                 if (firstCredit.ValueKind != JsonValueKind.Undefined)
@@ -402,7 +436,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
                 var recording = ParseRecording(trackElement);
                 if (recording != null)
                 {
-                    recordings.Add(recording with { DiscNumber = medium.TryGetProperty("position", out var number) ? number.GetInt32() : 1 });
+                    recordings.Add(recording with { DiscNumber = medium.TryGetProperty("position", out var number) && number.ValueKind == JsonValueKind.Number ? number.GetInt32() : 1 });
                 }
             }
         }
@@ -412,7 +446,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
 
     private static string? ReadArtistCredit(JsonElement element)
     {
-        if (!element.TryGetProperty("artist-credit", out var credits)) return null;
+        if (!element.TryGetProperty("artist-credit", out var credits) || credits.ValueKind != JsonValueKind.Array) return null;
         return string.Concat(credits.EnumerateArray().Select(credit =>
             (credit.TryGetProperty("name", out var name) ? name.GetString()
                 : credit.TryGetProperty("artist", out var artist) && artist.TryGetProperty("name", out var artistName) ? artistName.GetString() : string.Empty)
@@ -442,7 +476,8 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
 
             // Parse duration (in milliseconds)
             TimeSpan? duration = null;
-            if (trackElement.TryGetProperty("length", out var lengthElement))
+            if (trackElement.TryGetProperty("length", out var lengthElement)
+                && lengthElement.ValueKind == JsonValueKind.Number)
             {
                 var lengthMs = lengthElement.GetInt32();
                 duration = TimeSpan.FromMilliseconds(lengthMs);

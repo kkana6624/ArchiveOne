@@ -63,17 +63,17 @@ public readonly record struct Track
     {
         if (number <= 0)
         {
-            return Result<Track>.Failure(new Error("INVALID_TRACK", "Track number must be positive."));
+            return Result<Track>.Failure(new Error(ErrorCodes.InvalidTrack, "Track number must be positive."));
         }
 
         if (startFrame < 0)
         {
-            return Result<Track>.Failure(new Error("INVALID_TRACK", "Start frame must be non-negative."));
+            return Result<Track>.Failure(new Error(ErrorCodes.InvalidTrack, "Start frame must be non-negative."));
         }
 
         if (endFrame <= startFrame)
         {
-            return Result<Track>.Failure(new Error("INVALID_TRACK", "End frame must be greater than start frame."));
+            return Result<Track>.Failure(new Error(ErrorCodes.InvalidTrack, "End frame must be greater than start frame."));
         }
 
         return new Track(number, startFrame, endFrame, type);

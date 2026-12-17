@@ -235,6 +235,37 @@ public class MusicBrainzClientJsonTests
         result.Value.Single().Recordings.Single().Isrc.Should().BeNull();
     }
 
+    [Fact]
+    public async Task LookupDiscAsync_ShouldKeepRecordingsInOrder_WhenNullableFieldsAreNull()
+    {
+        // MusicBrainz returns "length": null for tracks of unknown duration. Dropping such a
+        // recording would shift every later title, because recordings are mapped by index.
+        const string json = """
+        { "releases": [{ "id": "release", "title": "Nulls", "artist-credit": null, "date": null,
+          "barcode": null, "country": null, "media": [
+            {"position": null, "tracks": [
+              {"position":1,"title":"First","length":1000,"recording":{"id":"rec1"}},
+              {"position":2,"title":"Second","length":null,"artist-credit":null,"recording":{"id":"rec2","isrcs":null}},
+              {"position":3,"title":"Third","length":3000,"recording":{"id":"rec3"}}
+            ]}
+        ] }] }
+        """;
+        using var http = new HttpClient(new FakeHttpMessageHandler(HttpStatusCode.OK, json));
+        var client = new MusicBrainzClient(http, Substitute.For<ILogger<MusicBrainzClient>>());
+
+        var result = await client.LookupDiscAsync("test-disc-id");
+
+        result.IsSuccess.Should().BeTrue();
+        var release = result.Value.Single();
+        release.Artist.Should().Be("Unknown Artist");
+        release.ReleaseDate.Should().BeNull();
+        release.DiscNumber.Should().Be(1);
+        release.Recordings.Select(r => r.Title).Should().Equal("First", "Second", "Third");
+        release.Recordings[1].Duration.Should().BeNull();
+        release.Recordings[1].Artist.Should().BeEmpty();
+        release.Recordings[2].Duration.Should().Be(TimeSpan.FromMilliseconds(3000));
+    }
+
     [Theory]
     [InlineData("1969", 1969, 1, 1)]
     [InlineData("1969-09", 1969, 9, 1)]
