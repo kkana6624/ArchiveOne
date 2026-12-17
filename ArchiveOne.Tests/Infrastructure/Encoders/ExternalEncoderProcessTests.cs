@@ -34,7 +34,7 @@ public sealed class ExternalEncoderProcessTests : IDisposable
     [InlineData("FLAC", true, "before")]
     [InlineData("FLAC", false, "during")]
     [InlineData("FLAC", true, "during")]
-    public async Task EncodeAsync_WithHeavyStandardError_ShouldComplete(string encoderName, bool withProgress, string timing)
+    public async Task Stream_WithHeavyStandardError_ShouldComplete(string encoderName, bool withProgress, string timing)
     {
         // Arrange
         var encoder = CreateEncoder(encoderName);
@@ -42,95 +42,15 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         var progress = withProgress ? new RecordingProgress() : null;
 
         // Act
-        var result = await encoder.EncodeAsync(CreatePcm(), outputPath, AudioFormat.CdAudio, progress)
-            .WaitAsync(Timeout);
+        var result = await EncodeStreamingAsync(encoder, outputPath, progress).WaitAsync(Timeout);
 
         // Assert
         result.IsSuccess.Should().BeTrue(result.Error?.Message);
         ReadReceivedStdinBytes(outputPath).Should().Be(PcmBytes);
         if (progress is not null)
         {
-            progress.Reports.Should().Contain(p => p.IsComplete && p.ProcessedBytes == PcmBytes);
+            progress.Reports.Should().Contain(p => p.ProcessedBytes == PcmBytes && p.TotalBytes == PcmBytes);
         }
-    }
-
-    [WindowsTheory]
-    [InlineData("MP3", false)]
-    [InlineData("MP3", true)]
-    [InlineData("FLAC", false)]
-    [InlineData("FLAC", true)]
-    public async Task EncodeAsync_WithHeavyStandardOutput_ShouldComplete(string encoderName, bool withProgress)
-    {
-        // Arrange
-        var encoder = CreateEncoder(encoderName);
-        var outputPath = CreateOutputPath(encoder, $"stdoutBytes={HeavyOutputBytes}");
-        var progress = withProgress ? new RecordingProgress() : null;
-
-        // Act
-        var result = await encoder.EncodeAsync(CreatePcm(), outputPath, AudioFormat.CdAudio, progress)
-            .WaitAsync(Timeout);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue(result.Error?.Message);
-        ReadReceivedStdinBytes(outputPath).Should().Be(PcmBytes);
-    }
-
-    [WindowsTheory]
-    [InlineData("MP3")]
-    [InlineData("FLAC")]
-    public async Task EncodeAsync_NonZeroExitCode_ShouldReturnFailureWithStandardErrorTail(string encoderName)
-    {
-        // Arrange: heavy stderr first, so the message is only found in the tail
-        var encoder = CreateEncoder(encoderName);
-        var outputPath = CreateOutputPath(encoder,
-            $"stderrBytes={HeavyOutputBytes}", "message=fake encoder exploded", "exitCode=3", "createOutput=false");
-
-        // Act
-        var result = await encoder.EncodeAsync(CreatePcm(), outputPath, AudioFormat.CdAudio)
-            .WaitAsync(Timeout);
-
-        // Assert
-        result.IsFailure.Should().BeTrue();
-        result.Error!.Value.Code.Should().Be(ErrorCodes.EncodingError);
-        result.Error.Value.Message.Should().Contain("exit code 3").And.Contain("fake encoder exploded");
-    }
-
-    [WindowsTheory]
-    [InlineData("MP3")]
-    [InlineData("FLAC")]
-    public async Task EncodeAsync_OutputFileMissing_ShouldReturnFailure(string encoderName)
-    {
-        // Arrange
-        var encoder = CreateEncoder(encoderName);
-        var outputPath = CreateOutputPath(encoder, "createOutput=false");
-
-        // Act
-        var result = await encoder.EncodeAsync(CreatePcm(), outputPath, AudioFormat.CdAudio)
-            .WaitAsync(Timeout);
-
-        // Assert
-        result.IsFailure.Should().BeTrue();
-        result.Error!.Value.Code.Should().Be(ErrorCodes.EncodingError);
-        result.Error.Value.Message.Should().Contain("output file not found");
-    }
-
-    [WindowsTheory]
-    [InlineData("MP3", "before")]
-    [InlineData("MP3", "during")]
-    [InlineData("FLAC", "before")]
-    [InlineData("FLAC", "during")]
-    public async Task Stream_WithHeavyStandardError_ShouldComplete(string encoderName, string timing)
-    {
-        // Arrange
-        var encoder = CreateEncoder(encoderName);
-        var outputPath = CreateOutputPath(encoder, $"stderrBytes={HeavyOutputBytes}", $"outputTiming={timing}");
-
-        // Act
-        var result = await EncodeStreamingAsync(encoder, outputPath).WaitAsync(Timeout);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue(result.Error?.Message);
-        ReadReceivedStdinBytes(outputPath).Should().Be(PcmBytes);
     }
 
     [WindowsTheory]
@@ -169,6 +89,24 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         result.Error.Value.Message.Should().Contain("exit code 3").And.Contain("fake encoder exploded");
     }
 
+    [WindowsTheory]
+    [InlineData("MP3")]
+    [InlineData("FLAC")]
+    public async Task Stream_OutputFileMissing_ShouldReturnFailure(string encoderName)
+    {
+        // Arrange
+        var encoder = CreateEncoder(encoderName);
+        var outputPath = CreateOutputPath(encoder, "createOutput=false");
+
+        // Act
+        var result = await EncodeStreamingAsync(encoder, outputPath).WaitAsync(Timeout);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.EncodingError);
+        result.Error.Value.Message.Should().Contain("output file not found");
+    }
+
     private static IEncoder CreateEncoder(string encoderName) => encoderName switch
     {
         "MP3" => new Mp3Encoder(NullLogger<Mp3Encoder>.Instance, options: null, EncoderTestHelpers.FakeEncoderPath),
@@ -186,8 +124,9 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         return outputPath;
     }
 
-    private static Task<Result> EncodeStreamingAsync(IEncoder encoder, string outputPath) =>
-        EncoderTestHelpers.EncodeStreamingAsync(encoder, outputPath, CreatePcm());
+    private static Task<Result> EncodeStreamingAsync(
+        IEncoder encoder, string outputPath, IProgress<EncodingProgress>? progress = null) =>
+        EncoderTestHelpers.EncodeStreamingAsync(encoder, outputPath, CreatePcm(), progress);
 
     private static byte[] CreatePcm()
     {

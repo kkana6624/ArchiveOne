@@ -32,24 +32,6 @@ public sealed class RealEncoderIntegrationTests : IDisposable
     public void Dispose() => _testOutputDirectory.Dispose();
 
     [RealEncoderFact("lame.exe")]
-    public async Task Mp3_EncodeAsync_ShouldProduceMp3File()
-    {
-        // Arrange
-        var encoder = new Mp3Encoder(NullLogger<Mp3Encoder>.Instance);
-        var pcm = CreateSinePcm();
-        var outputPath = _testOutputDirectory.Combine("encode.mp3");
-        var progress = new RecordingProgress();
-
-        // Act
-        var result = await encoder.EncodeAsync(pcm, outputPath, AudioFormat.CdAudio, progress).WaitAsync(Timeout);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue(result.Error?.Message);
-        AssertMp3File(outputPath, pcm.Length);
-        progress.Reports.Should().Contain(p => p.IsComplete && p.ProcessedBytes == pcm.Length);
-    }
-
-    [RealEncoderFact("lame.exe")]
     public async Task Mp3_Stream_ShouldProduceMp3File()
     {
         // Arrange
@@ -65,24 +47,6 @@ public sealed class RealEncoderIntegrationTests : IDisposable
         result.IsSuccess.Should().BeTrue(result.Error?.Message);
         AssertMp3File(outputPath, pcm.Length);
         progress.Reports.Should().Contain(p => p.ProcessedBytes == pcm.Length);
-    }
-
-    [RealEncoderFact("flac.exe")]
-    public async Task Flac_EncodeAsync_ShouldProduceLosslessFlacFile()
-    {
-        // Arrange
-        var encoder = new FlacEncoder(NullLogger<FlacEncoder>.Instance);
-        var pcm = CreateSinePcm();
-        var outputPath = _testOutputDirectory.Combine("encode.flac");
-        var progress = new RecordingProgress();
-
-        // Act
-        var result = await encoder.EncodeAsync(pcm, outputPath, AudioFormat.CdAudio, progress).WaitAsync(Timeout);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue(result.Error?.Message);
-        await AssertLosslessFlacFileAsync(outputPath, pcm);
-        progress.Reports.Should().Contain(p => p.IsComplete && p.ProcessedBytes == pcm.Length);
     }
 
     [RealEncoderFact("flac.exe")]

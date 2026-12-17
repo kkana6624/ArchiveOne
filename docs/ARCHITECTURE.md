@@ -261,14 +261,6 @@ public interface IEncoder
     string EncoderName { get; }
     string FileExtension { get; }
 
-    // 一括エンコード。製品経路では使わない（利用はEncoderVerificationのみ。扱いは判断待ち）
-    Task<Result> EncodeAsync(
-        byte[] audioData,
-        string outputPath,
-        AudioFormat format,
-        IProgress<EncodingProgress>? progress = null,
-        CancellationToken cancellationToken = default);
-
     // ストリーミングエンコード。RippingPipelineが使う
     Task<Result<IEncoderStream>> BeginStreamAsync(
         string outputPath,

@@ -35,124 +35,6 @@ public sealed class WavEncoderTests : IDisposable
     }
 
     [Fact]
-    public async Task EncodeAsync_ShouldCreateValidWavFile()
-    {
-        // Arrange
-        var format = AudioFormat.CdAudio;
-        var audioData = CreateTestAudioData(1000); // 1000 bytes
-        var outputPath = _testOutputDirectory.Combine("test.wav");
-
-        // Act
-        var result = await _encoder.EncodeAsync(audioData, outputPath, format);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        File.Exists(outputPath).Should().BeTrue();
-
-        // Verify file size (44 bytes header + 1000 bytes data)
-        var fileInfo = new FileInfo(outputPath);
-        fileInfo.Length.Should().Be(1044);
-    }
-
-    [Fact]
-    public async Task EncodeAsync_ShouldWriteCorrectWavHeader()
-    {
-        // Arrange
-        var format = AudioFormat.CdAudio;
-        var audioData = CreateTestAudioData(1000);
-        var outputPath = _testOutputDirectory.Combine("header_test.wav");
-
-        // Act
-        await _encoder.EncodeAsync(audioData, outputPath, format);
-
-        // Assert
-        var fileBytes = await File.ReadAllBytesAsync(outputPath);
-        fileBytes.Length.Should().BeGreaterThanOrEqualTo(44);
-
-        // Verify RIFF header
-        ReadString(fileBytes, 0, 4).Should().Be("RIFF");
-        ReadString(fileBytes, 8, 4).Should().Be("WAVE");
-
-        // Verify fmt chunk
-        ReadString(fileBytes, 12, 4).Should().Be("fmt ");
-        ReadInt32(fileBytes, 16).Should().Be(16); // fmt size
-        ReadInt16(fileBytes, 20).Should().Be(1);  // PCM format
-
-        // Verify format details
-        ReadInt16(fileBytes, 22).Should().Be((short)format.Channels);
-        ReadInt32(fileBytes, 24).Should().Be(format.SampleRate);
-        ReadInt32(fileBytes, 28).Should().Be(format.ByteRate);
-        ReadInt16(fileBytes, 32).Should().Be((short)format.BlockAlign);
-        ReadInt16(fileBytes, 34).Should().Be((short)format.BitsPerSample);
-
-        // Verify data chunk
-        ReadString(fileBytes, 36, 4).Should().Be("data");
-        ReadInt32(fileBytes, 40).Should().Be(1000); // data size
-    }
-
-    [Fact]
-    public async Task EncodeAsync_ShouldWriteAudioData()
-    {
-        // Arrange
-        var format = AudioFormat.CdAudio;
-        var audioData = new byte[] { 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF };
-        var outputPath = _testOutputDirectory.Combine("data_test.wav");
-
-        // Act
-        await _encoder.EncodeAsync(audioData, outputPath, format);
-
-        // Assert
-        var fileBytes = await File.ReadAllBytesAsync(outputPath);
-        
-        // Audio data starts at offset 44
-        fileBytes[44].Should().Be(0xAA);
-        fileBytes[45].Should().Be(0xBB);
-        fileBytes[46].Should().Be(0xCC);
-        fileBytes[47].Should().Be(0xDD);
-        fileBytes[48].Should().Be(0xEE);
-        fileBytes[49].Should().Be(0xFF);
-    }
-
-    [Fact]
-    public async Task EncodeAsync_ShouldReportProgress()
-    {
-        // Arrange
-        var format = AudioFormat.CdAudio;
-        var audioData = CreateTestAudioData(1000);
-        var outputPath = _testOutputDirectory.Combine("progress_test.wav");
-
-        var progressReports = new List<EncodingProgress>();
-        var progress = new InlineProgress<EncodingProgress>(p => progressReports.Add(p));
-
-        // Act
-        await _encoder.EncodeAsync(audioData, outputPath, format, progress);
-
-        // Assert
-        progressReports.Should().NotBeEmpty();
-        progressReports.Should().Contain(p => p.IsComplete);
-        progressReports.Last().ProcessedBytes.Should().Be(1000);
-        progressReports.Last().TotalBytes.Should().Be(1000);
-    }
-
-    [Fact]
-    public async Task EncodeAsync_ShouldCreateDirectoryIfNotExists()
-    {
-        // Arrange
-        var format = AudioFormat.CdAudio;
-        var audioData = CreateTestAudioData(100);
-        var subDirectory = _testOutputDirectory.Combine("subdir", "nested");
-        var outputPath = Path.Combine(subDirectory, "test.wav");
-
-        // Act
-        var result = await _encoder.EncodeAsync(audioData, outputPath, format);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        Directory.Exists(subDirectory).Should().BeTrue();
-        File.Exists(outputPath).Should().BeTrue();
-    }
-
-    [Fact]
     public async Task BeginStreamAsync_ShouldReturnEncoderStream()
     {
         // Arrange
@@ -279,23 +161,6 @@ public sealed class WavEncoderTests : IDisposable
     ];
 
     [Fact]
-    public async Task EncodeAsync_ShouldWriteExactCanonicalHeader()
-    {
-        // Arrange
-        var outputPath = _testOutputDirectory.Combine("exact_header_encode.wav");
-        var audioData = CreateTestAudioData(500);
-
-        // Act
-        var result = await _encoder.EncodeAsync(audioData, outputPath, AudioFormat.CdAudio);
-
-        // Assert
-        result.IsSuccess.Should().BeTrue();
-        var fileBytes = await File.ReadAllBytesAsync(outputPath);
-        fileBytes.Take(44).Should().Equal(ExpectedCdAudioHeaderFor500Bytes);
-        fileBytes.Skip(44).Should().Equal(audioData);
-    }
-
-    [Fact]
     public async Task StreamEncoding_ShouldWriteExactCanonicalHeader_WhenExpectedSizeDiffers()
     {
         // Arrange: announce a different size; the header is rewritten with the actual size
@@ -314,6 +179,28 @@ public sealed class WavEncoderTests : IDisposable
         var fileBytes = await File.ReadAllBytesAsync(outputPath);
         fileBytes.Take(44).Should().Equal(ExpectedCdAudioHeaderFor500Bytes);
         fileBytes.Skip(44).Should().Equal(audioData);
+    }
+
+    [Fact]
+    public async Task StreamEncoding_ShouldCreateDirectoryIfNotExists()
+    {
+        // Arrange
+        var subDirectory = _testOutputDirectory.Combine("subdir", "nested");
+        var outputPath = Path.Combine(subDirectory, "test.wav");
+        var audioData = CreateTestAudioData(100);
+
+        // Act
+        var streamResult = await _encoder.BeginStreamAsync(outputPath, AudioFormat.CdAudio, audioData.Length);
+        streamResult.IsSuccess.Should().BeTrue();
+        await using (var stream = streamResult.Value)
+        {
+            await stream.WriteAsync(audioData);
+            (await stream.CompleteAsync()).IsSuccess.Should().BeTrue();
+        }
+
+        // Assert
+        Directory.Exists(subDirectory).Should().BeTrue();
+        new FileInfo(outputPath).Length.Should().Be(44 + audioData.Length);
     }
 
     [Fact]
@@ -339,16 +226,6 @@ public sealed class WavEncoderTests : IDisposable
             data[i] = (byte)(i % 256);
         }
         return data;
-    }
-
-    private static string ReadString(byte[] buffer, int offset, int length)
-    {
-        return System.Text.Encoding.ASCII.GetString(buffer, offset, length);
-    }
-
-    private static short ReadInt16(byte[] buffer, int offset)
-    {
-        return (short)(buffer[offset] | (buffer[offset + 1] << 8));
     }
 
     private static int ReadInt32(byte[] buffer, int offset)
