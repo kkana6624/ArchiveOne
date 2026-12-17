@@ -23,7 +23,7 @@ public sealed class Step33IntegrationTests
 
     [Fact]
     // [Fact(Skip = "Manual test - requires physical CD drive with audio CD")]
-    public async Task ReadTrackSecurelyAsync_ShouldRipFirstTrack()
+    public async Task StreamTrackSecurelyAsync_ShouldRipFirstTrack()
     {
         _output.WriteLine("=== Step 3.3 Integration Test: Secure Ripping ===");
         _output.WriteLine("");
@@ -96,7 +96,7 @@ public sealed class Step33IntegrationTests
         _output.WriteLine("");
 
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var result = await service.ReadTrackSecurelyAsync(firstAudioTrack, progress);
+        var audioData = await ReadAllAsync(service, firstAudioTrack, progress);
         sw.Stop();
 
         // Assert
@@ -104,37 +104,27 @@ public sealed class Step33IntegrationTests
         _output.WriteLine($"Ripping completed in {sw.Elapsed.TotalSeconds:F2} seconds");
         _output.WriteLine("");
 
-        result.IsSuccess.Should().BeTrue();
+        var expectedSize = (firstAudioTrack.EndFrame - firstAudioTrack.StartFrame) * 2352;
+        _output.WriteLine($"? Audio data size: {audioData.Length:N0} bytes");
+        _output.WriteLine($"? Expected size: {expectedSize:N0} bytes");
 
-        if (result.IsSuccess)
-        {
-            var audioData = result.Value;
-            var expectedSize = (firstAudioTrack.EndFrame - firstAudioTrack.StartFrame) * 2352;
-            _output.WriteLine($"? Audio data size: {audioData.Length:N0} bytes");
-            _output.WriteLine($"? Expected size: {expectedSize:N0} bytes");
+        audioData.Length.Should().Be(expectedSize);
 
-            audioData.Length.Should().Be(expectedSize);
+        // Check progress reports
+        _output.WriteLine("");
+        _output.WriteLine($"Progress reports: {progressReports.Count}");
+        progressReports.Should().NotBeEmpty();
 
-            // Check progress reports
-            _output.WriteLine("");
-            _output.WriteLine($"Progress reports: {progressReports.Count}");
-            progressReports.Should().NotBeEmpty();
+        var lastProgress = progressReports.Last();
+        _output.WriteLine($"Final progress: {lastProgress.CurrentSector}/{lastProgress.TotalSectors}");
+        _output.WriteLine($"C2 Supported: {lastProgress.C2Supported}");
+        _output.WriteLine($"Strategy: {lastProgress.RippingStrategy}");
+        _output.WriteLine($"Errors: {lastProgress.ErrorCount}");
+        _output.WriteLine($"Retries: {lastProgress.RetryCount}");
 
-            var lastProgress = progressReports.Last();
-            _output.WriteLine($"Final progress: {lastProgress.CurrentSector}/{lastProgress.TotalSectors}");
-            _output.WriteLine($"C2 Supported: {lastProgress.C2Supported}");
-            _output.WriteLine($"Strategy: {lastProgress.RippingStrategy}");
-            _output.WriteLine($"Errors: {lastProgress.ErrorCount}");
-            _output.WriteLine($"Retries: {lastProgress.RetryCount}");
-
-            lastProgress.C2Supported.Should().BeFalse(); // Current implementation
-            lastProgress.RippingStrategy.Should().Be("Multiple-Read Verification");
-            lastProgress.CurrentSector.Should().Be(lastProgress.TotalSectors);
-        }
-        else
-        {
-            _output.WriteLine($"? Ripping failed: {result.Error!.Value.Message}");
-        }
+        lastProgress.C2Supported.Should().BeFalse(); // Current implementation
+        lastProgress.RippingStrategy.Should().Be("Multiple-Read Verification");
+        lastProgress.CurrentSector.Should().Be(lastProgress.TotalSectors);
 
         _output.WriteLine("");
         _output.WriteLine("? Step 3.3 Integration Test Complete");
@@ -142,7 +132,7 @@ public sealed class Step33IntegrationTests
 
     [Fact]
     // [Fact(Skip = "Manual test - requires physical CD drive with audio CD")]
-    public async Task ReadTrackSecurelyAsync_ShouldHandlePartialTrack()
+    public async Task StreamTrackSecurelyAsync_ShouldHandlePartialTrack()
     {
         _output.WriteLine("=== Step 3.3 Integration Test: Partial Track Ripping ===");
         _output.WriteLine("");
@@ -204,15 +194,11 @@ public sealed class Step33IntegrationTests
         });
 
         // Act
-        var result = await service.ReadTrackSecurelyAsync(partialTrack, progress);
+        var audioData = await ReadAllAsync(service, partialTrack, progress);
 
         // Assert
-        result.IsSuccess.Should().BeTrue();
-        if (result.IsSuccess)
-        {
-            result.Value.Length.Should().Be(100 * 2352);
-            _output.WriteLine($"? Partial track ripped successfully: {result.Value.Length:N0} bytes");
-        }
+        audioData.Length.Should().Be(100 * 2352);
+        _output.WriteLine($"? Partial track ripped successfully: {audioData.Length:N0} bytes");
 
         _output.WriteLine("");
         _output.WriteLine("? Partial Track Test Complete");
@@ -220,7 +206,7 @@ public sealed class Step33IntegrationTests
 
     [Fact]
     // [Fact(Skip = "Manual test - requires physical CD drive with audio CD")]
-    public async Task ReadTrackSecurelyAsync_ShouldReportC2Information()
+    public async Task StreamTrackSecurelyAsync_ShouldReportC2Information()
     {
         _output.WriteLine("=== Step 3.3 Integration Test: C2 Information Reporting ===");
         _output.WriteLine("");
@@ -282,10 +268,10 @@ public sealed class Step33IntegrationTests
         });
 
         // Act
-        var result = await service.ReadTrackSecurelyAsync(smallTrack, progress);
+        var audioData = await ReadAllAsync(service, smallTrack, progress);
 
         // Assert
-        result.IsSuccess.Should().BeTrue();
+        audioData.Length.Should().Be(26 * 2352);
 
         _output.WriteLine("");
         _output.WriteLine($"Total progress reports: {allProgress.Count}");
@@ -301,5 +287,16 @@ public sealed class Step33IntegrationTests
         _output.WriteLine("? All progress reports contain C2 information");
         _output.WriteLine("");
         _output.WriteLine("? C2 Information Test Complete");
+    }
+
+    private static async Task<byte[]> ReadAllAsync(
+        SecureRipperService service, Track track, IProgress<RippingProgress> progress)
+    {
+        var audio = new List<byte>();
+        await foreach (var chunk in service.StreamTrackSecurelyAsync(track, progress))
+        {
+            audio.AddRange(chunk.ToArray());
+        }
+        return audio.ToArray();
     }
 }
