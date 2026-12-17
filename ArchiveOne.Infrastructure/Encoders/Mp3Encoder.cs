@@ -83,11 +83,15 @@ public sealed class Mp3Encoder : IEncoder
             };
 
             using var process = new Process { StartInfo = startInfo };
-            
-            // Start progress monitoring
-            var progressTask = MonitorProgressAsync(process, audioData.Length, progress, cancellationToken);
 
             process.Start();
+
+            // Drain stdout/stderr from the start so lame never blocks on a full pipe
+            long totalBytes = audioData.Length;
+            var outputPump = ProcessOutputPump.Start(
+                process,
+                progress is null ? null : line => ParseProgressLine(line, totalBytes, progress),
+                logger: _logger);
 
             // Write PCM data to stdin
             await using (var stdin = process.StandardInput.BaseStream)
@@ -98,16 +102,16 @@ public sealed class Mp3Encoder : IEncoder
 
             // Wait for completion
             await process.WaitForExitAsync(cancellationToken);
-            await progressTask;
+            await outputPump.WaitAsync(cancellationToken);
 
             if (process.ExitCode != 0)
             {
-                var error = await process.StandardError.ReadToEndAsync(cancellationToken);
-                _logger.LogError("MP3 encoding failed with exit code {ExitCode}: {Error}", 
+                var error = outputPump.GetStandardError();
+                _logger.LogError("MP3 encoding failed with exit code {ExitCode}: {Error}",
                     process.ExitCode, error);
                 return Result.Failure(new Error(
                     ErrorCodes.EncodingError,
-                    $"MP3 encoding failed: {error}"));
+                    $"MP3 encoding failed (exit code {process.ExitCode}): {ProcessOutputPump.Tail(error)}"));
             }
 
             // Verify output file exists
@@ -252,59 +256,7 @@ public sealed class Mp3Encoder : IEncoder
     }
 
     /// <summary>
-    /// Monitors lame.exe stderr output for progress information.
-    /// </summary>
-    private async Task MonitorProgressAsync(
-        Process process,
-        long totalBytes,
-        IProgress<EncodingProgress>? progress,
-        CancellationToken cancellationToken)
-    {
-        if (progress == null)
-        {
-            return;
-        }
-
-        try
-        {
-            var stderr = process.StandardError;
-            var buffer = new char[1024];
-            var line = new StringBuilder();
-
-            while (!cancellationToken.IsCancellationRequested)
-            {
-                var read = await stderr.ReadAsync(buffer, 0, buffer.Length);
-                if (read == 0)
-                {
-                    break; // EOF
-                }
-
-                for (int i = 0; i < read; i++)
-                {
-                    var ch = buffer[i];
-                    if (ch == '\r' || ch == '\n')
-                    {
-                        if (line.Length > 0)
-                        {
-                            ParseProgressLine(line.ToString(), totalBytes, progress);
-                            line.Clear();
-                        }
-                    }
-                    else
-                    {
-                        line.Append(ch);
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Error monitoring MP3 progress");
-        }
-    }
-
-    /// <summary>
-    /// Parses a progress line from lame.exe stderr.
+    /// Parses a progress line from lame.exe stderr (delivered by <see cref="ProcessOutputPump"/>).
     /// Example: "2345/5678 (42%) | ratio: 11.234"
     /// </summary>
     private void ParseProgressLine(string line, long totalBytes, IProgress<EncodingProgress> progress)
