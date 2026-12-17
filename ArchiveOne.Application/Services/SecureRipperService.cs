@@ -214,7 +214,7 @@ public sealed class SecureRipperService : ISecureRipperService
 
          if (supportsC2)
          {
-             // C2RippingStrategy is not implemented yet (it always fails), so never select it.
+             // C2 error pointer ripping is not implemented, so Multiple-Read Verification is always used.
              _logger.LogInformation("Drive reports C2 support, but C2 strategy is not implemented; using Multiple-Read Verification");
          }
 
