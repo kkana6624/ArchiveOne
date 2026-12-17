@@ -178,6 +178,23 @@ public sealed class WindowsCdRomInteropMultisessionTests
         result.Error!.Value.Message.Should().Contain("track 2");
     }
 
+    [Fact]
+    public void ParseDisc_ShouldFailWithNoAudioTracks_WhenDiscHasOnlyDataTracks()
+    {
+        // Arrange: a CD-ROM (data only)
+        var toc = new TocBuilder()
+            .AddDataTrack(1, 0)
+            .AddLeadOut(60000)
+            .Build();
+
+        // Act
+        var result = WindowsCdRomInterop.ParseDisc(toc, firstSessionLeadOutLba: null, new RecordingLogger());
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.NoAudioTracks);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
