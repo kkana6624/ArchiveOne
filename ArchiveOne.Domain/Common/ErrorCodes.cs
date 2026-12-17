@@ -34,7 +34,6 @@ public static class ErrorCodes
     // Metadata errors (Phase 6)
     public const string MetadataNotFound = "METADATA_NOT_FOUND";
     public const string MetadataServiceError = "METADATA_SERVICE_ERROR";
-    public const string InvalidMetadata = "INVALID_METADATA";
     
     // Cover Art errors (Phase 6)
     public const string CoverArtNotFound = "COVER_ART_NOT_FOUND";
