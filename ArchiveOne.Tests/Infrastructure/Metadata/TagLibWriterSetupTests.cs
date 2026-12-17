@@ -2,7 +2,6 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using ArchiveOne.Domain.Common;
-using ArchiveOne.Domain.Entities;
 using ArchiveOne.Infrastructure.Metadata;
 
 namespace ArchiveOne.Tests.Infrastructure.Metadata;
@@ -11,8 +10,13 @@ namespace ArchiveOne.Tests.Infrastructure.Metadata;
 /// Tests for TagLibWriter setup and basic validation.
 /// Ensures file validation and format support work correctly.
 /// </summary>
-public class TagLibWriterSetupTests
+public sealed class TagLibWriterSetupTests : IDisposable
 {
+    private readonly TempDirectory _tempDirectory = new();
+    private readonly TagLibWriter _writer = new(Substitute.For<ILogger<TagLibWriter>>());
+
+    public void Dispose() => _tempDirectory.Dispose();
+
     [Fact]
     public void Constructor_ShouldRequireLogger()
     {
@@ -24,73 +28,25 @@ public class TagLibWriterSetupTests
             .WithParameterName("logger");
     }
 
-    [Fact]
-    public void SupportedExtensions_ShouldIncludeMp3()
+    [Theory]
+    [InlineData(".mp3")]
+    [InlineData(".flac")]
+    [InlineData(".wav")]
+    public void SupportedExtensions_ShouldInclude(string extension)
     {
-        // Arrange
-        var logger = Substitute.For<ILogger<TagLibWriter>>();
-        var writer = new TagLibWriter(logger);
-
-        // Act
-        var extensions = writer.SupportedExtensions;
-
-        // Assert
-        extensions.Should().Contain(".mp3");
-    }
-
-    [Fact]
-    public void SupportedExtensions_ShouldIncludeFlac()
-    {
-        // Arrange
-        var logger = Substitute.For<ILogger<TagLibWriter>>();
-        var writer = new TagLibWriter(logger);
-
-        // Act
-        var extensions = writer.SupportedExtensions;
-
-        // Assert
-        extensions.Should().Contain(".flac");
-    }
-
-    [Fact]
-    public void SupportedExtensions_ShouldIncludeWav()
-    {
-        // Arrange
-        var logger = Substitute.For<ILogger<TagLibWriter>>();
-        var writer = new TagLibWriter(logger);
-
-        // Act
-        var extensions = writer.SupportedExtensions;
-
-        // Assert
-        extensions.Should().Contain(".wav");
-    }
-
-    [Fact]
-    public void SupportedExtensions_ShouldBeReadOnly()
-    {
-        // Arrange
-        var logger = Substitute.For<ILogger<TagLibWriter>>();
-        var writer = new TagLibWriter(logger);
-
-        // Act
-        var extensions = writer.SupportedExtensions;
-
-        // Assert
-        extensions.Should().BeAssignableTo<IReadOnlyList<string>>();
+        // Act & Assert
+        _writer.SupportedExtensions.Should().Contain(extension);
     }
 
     [Fact]
     public void WriteMetadata_ShouldReturnError_WhenFileNotFound()
     {
         // Arrange
-        var logger = Substitute.For<ILogger<TagLibWriter>>();
-        var writer = new TagLibWriter(logger);
         var metadata = TagTestFiles.CreateSampleMetadata();
-        var nonExistentPath = "C:\\NonExistent\\file.mp3";
+        var nonExistentPath = _tempDirectory.Combine("missing.mp3");
 
         // Act
-        var result = writer.WriteMetadata(nonExistentPath, metadata);
+        var result = _writer.WriteMetadata(nonExistentPath, metadata);
 
         // Assert
         result.IsFailure.Should().BeTrue();
@@ -101,44 +57,27 @@ public class TagLibWriterSetupTests
     public void WriteMetadata_ShouldReturnError_WhenUnsupportedFormat()
     {
         // Arrange
-        var logger = Substitute.For<ILogger<TagLibWriter>>();
-        var writer = new TagLibWriter(logger);
         var metadata = TagTestFiles.CreateSampleMetadata();
-        
-        // Create temporary unsupported file
-        var tempPath = Path.Combine(Path.GetTempPath(), "test.txt");
+        var tempPath = _tempDirectory.Combine("test.txt");
         File.WriteAllText(tempPath, "test");
 
-        try
-        {
-            // Act
-            var result = writer.WriteMetadata(tempPath, metadata);
+        // Act
+        var result = _writer.WriteMetadata(tempPath, metadata);
 
-            // Assert
-            result.IsFailure.Should().BeTrue();
-            result.Error!.Value.Code.Should().Be(ErrorCodes.UnsupportedFormat);
-            result.Error.Value.Message.Should().Contain(".txt");
-        }
-        finally
-        {
-            // Cleanup
-            if (File.Exists(tempPath))
-            {
-                File.Delete(tempPath);
-            }
-        }
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.UnsupportedFormat);
+        result.Error.Value.Message.Should().Contain(".txt");
     }
 
     [Fact]
     public void ReadMetadata_ShouldReturnError_WhenFileNotFound()
     {
         // Arrange
-        var logger = Substitute.For<ILogger<TagLibWriter>>();
-        var writer = new TagLibWriter(logger);
-        var nonExistentPath = "C:\\NonExistent\\file.mp3";
+        var nonExistentPath = _tempDirectory.Combine("missing.mp3");
 
         // Act
-        var result = writer.ReadMetadata(nonExistentPath);
+        var result = _writer.ReadMetadata(nonExistentPath);
 
         // Assert
         result.IsFailure.Should().BeTrue();
@@ -155,14 +94,17 @@ public class TagLibWriterSetupTests
     public void WriteMetadata_ShouldAcceptCaseInsensitiveExtensions(string extension)
     {
         // Arrange
-        var logger = Substitute.For<ILogger<TagLibWriter>>();
-        var writer = new TagLibWriter(logger);
+        var path = TagTestFiles.CreateEmptyAudioFile(_tempDirectory.Path, extension);
+        var metadata = TagTestFiles.CreateSampleMetadata();
 
         // Act
-        var isSupported = writer.SupportedExtensions
-            .Any(ext => ext.Equals(extension, StringComparison.OrdinalIgnoreCase));
+        var writeResult = _writer.WriteMetadata(path, metadata);
 
         // Assert
-        isSupported.Should().BeTrue($"{extension} should be supported (case-insensitive)");
+        writeResult.IsSuccess.Should().BeTrue(writeResult.Error?.Message);
+        var readResult = _writer.ReadMetadata(path);
+        readResult.IsSuccess.Should().BeTrue(readResult.Error?.Message);
+        readResult.Value.Title.Should().Be(metadata.Title);
+        readResult.Value.ArchiveOneId.Should().Be(metadata.ArchiveOneId);
     }
 }
