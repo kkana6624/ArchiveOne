@@ -141,12 +141,23 @@ internal sealed class ExternalProcessEncoderStream : IEncoderStream
 
             return Result.Success();
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return Result.Failure(new Error(
+                ErrorCodes.OperationCancelled,
+                $"{_encoderName} encoding cancelled"));
+        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to write to {Encoder} encoder stream", _encoderName);
+            // A broken pipe usually means the encoder exited early; report why.
+            var earlyExit = ex is IOException && _process != null
+                ? await EncoderProcess.DescribeEarlyExitAsync(_process, _outputPump)
+                : null;
+            _logger.LogError(ex, "Failed to write to {Encoder} encoder stream: {Error}",
+                _encoderName, earlyExit ?? ex.Message);
             return Result.Failure(new Error(
-                ErrorCodes.EncodingError,
-                $"{_encoderName} stream write failed: {ex.Message}"));
+                ErrorCodes.EncodingWriteFailed,
+                $"{_encoderName} stream write failed: {earlyExit ?? ex.Message}"));
         }
     }
 
@@ -207,6 +218,12 @@ internal sealed class ExternalProcessEncoderStream : IEncoderStream
 
             return Result.Success();
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return Result.Failure(new Error(
+                ErrorCodes.OperationCancelled,
+                $"{_encoderName} encoding cancelled"));
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to complete {Encoder} encoding", _encoderName);
@@ -226,59 +243,78 @@ internal sealed class ExternalProcessEncoderStream : IEncoderStream
 
         _isDisposed = true;
 
-        try
+        // Each step is isolated so that a failure (e.g. a broken pipe while closing stdin)
+        // never skips terminating and releasing the process.
+        if (_stdin != null)
         {
-            if (_stdin != null)
+            try
             {
                 await _stdin.DisposeAsync();
-                _stdin = null;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "Error closing {Encoder} encoder standard input", _encoderName);
+            }
+            _stdin = null;
+        }
+
+        if (_process == null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (IsRunning(_process))
+            {
+                // Standard input is closed, so give the encoder a moment to finish on its own
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                try
+                {
+                    await _process.WaitForExitAsync(timeout.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    _logger.LogWarning("{Encoder} encoder process did not exit gracefully, forcing termination",
+                        _encoderName);
+                    await EncoderProcess.KillAsync(_process, _logger, _encoderName);
+                }
             }
 
-            if (_process != null)
+            // Pipes close once the process has exited; do not wait forever if they do not
+            if (_outputPump != null)
             {
-                if (!_process.HasExited)
+                try
                 {
-                    try
-                    {
-                        // Wait for graceful exit with timeout
-                        var exitTask = _process.WaitForExitAsync();
-                        var timeoutTask = Task.Delay(2000); // 2 second timeout
-
-                        if (await Task.WhenAny(exitTask, timeoutTask) == timeoutTask)
-                        {
-                            // Timeout - force kill
-                            _logger.LogWarning("{Encoder} encoder process did not exit gracefully, forcing termination",
-                                _encoderName);
-                            _process.Kill();
-                            await _process.WaitForExitAsync();
-                        }
-                    }
-                    catch (InvalidOperationException)
-                    {
-                        // Process already exited
-                    }
+                    await _outputPump.Completion.WaitAsync(TimeSpan.FromSeconds(2));
                 }
-                // Pipes close once the process has exited; do not wait forever if they do not
-                if (_outputPump != null)
+                catch (Exception ex)
                 {
-                    try
-                    {
-                        await _outputPump.Completion.WaitAsync(TimeSpan.FromSeconds(2));
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogDebug(ex, "Encoder output pump did not finish");
-                    }
-                    _outputPump = null;
+                    _logger.LogDebug(ex, "Encoder output pump did not finish");
                 }
-
-                _process.Dispose();
-                _process = null;
             }
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Error disposing {Encoder} encoder stream", _encoderName);
+        }
+        finally
+        {
+            _outputPump = null;
+            _process.Dispose();
+            _process = null;
+        }
+    }
+
+    private static bool IsRunning(Process process)
+    {
+        try
+        {
+            return !process.HasExited;
+        }
+        catch (InvalidOperationException)
+        {
+            return false; // Never started
         }
     }
 }

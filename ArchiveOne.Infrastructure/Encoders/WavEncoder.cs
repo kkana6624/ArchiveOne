@@ -88,17 +88,33 @@ public sealed class WavEncoder : IEncoder
         long totalBytes,
         CancellationToken cancellationToken = default)
     {
+        WavEncoderStream? stream = null;
         try
         {
             _logger.LogDebug("Initializing WAV encoder stream: {OutputPath}", outputPath);
 
-            var stream = new WavEncoderStream(outputPath, format, totalBytes, _logger);
+            stream = new WavEncoderStream(outputPath, format, totalBytes, _logger);
             await stream.InitializeAsync(cancellationToken);
 
             return Result<IEncoderStream>.Success(stream);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            if (stream != null)
+            {
+                await stream.DisposeAsync();
+            }
+            return Result<IEncoderStream>.Failure(new Error(
+                ErrorCodes.OperationCancelled,
+                "WAV encoder initialization cancelled"));
+        }
         catch (Exception ex)
         {
+            if (stream != null)
+            {
+                // Releases the output file opened before the failure.
+                await stream.DisposeAsync();
+            }
             _logger.LogError(ex, "Failed to initialize WAV encoder stream: {OutputPath}", outputPath);
             return Result<IEncoderStream>.Failure(new Error(
                 ErrorCodes.EncoderInitializationFailed,
