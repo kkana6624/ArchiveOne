@@ -35,14 +35,26 @@
                                 <ContentControl HorizontalContentAlignment="Stretch" IsEnabled="{x:Bind IsEnabled, Mode=OneWay}"><StackPanel Spacing="16">
                                     <TextBlock Text="{x:Bind Description, Mode=OneWay}" TextWrapping="Wrap"/>
                                     <StackPanel Spacing="12" Visibility="{x:Bind local:SettingsView.Visible(IsFlac), Mode=OneWay}">
-                                        <Slider x:Uid="SettingsViewText11" Header="FLAC圧縮レベル" Value="{x:Bind FlacCompressionLevel, Mode=TwoWay}" Minimum="0" Maximum="8" StepFrequency="1" AutomationProperties.AutomationId="FlacLevel"/>
+                                        <StackPanel Spacing="4">
+                                            <Slider x:Uid="SettingsViewText11" Header="FLAC圧縮レベル" Value="{x:Bind FlacCompressionLevel, Mode=TwoWay}" Minimum="0" Maximum="8" StepFrequency="1" AutomationProperties.AutomationId="FlacLevel"/>
+                                            <TextBlock x:Uid="SettingsViewText17" Text="レベルを高くするとファイルは小さくなりますが、エンコードに時間がかかります。低くするとエンコードは速くなりますが、ファイルは大きくなります。FLACは可逆圧縮なので、どのレベルでも音質は変わりません。" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"/>
+                                        </StackPanel>
                                         <CheckBox x:Uid="SettingsViewText12" Content="エンコード後にFLACを検証" IsChecked="{x:Bind FlacVerifyEncoding, Mode=TwoWay}" AutomationProperties.AutomationId="FlacVerify"/>
                                     </StackPanel>
                                     <StackPanel Spacing="12" Visibility="{x:Bind local:SettingsView.Visible(IsMp3), Mode=OneWay}">
                                         <StackPanel Orientation="Horizontal" Spacing="16">
-                                            <RadioButton Content="CBR" GroupName="Mp3Mode" IsChecked="{x:Bind IsCbrMode, Mode=TwoWay}" AutomationProperties.AutomationId="Mp3Cbr"/>
-                                            <RadioButton Content="VBR" GroupName="Mp3Mode" IsChecked="{x:Bind IsVbrMode, Mode=TwoWay}" AutomationProperties.AutomationId="Mp3Vbr"/>
-                                            <RadioButton Content="ABR" GroupName="Mp3Mode" IsChecked="{x:Bind IsAbrMode, Mode=TwoWay}" AutomationProperties.AutomationId="Mp3Abr"/>
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <RadioButton Content="CBR" GroupName="Mp3Mode" IsChecked="{x:Bind IsCbrMode, Mode=TwoWay}" AutomationProperties.AutomationId="Mp3Cbr"/>
+                                                <FontIcon x:Uid="SettingsViewText18" Glyph="&#xE9CE;" FontSize="14" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" ToolTipService.ToolTip="CBR（固定ビットレート）：曲全体を同じビットレートでエンコードします。ファイルサイズを予測しやすく、古い機器でも再生しやすい方式です。同じファイルサイズなら、VBRより音質が劣ることがあります。" AutomationProperties.Name="CBRの説明" AutomationProperties.AutomationId="Mp3CbrHelp"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <RadioButton Content="VBR" GroupName="Mp3Mode" IsChecked="{x:Bind IsVbrMode, Mode=TwoWay}" AutomationProperties.AutomationId="Mp3Vbr"/>
+                                                <FontIcon x:Uid="SettingsViewText19" Glyph="&#xE9CE;" FontSize="14" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" ToolTipService.ToolTip="VBR（可変ビットレート）：音の複雑さに合わせてビットレートを変えます。複雑な部分には多く、静かな部分には少なく割り当てるため、同じ音質ならファイルを小さくできます。品質は「VBR品質」で指定し、ファイルサイズは事前には決まりません。" AutomationProperties.Name="VBRの説明" AutomationProperties.AutomationId="Mp3VbrHelp"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <RadioButton Content="ABR" GroupName="Mp3Mode" IsChecked="{x:Bind IsAbrMode, Mode=TwoWay}" AutomationProperties.AutomationId="Mp3Abr"/>
+                                                <FontIcon x:Uid="SettingsViewText20" Glyph="&#xE9CE;" FontSize="14" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" ToolTipService.ToolTip="ABR（平均ビットレート）：指定したビットレートを平均として、部分ごとにビットレートを変えます。CBRとVBRの中間の方式で、ファイルサイズを予測しやすく、音質はCBRより良くなりやすい方式です。" AutomationProperties.Name="ABRの説明" AutomationProperties.AutomationId="Mp3AbrHelp"/>
+                                            </StackPanel>
                                         </StackPanel>
                                         <ComboBox x:Uid="SettingsViewText13" Header="ビットレート" SelectedIndex="{x:Bind Mp3BitrateIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="Mp3Bitrate">
                                             <ComboBoxItem Content="128 kbps"/><ComboBoxItem Content="192 kbps"/><ComboBoxItem Content="256 kbps"/><ComboBoxItem Content="320 kbps"/>
