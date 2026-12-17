@@ -23,12 +23,6 @@ public partial class EncoderConfigViewModel : ObservableObject
     [ObservableProperty]
     public partial string FileExtension { get; set; } = string.Empty;
 
-    [ObservableProperty]
-    public partial bool HasSettings { get; set; }
-
-    [ObservableProperty]
-    public partial bool IsSettingsExpanded { get; set; }
-
     // FLAC-specific settings
     [ObservableProperty]
     public partial int FlacCompressionLevel { get; set; } = 5;
@@ -130,65 +124,6 @@ public partial class EncoderConfigViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// Gets the estimated bitrate description for MP3 VBR mode.
-    /// </summary>
-    public string Mp3VbrDescription
-    {
-        get
-        {
-            if (!IsMp3 || !IsVbrMode) return string.Empty;
-
-            return Mp3VbrQuality switch
-            {
-                0 => "V0: ~245 kbps (highest quality)",
-                1 => "V1: ~225 kbps",
-                2 => "V2: ~190 kbps (recommended)",
-                3 => "V3: ~175 kbps",
-                4 => "V4: ~165 kbps",
-                5 => "V5: ~130 kbps",
-                6 => "V6: ~115 kbps",
-                7 => "V7: ~100 kbps",
-                8 => "V8: ~85 kbps",
-                9 => "V9: ~65 kbps (lowest quality)",
-                _ => "~190 kbps"
-            };
-        }
-    }
-
-    /// <summary>
-    /// Gets the FLAC compression level description.
-    /// </summary>
-    public string FlacCompressionDescription
-    {
-        get
-        {
-            if (!IsFlac) return string.Empty;
-
-            return FlacCompressionLevel switch
-            {
-                0 => "Level 0: Fastest encoding, largest file",
-                1 => "Level 1: Fast encoding",
-                2 => "Level 2: Fast encoding",
-                3 => "Level 3: Moderate encoding",
-                4 => "Level 4: Moderate encoding",
-                5 => "Level 5: Balanced (recommended)",
-                6 => "Level 6: High compression",
-                7 => "Level 7: High compression",
-                8 => "Level 8: Best compression, slowest",
-                _ => "Balanced"
-            };
-        }
-    }
-
-    /// <summary>
-    /// Toggles the settings panel expansion.
-    /// </summary>
-    public void ToggleSettings()
-    {
-        IsSettingsExpanded = !IsSettingsExpanded;
-    }
-
     // Property change notifications for computed properties
     partial void OnMp3ModeChanged(AppMp3Mode value)
     {
@@ -209,22 +144,11 @@ public partial class EncoderConfigViewModel : ObservableObject
         OnPropertyChanged(nameof(IsVbrMode));
         OnPropertyChanged(nameof(IsCbrMode));
         OnPropertyChanged(nameof(IsAbrMode));
-        OnPropertyChanged(nameof(Mp3VbrDescription));
     }
 
     partial void OnMp3BitrateChanged(int value)
     {
         OnPropertyChanged(nameof(Mp3BitrateIndex));
-    }
-
-    partial void OnMp3VbrQualityChanged(int value)
-    {
-        OnPropertyChanged(nameof(Mp3VbrDescription));
-    }
-
-    partial void OnFlacCompressionLevelChanged(int value)
-    {
-        OnPropertyChanged(nameof(FlacCompressionDescription));
     }
 
     partial void OnEncoderNameChanged(string value)
@@ -243,8 +167,7 @@ public partial class EncoderConfigViewModel : ObservableObject
             EncoderName = "WAV",
             Description = UiText.Get("WavDescription"),
             FileExtension = ".wav",
-            IsEnabled = true,
-            HasSettings = false
+            IsEnabled = true
         };
     }
 
@@ -259,7 +182,6 @@ public partial class EncoderConfigViewModel : ObservableObject
             Description = UiText.Get("FlacDescription"),
             FileExtension = ".flac",
             IsEnabled = true,
-            HasSettings = true,
             FlacCompressionLevel = 5,
             FlacVerifyEncoding = true
         };
@@ -276,7 +198,6 @@ public partial class EncoderConfigViewModel : ObservableObject
             Description = UiText.Get("Mp3Description"),
             FileExtension = ".mp3",
             IsEnabled = false, // Disabled by default
-            HasSettings = true,
             Mp3Mode = AppMp3Mode.CBR,
             Mp3Bitrate = 320,
             Mp3VbrQuality = 2,
