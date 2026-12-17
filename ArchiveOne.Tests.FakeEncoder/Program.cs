@@ -9,11 +9,11 @@
 //   outputTiming=before  write stdout/stderr before reading stdin (default)
 //   outputTiming=during  write stdout/stderr while stdin is being read
 //   message=<text>       line written to standard error after stdin reached EOF
+//   stderrText=<text>    written verbatim to standard error first, after unescaping
+//                        "\r" and "\n" (so progress-style output can be produced)
 //   exitCode=<n>         process exit code                                   default 0
 //   createOutput=<bool>  write the output file                               default true
 //   recordArgs=<bool>    write the raw command line to "<output>.args"       default false
-//   stderrText=<text>    written verbatim to standard error first, after unescaping
-//                        "\r" and "\n" (so progress-style output can be produced)
 // Standard input is always read to EOF. The output file contains "stdinBytes=<n>".
 
 using System.Runtime.InteropServices;
