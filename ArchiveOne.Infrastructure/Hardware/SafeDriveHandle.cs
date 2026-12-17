@@ -8,10 +8,6 @@ namespace ArchiveOne.Infrastructure.Hardware;
 /// </summary>
 internal sealed class SafeDriveHandle : SafeHandleZeroOrMinusOneIsInvalid
 {
-    public SafeDriveHandle() : base(true)
-    {
-    }
-
     public SafeDriveHandle(IntPtr handle) : base(true)
     {
         SetHandle(handle);

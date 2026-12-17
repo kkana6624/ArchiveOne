@@ -8,11 +8,10 @@ namespace ArchiveOne.Infrastructure.Hardware;
 /// <summary>
 /// CD drive adapter using Windows CD-ROM API (IOCTL).
 /// </summary>
-public sealed class WindowsCdDriveAdapter : ICdDrive, IDisposable
+public sealed class WindowsCdDriveAdapter : ICdDrive
 {
     private readonly CdDriveInfo _driveInfo;
     private readonly ILogger? _logger;
-    private bool _isDisposed;
 
     public string DriveLetter => _driveInfo.DriveLetter;
 
@@ -115,11 +114,10 @@ public sealed class WindowsCdDriveAdapter : ICdDrive, IDisposable
         return Task.FromResult(false);
     }
 
+    /// <summary>
+    /// Holds no resources: each operation opens and closes its own drive handle.
+    /// </summary>
     public void Dispose()
     {
-        if (_isDisposed)
-            return;
-
-        _isDisposed = true;
     }
 }
