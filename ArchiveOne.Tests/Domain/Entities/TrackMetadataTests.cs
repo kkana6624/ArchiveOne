@@ -4,8 +4,9 @@ using FluentAssertions;
 namespace ArchiveOne.Tests.Domain.Entities;
 
 /// <summary>
-/// Tests for the <see cref="TrackMetadata.FromRecording"/> factory, the single
-/// place where a MusicBrainz Recording/Release pair becomes TrackMetadata.
+/// Tests for the <see cref="TrackMetadata.FromRecording"/> and
+/// <see cref="TrackMetadata.ForMissingRecording"/> factories, the only places where
+/// MusicBrainz release data becomes TrackMetadata.
 /// </summary>
 public class TrackMetadataTests
 {
@@ -61,6 +62,33 @@ public class TrackMetadataTests
         var metadata = TrackMetadata.FromRecording(recording, release, Guid.NewGuid());
 
         metadata.Artist.Should().Be("The Beatles");
+    }
+
+    [Fact]
+    public void ForMissingRecording_ShouldMapReleaseFieldsAndUsePlaceholderTitle()
+    {
+        var release = CreateRelease(CreateRecording()) with { DiscNumber = 2 };
+        var id = Guid.NewGuid();
+
+        var metadata = TrackMetadata.ForMissingRecording(release, id, trackNumber: 11, totalTracks: 12);
+
+        metadata.Title.Should().Be("Track 11");
+        metadata.Artist.Should().Be("The Beatles");
+        metadata.Album.Should().Be("Abbey Road");
+        metadata.AlbumArtist.Should().Be("The Beatles");
+        metadata.TrackNumber.Should().Be(11);
+        metadata.TotalTracks.Should().Be(12);
+        metadata.DiscNumber.Should().Be(2);
+        metadata.TotalDiscs.Should().Be(3);
+        metadata.Year.Should().Be(1969);
+        metadata.Duration.Should().BeNull();
+        metadata.ArchiveOneId.Should().Be(id);
+        metadata.MusicBrainzRecordingId.Should().BeNull();
+        metadata.MusicBrainzReleaseId.Should().Be("rel-1");
+        metadata.Isrc.Should().BeNull();
+        metadata.Barcode.Should().Be("5099969945250");
+        metadata.CatalogNumber.Should().Be("PCS 7088");
+        metadata.Label.Should().Be("Apple Records");
     }
 
     private static Recording CreateRecording() => new()
