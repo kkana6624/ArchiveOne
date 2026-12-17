@@ -21,8 +21,7 @@ public sealed class Step33IntegrationTests
         _output = output;
     }
 
-    [Fact]
-    // [Fact(Skip = "Manual test - requires physical CD drive with audio CD")]
+    [ManualFact]
     public async Task StreamTrackSecurelyAsync_ShouldRipFirstTrack()
     {
         _output.WriteLine("=== Step 3.3 Integration Test: Secure Ripping ===");
@@ -32,11 +31,8 @@ public sealed class Step33IntegrationTests
         var detectionService = new WindowsDriveDetectionService();
         var drivesResult = await detectionService.GetAvailableDrivesAsync();
 
-        if (drivesResult.IsFailure || drivesResult.Value.Count == 0)
-        {
-            _output.WriteLine("? No CD-ROM drives found");
-            return;
-        }
+        drivesResult.IsSuccess.Should().BeTrue(drivesResult.Error?.Message);
+        drivesResult.Value.Should().NotBeEmpty("a CD drive is required");
 
         var firstDrive = drivesResult.Value.First();
         _output.WriteLine($"Testing drive: {firstDrive}");
@@ -45,32 +41,20 @@ public sealed class Step33IntegrationTests
 
         // Check disc presence
         var hasDisc = await adapter.IsDiscPresentAsync();
-        if (!hasDisc)
-        {
-            _output.WriteLine("? No disc in drive");
-            return;
-        }
+        hasDisc.Should().BeTrue("an audio CD must be in the drive");
 
         _output.WriteLine("? Disc detected");
 
         // Read TOC
         var tocResult = await adapter.ReadTocAsync();
-        if (tocResult.IsFailure)
-        {
-            _output.WriteLine($"? Failed to read TOC: {tocResult.Error!.Value.Message}");
-            return;
-        }
+        tocResult.IsSuccess.Should().BeTrue(tocResult.Error?.Message);
 
         var disc = tocResult.Value;
         _output.WriteLine($"? TOC read successfully: {disc.Tracks.Count} tracks");
 
         // Find first audio track
         var firstAudioTrack = disc.Tracks.FirstOrDefault(t => t.IsAudioTrack);
-        if (firstAudioTrack.Number == 0)
-        {
-            _output.WriteLine("? No audio tracks found");
-            return;
-        }
+        firstAudioTrack.Number.Should().NotBe(0, "the disc must have an audio track");
 
         _output.WriteLine($"? First audio track: Track {firstAudioTrack.Number}");
         _output.WriteLine($"   Sectors: {firstAudioTrack.StartFrame} to {firstAudioTrack.EndFrame}");
@@ -130,8 +114,7 @@ public sealed class Step33IntegrationTests
         _output.WriteLine("? Step 3.3 Integration Test Complete");
     }
 
-    [Fact]
-    // [Fact(Skip = "Manual test - requires physical CD drive with audio CD")]
+    [ManualFact]
     public async Task StreamTrackSecurelyAsync_ShouldHandlePartialTrack()
     {
         _output.WriteLine("=== Step 3.3 Integration Test: Partial Track Ripping ===");
@@ -141,36 +124,21 @@ public sealed class Step33IntegrationTests
         var detectionService = new WindowsDriveDetectionService();
         var drivesResult = await detectionService.GetAvailableDrivesAsync();
 
-        if (drivesResult.IsFailure || drivesResult.Value.Count == 0)
-        {
-            _output.WriteLine("? No CD-ROM drives found");
-            return;
-        }
+        drivesResult.IsSuccess.Should().BeTrue(drivesResult.Error?.Message);
+        drivesResult.Value.Should().NotBeEmpty("a CD drive is required");
 
         var firstDrive = drivesResult.Value.First();
         using var adapter = new WindowsCdDriveAdapter(firstDrive);
 
         var hasDisc = await adapter.IsDiscPresentAsync();
-        if (!hasDisc)
-        {
-            _output.WriteLine("? No disc in drive");
-            return;
-        }
+        hasDisc.Should().BeTrue("an audio CD must be in the drive");
 
         var tocResult = await adapter.ReadTocAsync();
-        if (tocResult.IsFailure)
-        {
-            _output.WriteLine($"? Failed to read TOC");
-            return;
-        }
+        tocResult.IsSuccess.Should().BeTrue(tocResult.Error?.Message);
 
         var disc = tocResult.Value;
         var firstAudioTrack = disc.Tracks.FirstOrDefault(t => t.IsAudioTrack);
-        if (firstAudioTrack.Number == 0)
-        {
-            _output.WriteLine("? No audio tracks found");
-            return;
-        }
+        firstAudioTrack.Number.Should().NotBe(0, "the disc must have an audio track");
 
         // Create a partial track (first 100 sectors only)
         var partialTrack = new Track
@@ -204,8 +172,7 @@ public sealed class Step33IntegrationTests
         _output.WriteLine("? Partial Track Test Complete");
     }
 
-    [Fact]
-    // [Fact(Skip = "Manual test - requires physical CD drive with audio CD")]
+    [ManualFact]
     public async Task StreamTrackSecurelyAsync_ShouldReportC2Information()
     {
         _output.WriteLine("=== Step 3.3 Integration Test: C2 Information Reporting ===");
@@ -215,28 +182,18 @@ public sealed class Step33IntegrationTests
         var detectionService = new WindowsDriveDetectionService();
         var drivesResult = await detectionService.GetAvailableDrivesAsync();
 
-        if (drivesResult.IsFailure || drivesResult.Value.Count == 0)
-        {
-            _output.WriteLine("? No CD-ROM drives found");
-            return;
-        }
+        drivesResult.IsSuccess.Should().BeTrue(drivesResult.Error?.Message);
+        drivesResult.Value.Should().NotBeEmpty("a CD drive is required");
 
         var firstDrive = drivesResult.Value.First();
         using var adapter = new WindowsCdDriveAdapter(firstDrive);
 
         var hasDisc = await adapter.IsDiscPresentAsync();
-        if (!hasDisc)
-        {
-            _output.WriteLine("? No disc in drive");
-            return;
-        }
+        hasDisc.Should().BeTrue("an audio CD must be in the drive");
 
         var tocResult = await adapter.ReadTocAsync();
-        if (tocResult.IsFailure || !tocResult.Value.Tracks.Any(t => t.IsAudioTrack))
-        {
-            _output.WriteLine("? No audio tracks available");
-            return;
-        }
+        tocResult.IsSuccess.Should().BeTrue(tocResult.Error?.Message);
+        tocResult.Value.Tracks.Should().Contain(t => t.IsAudioTrack, "the disc must have an audio track");
 
         var firstAudioTrack = tocResult.Value.Tracks.First(t => t.IsAudioTrack);
 
