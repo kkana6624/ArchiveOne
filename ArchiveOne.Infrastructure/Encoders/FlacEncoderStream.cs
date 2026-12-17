@@ -22,6 +22,7 @@ internal sealed class FlacEncoderStream : IEncoderStream
 
     private Process? _process;
     private Stream? _stdin;
+    private ProcessOutputPump? _outputPump;
     private long _writtenBytes;
     private bool _isDisposed;
 
@@ -74,6 +75,9 @@ internal sealed class FlacEncoderStream : IEncoderStream
 
             _process = new Process { StartInfo = startInfo };
             _process.Start();
+
+            // Drain stdout/stderr from the start so the encoder never blocks on a full pipe
+            _outputPump = ProcessOutputPump.Start(_process, logger: _logger);
 
             _stdin = _process.StandardInput.BaseStream;
             _writtenBytes = 0;
@@ -167,15 +171,19 @@ internal sealed class FlacEncoderStream : IEncoderStream
 
             // Wait for flac.exe to finish
             await _process.WaitForExitAsync(cancellationToken);
+            if (_outputPump != null)
+            {
+                await _outputPump.WaitAsync(cancellationToken);
+            }
 
             if (_process.ExitCode != 0)
             {
-                var error = await _process.StandardError.ReadToEndAsync(cancellationToken);
+                var error = _outputPump?.GetStandardError() ?? string.Empty;
                 _logger.LogError("FLAC encoding failed with exit code {ExitCode}: {Error}", 
                     _process.ExitCode, error);
                 return Result.Failure(new Error(
                     ErrorCodes.EncodingError,
-                    $"FLAC encoding failed: {error}"));
+                    $"FLAC encoding failed (exit code {_process.ExitCode}): {ProcessOutputPump.Tail(error)}"));
             }
 
             // Verify output file exists
@@ -242,6 +250,20 @@ internal sealed class FlacEncoderStream : IEncoderStream
                         // Process already exited
                     }
                 }
+                // Pipes close once the process has exited; do not wait forever if they do not
+                if (_outputPump != null)
+                {
+                    try
+                    {
+                        await _outputPump.Completion.WaitAsync(TimeSpan.FromSeconds(2));
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogDebug(ex, "Encoder output pump did not finish");
+                    }
+                    _outputPump = null;
+                }
+
                 _process.Dispose();
                 _process = null;
             }
