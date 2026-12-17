@@ -38,7 +38,6 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial double OverallProgress { get; set; }
     [ObservableProperty] public partial bool HasPendingMetadataEdits { get; set; }
     [ObservableProperty] public partial string DiscId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string LastOutputDirectory { get; set; } = string.Empty;
     [ObservableProperty] public partial ReleaseViewModel? SelectedRelease { get; set; }
 
     public bool IsPreparing => IsLoading && !IsRipping;
@@ -180,7 +179,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             if (result.IsSuccess)
             {
                 foreach (var track in tracks) track.MarkCompleted();
-                OverallProgress = 100; LastOutputDirectory = output;
+                OverallProgress = 100;
                 StatusMessage = UiText.Get("RipCompleted", tracks.Length, output);
             }
             else

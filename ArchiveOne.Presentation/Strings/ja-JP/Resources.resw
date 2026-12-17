@@ -198,12 +198,6 @@
   <data xml:space="preserve" name="MetadataViewText7.Header">
     <value>アルバム</value>
   </data>
-  <data xml:space="preserve" name="MetadataViewText8.Content">
-    <value>変更を破棄</value>
-  </data>
-  <data xml:space="preserve" name="MetadataViewText9.Content">
-    <value>曲情報を適用</value>
-  </data>
   <data xml:space="preserve" name="MetadataViewText10.Content">
     <value>編集を破棄</value>
   </data>

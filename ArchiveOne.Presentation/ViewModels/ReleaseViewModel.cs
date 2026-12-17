@@ -35,21 +35,6 @@ public partial class ReleaseViewModel : ObservableObject
     public string Country => Release.Country ?? "Unknown";
 
     /// <summary>
-    /// Gets the barcode (EAN/UPC).
-    /// </summary>
-    public string Barcode => Release.Barcode ?? "N/A";
-
-    /// <summary>
-    /// Gets the number of tracks in this release.
-    /// </summary>
-    public int TrackCount => Release.Recordings.Count;
-
-    /// <summary>
-    /// Gets the MusicBrainz Release ID (MBID).
-    /// </summary>
-    public string ReleaseId => Release.Id;
-
-    /// <summary>
     /// Gets a display-friendly text for ComboBox binding.
     /// Format: "Title - Artist (Date, Country)"
     /// </summary>

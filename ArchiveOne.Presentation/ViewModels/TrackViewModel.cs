@@ -40,25 +40,9 @@ public partial class TrackViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Initializes a new instance of the TrackViewModel class with metadata.
-    /// </summary>
-    /// <param name="track">The track entity.</param>
-    /// <param name="metadata">The track metadata.</param>
-    public TrackViewModel(Track track, TrackMetadata metadata)
-        : this(track)
-    {
-        Metadata = metadata;
-    }
-
-    /// <summary>
     /// Gets the track number.
     /// </summary>
     public int TrackNumber => _track.Number;
-
-    /// <summary>
-    /// Gets the track title (uses metadata if available, otherwise defaults to "Track XX").
-    /// </summary>
-    public string Title => DisplayTitle;
 
     /// <summary>
     /// Gets the display title (metadata-aware).
@@ -71,16 +55,6 @@ public partial class TrackViewModel : ObservableObject
     public string DisplayArtist => Metadata?.Artist ?? ArchiveOne.Presentation.Services.UiText.Get("UnknownArtist");
 
     /// <summary>
-    /// Gets the display album (metadata-aware).
-    /// </summary>
-    public string DisplayAlbum => Metadata?.Album ?? ArchiveOne.Presentation.Services.UiText.Get("UnknownAlbum");
-
-    /// <summary>
-    /// Gets whether this track has metadata.
-    /// </summary>
-    public bool HasMetadata => Metadata != null;
-
-    /// <summary>
     /// Gets the track duration.
     /// </summary>
     public TimeSpan Duration => _track.Duration;
@@ -89,16 +63,6 @@ public partial class TrackViewModel : ObservableObject
     /// Gets the formatted duration string.
     /// </summary>
     public string DurationString => _track.Duration.ToString(@"mm\:ss");
-
-    /// <summary>
-    /// Gets the start frame.
-    /// </summary>
-    public int StartFrame => _track.StartFrame;
-
-    /// <summary>
-    /// Gets the end frame.
-    /// </summary>
-    public int EndFrame => _track.EndFrame;
 
     /// <summary>
     /// Gets whether this is an audio track.
@@ -115,9 +79,6 @@ public partial class TrackViewModel : ObservableObject
         // Notify display properties that metadata has changed
         OnPropertyChanged(nameof(DisplayTitle));
         OnPropertyChanged(nameof(DisplayArtist));
-        OnPropertyChanged(nameof(DisplayAlbum));
-        OnPropertyChanged(nameof(HasMetadata));
-        OnPropertyChanged(nameof(Title));
     }
 
     /// <summary>
@@ -167,24 +128,6 @@ public partial class TrackViewModel : ObservableObject
         foreach (var stage in EncoderStatuses) { stage.Percent = 100; stage.Status = "100%"; }
         Progress = 100;
         Status = ArchiveOne.Presentation.Services.UiText.Get("TrackCompleted");
-    }
-
-    /// <summary>
-    /// Updates the ripping progress (legacy method).
-    /// </summary>
-    /// <param name="percent">Progress percentage (0-100).</param>
-    public void UpdateProgress(double percent)
-    {
-        Progress = percent;
-        
-        if (percent >= 100)
-        {
-            Status = "Completed";
-        }
-        else if (percent > 0)
-        {
-            Status = $"Ripping: {percent:F1}%";
-        }
     }
 
     /// <summary>
