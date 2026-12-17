@@ -114,9 +114,6 @@
   <data xml:space="preserve" name="UnknownArtist">
     <value>アーティスト未設定</value>
   </data>
-  <data xml:space="preserve" name="UnknownAlbum">
-    <value>アルバム未設定</value>
-  </data>
   <data xml:space="preserve" name="TrackTitle">
     <value>トラック {0:D2}</value>
   </data>
