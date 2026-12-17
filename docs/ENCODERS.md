@@ -25,6 +25,8 @@ ArchiveOneは、複数の音声エンコーダーを使用して、1回のCD読�
 
 ### 2.1. インターフェース定義
 
+> **注記（2026-12）**: 下記のシグネチャと本書のコード例（`Stream pcmStream`・`IProgress<double>`）は旧版のもの。現在の`IEncoder`は`EncoderName`・`EncodeAsync(byte[], …)`・`BeginStreamAsync`と`IEncoderStream`から成る。最新の定義は[ARCHITECTURE.md](ARCHITECTURE.md)の「7.1. インターフェース設計」と`ArchiveOne.Application/Interfaces/IEncoder.cs`を参照。
+
 ```csharp
 // Application/Interfaces/IEncoder.cs
 public interface IEncoder
@@ -50,12 +52,14 @@ public interface IEncoder
 
 ```
 Infrastructure/Encoders/
-├── WavEncoder.cs              # WAVエンコーダー（Native）
-├── WavEncoderStream.cs        # WAVヘッダー書き込みロジック
-├── FlacEncoder.cs             # FLACエンコーダー（External）
-├── FlacEncoderStream.cs       # FLAC Processラッパー
-├── Mp3Encoder.cs              # MP3エンコーダー（External）
-└── Mp3EncoderStream.cs        # LAME Processラッパー
+├── WavEncoder.cs                     # WAVエンコーダー（Native）
+├── WavEncoderStream.cs               # WAVのストリーミング書き込み
+├── WavHeader.cs                      # WAVヘッダー生成
+├── ExternalProcessEncoder.cs         # 外部プロセス型エンコーダーの共通基底
+├── ExternalProcessEncoderStream.cs   # FLAC・MP3共通のProcessラッパー（ストリーミング）
+├── ProcessOutputPump.cs              # 外部プロセスの標準出力・標準エラーの常時読み出し
+├── FlacEncoder.cs                    # FLACエンコーダー（flac.exe）
+└── Mp3Encoder.cs                     # MP3エンコーダー（lame.exe）
 ```
 
 ---
