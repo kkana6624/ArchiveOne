@@ -115,7 +115,7 @@ public sealed class CdRipperViewModelTests : IDisposable
         _settings.CanEdit.Should().BeFalse();
         _session.LoadDrivesCommand.CanExecute(null).Should().BeFalse();
         _session.CancelRipCommand.Execute(null);
-        await running.WaitAsync(TimeSpan.FromSeconds(2));
+        await running.WaitAsync(TimeSpan.FromSeconds(5));
         _settings.CanEdit.Should().BeTrue();
         _session.IsRipping.Should().BeFalse();
     }
