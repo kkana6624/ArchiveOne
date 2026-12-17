@@ -45,10 +45,10 @@ public sealed class ExternalEncoderArgumentTests : IDisposable
 
     public static TheoryData<string, Mp3EncodingMode, int, int, bool, string> Mp3Cases => new()
     {
-        { "cbr-preset", Mp3EncodingMode.CBR, 320, 2, true, "-b 320 --cbr --preset standard --silent - \"{0}\"" },
+        { "cbr-preset", Mp3EncodingMode.CBR, 320, 2, true, "--preset standard -b 320 --cbr --silent - \"{0}\"" },
         { "cbr", Mp3EncodingMode.CBR, 192, 2, false, "-b 192 --cbr --silent - \"{0}\"" },
         { "vbr", Mp3EncodingMode.VBR, 320, 4, false, "-V 4 --silent - \"{0}\"" },
-        { "abr-preset", Mp3EncodingMode.ABR, 256, 2, true, "--abr 256 --preset standard --silent - \"{0}\"" }
+        { "abr-preset", Mp3EncodingMode.ABR, 256, 2, true, "--preset standard --abr 256 --silent - \"{0}\"" }
     };
 
     [Theory]
