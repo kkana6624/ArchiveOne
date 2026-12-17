@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
+using ArchiveOne.Application.Enums;
 using ArchiveOne.Application.Interfaces;
 using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
