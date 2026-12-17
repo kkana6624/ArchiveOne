@@ -48,7 +48,7 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         }
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("MP3", false, "before")]
     [InlineData("MP3", true, "before")]
     [InlineData("MP3", false, "during")]
@@ -59,8 +59,6 @@ public sealed class ExternalEncoderProcessTests : IDisposable
     [InlineData("FLAC", true, "during")]
     public async Task EncodeAsync_WithHeavyStandardError_ShouldComplete(string encoderName, bool withProgress, string timing)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange
         var encoder = CreateEncoder(encoderName);
         var outputPath = CreateOutputPath(encoder, $"stderrBytes={HeavyOutputBytes}", $"outputTiming={timing}");
@@ -79,15 +77,13 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         }
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("MP3", false)]
     [InlineData("MP3", true)]
     [InlineData("FLAC", false)]
     [InlineData("FLAC", true)]
     public async Task EncodeAsync_WithHeavyStandardOutput_ShouldComplete(string encoderName, bool withProgress)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange
         var encoder = CreateEncoder(encoderName);
         var outputPath = CreateOutputPath(encoder, $"stdoutBytes={HeavyOutputBytes}");
@@ -102,13 +98,11 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         ReadReceivedStdinBytes(outputPath).Should().Be(PcmBytes);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("MP3")]
     [InlineData("FLAC")]
     public async Task EncodeAsync_NonZeroExitCode_ShouldReturnFailureWithStandardErrorTail(string encoderName)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange: heavy stderr first, so the message is only found in the tail
         var encoder = CreateEncoder(encoderName);
         var outputPath = CreateOutputPath(encoder,
@@ -124,13 +118,11 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         result.Error.Value.Message.Should().Contain("exit code 3").And.Contain("fake encoder exploded");
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("MP3")]
     [InlineData("FLAC")]
     public async Task EncodeAsync_OutputFileMissing_ShouldReturnFailure(string encoderName)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange
         var encoder = CreateEncoder(encoderName);
         var outputPath = CreateOutputPath(encoder, "createOutput=false");
@@ -145,15 +137,13 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         result.Error.Value.Message.Should().Contain("output file not found");
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("MP3", "before")]
     [InlineData("MP3", "during")]
     [InlineData("FLAC", "before")]
     [InlineData("FLAC", "during")]
     public async Task Stream_WithHeavyStandardError_ShouldComplete(string encoderName, string timing)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange
         var encoder = CreateEncoder(encoderName);
         var outputPath = CreateOutputPath(encoder, $"stderrBytes={HeavyOutputBytes}", $"outputTiming={timing}");
@@ -166,13 +156,11 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         ReadReceivedStdinBytes(outputPath).Should().Be(PcmBytes);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("MP3")]
     [InlineData("FLAC")]
     public async Task Stream_WithHeavyStandardOutput_ShouldComplete(string encoderName)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange
         var encoder = CreateEncoder(encoderName);
         var outputPath = CreateOutputPath(encoder, $"stdoutBytes={HeavyOutputBytes}");
@@ -185,13 +173,11 @@ public sealed class ExternalEncoderProcessTests : IDisposable
         ReadReceivedStdinBytes(outputPath).Should().Be(PcmBytes);
     }
 
-    [Theory]
+    [WindowsTheory]
     [InlineData("MP3")]
     [InlineData("FLAC")]
     public async Task Stream_NonZeroExitCode_ShouldReturnFailureWithStandardErrorTail(string encoderName)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         // Arrange
         var encoder = CreateEncoder(encoderName);
         var outputPath = CreateOutputPath(encoder,

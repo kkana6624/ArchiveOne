@@ -12,6 +12,8 @@
 //   exitCode=<n>         process exit code                                   default 0
 //   createOutput=<bool>  write the output file                               default true
 //   recordArgs=<bool>    write the raw command line to "<output>.args"       default false
+//   stderrText=<text>    written verbatim to standard error first, after unescaping
+//                        "\r" and "\n" (so progress-style output can be produced)
 // Standard input is always read to EOF. The output file contains "stdinBytes=<n>".
 
 using System.Runtime.InteropServices;
@@ -42,6 +44,13 @@ if (settings.TryGetValue("recordArgs", out var recordArgs) && bool.Parse(recordA
 using var stdin = Console.OpenStandardInput();
 using var stdout = Console.OpenStandardOutput();
 using var stderr = Console.OpenStandardError();
+
+if (settings.TryGetValue("stderrText", out var stderrText))
+{
+    var bytes = Encoding.UTF8.GetBytes(stderrText.Replace("\\r", "\r").Replace("\\n", "\n"));
+    stderr.Write(bytes, 0, bytes.Length);
+    stderr.Flush();
+}
 
 Task writeOutput;
 if (writeDuring)

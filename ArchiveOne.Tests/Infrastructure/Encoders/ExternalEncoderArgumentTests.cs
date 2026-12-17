@@ -51,13 +51,11 @@ public sealed class ExternalEncoderArgumentTests : IDisposable
         { "abr-preset", Mp3EncodingMode.ABR, 256, 2, true, "--abr 256 --preset standard --silent - \"{0}\"" }
     };
 
-    [Theory]
+    [WindowsTheory]
     [MemberData(nameof(Mp3Cases))]
     public async Task Mp3_EncodeAndStream_ShouldPassTheSameLameArguments(
         string name, Mp3EncodingMode mode, int bitrate, int vbrQuality, bool usePreset, string expectedTail)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         var options = new Mp3EncoderOptions
         {
             Mode = mode,
@@ -76,13 +74,11 @@ public sealed class ExternalEncoderArgumentTests : IDisposable
         { "max-noverify", 8, false, "-8 --silent --force -o \"{0}\" -" }
     };
 
-    [Theory]
+    [WindowsTheory]
     [MemberData(nameof(FlacCases))]
     public async Task Flac_EncodeAndStream_ShouldPassTheSameFlacArguments(
         string name, int compressionLevel, bool verify, string expectedTail)
     {
-        if (!OperatingSystem.IsWindows()) return;
-
         var options = new FlacEncoderOptions { CompressionLevel = compressionLevel, VerifyEncoding = verify };
         var encoder = new FlacEncoder(NullLogger<FlacEncoder>.Instance, options, FakeEncoderPath);
 
