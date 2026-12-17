@@ -1,6 +1,6 @@
 # ArchiveOne Architecture & Design Guidelines
 
-**最終更新:** 2025年1月
+**最終更新:** 2026年12月（現状との照合。実装状況の一覧は[STATUS.md](STATUS.md)）
 
 ---
 
@@ -53,7 +53,7 @@ graph TD
 | **ArchiveOne.Application** | Application | ユースケースの実装。ドメインとインフラの仲介。インターフェース定義。 | Domain | ✅ 完成 |
 | **ArchiveOne.Infrastructure** | Infrastructure | 外部システム（CDドライブ、ファイルシステム、エンコーダー）への具体的なアクセス実装。 | Application, Domain | ✅ 完成 |
 | **ArchiveOne.Presentation** | UI | 画面表示、ユーザー入力。MVVMパターン。 | Application, Infrastructure, Domain | ✅ 完成 |
-| **ArchiveOne.ConsoleApp** | Console | PoC・デバッグ用コンソールアプリ | All | ✅ 完成 |
+| **ArchiveOne.ConsoleApp** | Console | PoC・デバッグ用コンソールアプリ（実機WAV取り込み確認。存続は判断待ち） | All | ⏸ |
 | **ArchiveOne.Tests** | Tests | xUnit単体テスト | All | ✅ 継続中 |
 
 ---
@@ -97,9 +97,9 @@ public readonly record struct Error(string Code, string Message);
 sequenceDiagram
     participant Ripper as SecureRipperService
     participant Pipeline as RippingPipeline
-    participant Encoder1 as WavEncoder
-    participant Encoder2 as FlacEncoder
-    participant Encoder3 as Mp3Encoder
+    participant Encoder1 as WavEncoderStream
+    participant Encoder2 as ExternalProcessEncoderStream (FLAC)
+    participant Encoder3 as ExternalProcessEncoderStream (MP3)
 
     Ripper->>Ripper: Read Sector (Secure)
     Ripper->>Pipeline: Stream PCM Data
@@ -111,8 +111,8 @@ sequenceDiagram
 ```
 
 **実装クラス:**
-- `SecureRipperService`: セクター読み取りとリトライ
-- `RippingPipeline`: 複数エンコーダーへの並列ストリーム配信
+- `SecureRipperService`: `StreamTrackSecurelyAsync`でトラックをチャンク単位に読み、`MultiReadRippingStrategy`で一致読み・再試行・cache回避を行う
+- `RippingPipeline`: エンコーダーごとのChannelへ並列ストリーム配信。どの段の失敗でも全体を取り消し、全段の終了を待ってからstreamを破棄する
 - `PipelineProgress`: 進捗報告用データ構造
 
 ### 3.3. Hardware Abstraction (TDD Enabler) ✅ 実装済み
@@ -150,28 +150,32 @@ Infrastructure/
 **実装例:**
 ```csharp
 // Domain/Entities/Track.cs
-public record Track
+public readonly record struct Track
 {
-    public required int Number { get; init; }
-    public required int StartFrame { get; init; }
-    public required int EndFrame { get; init; }
-    public TrackType Type { get; init; } = TrackType.Audio;
-    
+    public int Number { get; init; }
+    public int StartFrame { get; init; }
+    public int EndFrame { get; init; }
+    public TrackType Type { get; init; }
+
     public TimeSpan Duration => FramesToTimeSpan(EndFrame - StartFrame);
     public bool IsAudioTrack => Type == TrackType.Audio;
+
+    public static Result<Track> Create(int number, int startFrame, int endFrame, TrackType type = TrackType.Audio);
 }
 
 // Domain/Entities/Disc.cs
-public record Disc
+public readonly record struct Disc
 {
-    public required IReadOnlyList<Track> Tracks { get; init; }
+    public IReadOnlyList<Track> Tracks { get; init; }
+    public TimeSpan TotalDuration { get; init; }
     public string? Barcode { get; init; }
-    
-    public TimeSpan TotalDuration => TimeSpan.FromSeconds(
-        Tracks.Where(t => t.IsAudioTrack).Sum(t => t.Duration.TotalSeconds)
-    );
+    public int AudioLeadOutFrame { get; init; }
+
+    public static Result<Disc> Create(IEnumerable<Track> tracks, string? barcode = null, int? audioLeadOutFrame = null);
 }
 ```
+
+検証は`Create`で行うが、`public init`とオブジェクト初期化子・`default`で回避できる（[STATUS.md](STATUS.md)の未解決項目）。
 
 ### 4.2. Primitive Obsessionの回避 (部分的実装)
 * 単純な `string` や `int` の代わりに、意味のある型（Value Object）の使用を検討します。
@@ -198,12 +202,12 @@ public record CdDriveInfo(string DriveLetter, string DisplayName);
 
 ## 5. 永続化とメタデータ (Persistence Strategy)
 
-### "Anchor & Embed" Strategy ❌ Phase 6で実装予定
+### "Anchor & Embed" Strategy（1・2は実装済み、3は未接続）
 ファイルパスに依存しない管理を実現するため、以下のルールを厳守します。
 
-1.  **UUIDの発行:** リッピング時に各トラックに一意な `Guid` を生成する。
-2.  **タグ埋め込み:** 生成したUUIDを音声ファイルのカスタムタグ（`ARCHIVEONE_UUID`）に物理的に書き込む。
-3.  **再スキャン:** ライブラリ読み込み時はファイルパスではなく、このUUIDをキーとして同一性を判定する。
+1.  **UUIDの発行:** リッピング時に各トラックに一意な `Guid` を生成する。✅ メタデータ選択時に`CdRipperViewModel`が採番し、編集後も同じUUIDを引き継ぐ。
+2.  **タグ埋め込み:** 生成したUUIDを音声ファイルのカスタムタグ（`ARCHIVEONE_UUID`）に物理的に書き込む。✅ `RipDiscUseCase`が一時ファイルへ`TagLibWriter`でタグを書いてから確定名へ移動する。UUIDがないファイルの読み取りは`ErrorCodes.NoArchiveOneId`で失敗する。
+3.  **再スキャン:** ライブラリ読み込み時はファイルパスではなく、このUUIDをキーとして同一性を判定する。⏸ `LibraryScanner`と`ArchiveOneDbContext`はあるが、アプリから使われていない（判断待ち）。
 
 ---
 
@@ -213,20 +217,27 @@ public record CdDriveInfo(string DriveLetter, string DisplayName);
 | カテゴリ | 技術 | バージョン | 用途 | 状態 |
 |---------|------|----------|------|------|
 | **Runtime** | .NET | 10.0 | ランタイム | ✅ |
-| **UI Framework** | WinUI 3 | Windows App SDK 1.8 | UIフレームワーク | ✅ |
-| **MVVM** | CommunityToolkit.Mvvm | 8.3.2 | ViewModel基盤 | ✅ |
-| **DI Container** | Microsoft.Extensions.DependencyInjection | 10.0.0 | 依存性注入 | ✅ |
-| **Logging** | Microsoft.Extensions.Logging | 10.0.0 | ログ出力 | ✅ |
-| **Logging Provider** | Microsoft.Extensions.Logging.Debug | 10.0.0 | デバッグログ | ✅ |
-| **Testing** | xUnit | 最新 | 単体テスト | ✅ |
-| **Mocking** | NSubstitute | 最新 | テストモック | ✅ |
-| **Assertions** | FluentAssertions | 最新 | テストアサーション | ✅ |
+| **UI Framework** | WinUI 3 | Microsoft.WindowsAppSDK 2.7.0 | UIフレームワーク | ✅ |
+| **MVVM** | CommunityToolkit.Mvvm | 8.4.2 | ViewModel基盤 | ✅ |
+| **DI Container** | Microsoft.Extensions.DependencyInjection | 11.0.0 | 依存性注入 | ✅ |
+| **HTTP** | Microsoft.Extensions.Http | 11.0.0 | MusicBrainz用HttpClient | ✅ |
+| **Logging** | Microsoft.Extensions.Logging | 11.0.0 | ログ出力 | ✅ |
+| **Logging Provider** | Microsoft.Extensions.Logging.Debug | 11.0.0 | デバッグログ | ✅ |
+| **Tagging** | TagLibSharp | 2.3.0 | タグ読み書き | ✅ |
+| **Database** | Microsoft.EntityFrameworkCore.Sqlite | 10.0.15 | ライブラリDB（アプリ未接続） | ⏸ |
+| **Testing** | xUnit | 2.9.3 | 単体テスト | ✅ |
+| **Mocking** | NSubstitute | 6.2.0 | テストモック | ✅ |
+| **Assertions** | FluentAssertions | 7.2.2 | テストアサーション | ✅ |
+
+バージョンは各`.csproj`の`PackageReference`に基づく。
 
 ### 6.2. 外部エンコーダー
 | エンコーダー | バイナリ | バージョン | ライセンス | 状態 |
 |------------|---------|----------|-----------|------|
-| **FLAC** | flac.exe | 1.4.3 | BSD | ✅ |
-| **MP3** | lame.exe | 3.100 | LGPL | ✅ |
+| **FLAC** | flac.exe | 1.5.0 | BSD | ✅ |
+| **MP3** | lame.exe | 3.100.1 | LGPL | ✅ |
+
+バージョンは`encoders/VERSION.md`の記載。
 
 **配置場所:** `encoders/` ディレクトリ  
 **ビルド時処理:** 自動的に出力ディレクトリへコピー
@@ -236,6 +247,7 @@ public record CdDriveInfo(string DriveLetter, string DisplayName);
 * **ターゲットAPI:** Windows CD-ROM IOCTL
 * **主要IOCTL:**
   - `IOCTL_CDROM_READ_TOC`
+  - `IOCTL_CDROM_READ_TOC_EX`（FULL_TOC。CD-Extraの第1セッション終端の取得）
   - `IOCTL_CDROM_RAW_READ`
 
 ---
@@ -247,24 +259,50 @@ public record CdDriveInfo(string DriveLetter, string DisplayName);
 // Application/Interfaces/IEncoder.cs
 public interface IEncoder
 {
-    string Name { get; }
+    string EncoderName { get; }
     string FileExtension { get; }
+
+    // 一括エンコード。製品経路では使わない（利用はEncoderVerificationのみ。扱いは判断待ち）
     Task<Result> EncodeAsync(
-        Stream pcmStream, 
-        string outputPath, 
-        IProgress<double>? progress = null,
+        byte[] audioData,
+        string outputPath,
+        AudioFormat format,
+        IProgress<EncodingProgress>? progress = null,
+        CancellationToken cancellationToken = default);
+
+    // ストリーミングエンコード。RippingPipelineが使う
+    Task<Result<IEncoderStream>> BeginStreamAsync(
+        string outputPath,
+        AudioFormat format,
+        long totalBytes,
         CancellationToken cancellationToken = default);
 }
+
+public interface IEncoderStream : IAsyncDisposable
+{
+    Task<Result> WriteAsync(
+        ReadOnlyMemory<byte> audioData,
+        IProgress<EncodingProgress>? progress = null,
+        CancellationToken cancellationToken = default);
+
+    Task<Result> CompleteAsync(CancellationToken cancellationToken = default);
+}
 ```
+
+エンコーダーは設定（`EncoderSettings`）から`IEncoderFactory`（実装: `EncoderFactory`）が生成する。
 
 ### 7.2. 実装エンコーダー ✅
 
 #### WavEncoder (Native Implementation)
-- **実装:** .NET FileStream直接書き込み
+- **実装:** .NET FileStream直接書き込み（ストリーム: `WavEncoderStream`）
 - **依存:** なし（.NET BCL のみ）
 - **特徴:** 最速、非圧縮
 
-#### FlacEncoder (External Binary)
+#### FlacEncoder / Mp3Encoder (External Binary)
+- 共通基底`ExternalProcessEncoder`、ストリームは共通の`ExternalProcessEncoderStream`
+- 外部プロセスの標準出力・標準エラーは`ProcessOutputPump`で常時読み出し、詰まりを防ぐ
+
+#### FlacEncoder
 - **実装:** Process経由でflac.exeを呼び出し
 - **設定項目:**
   - 圧縮レベル（0-8）
@@ -284,16 +322,24 @@ public interface IEncoder
 ## 8. MVVM実装パターン
 
 ### 8.1. ViewModel基底クラス
-CommunityToolkit.Mvvmの `ObservableObject` を使用：
+状態を通知するViewModelはCommunityToolkit.Mvvmの `ObservableObject` を使用し、partialプロパティにSource Generatorを適用する。取り込み・メタデータ・設定の3画面は1つのセッション（`CdRipperViewModel`）を共有し、`MainViewModel`はそれらをまとめるだけで通知を持たない。
 
 ```csharp
-public partial class MainViewModel : ObservableObject
+// Presentation/ViewModels/CdRipperViewModel.cs（抜粋）
+public partial class CdRipperViewModel : ObservableObject, IDisposable
 {
-    [ObservableProperty]
-    private string _statusMessage = "Ready";
-    
-    [RelayCommand]
+    [ObservableProperty] public partial string StatusMessage { get; set; } = UiText.Get("Ready");
+
+    [RelayCommand(CanExecute = nameof(CanChangeDisc))]
     private async Task LoadDrivesAsync() { ... }
+}
+
+// Presentation/ViewModels/MainViewModel.cs
+public sealed class MainViewModel(CdRipperViewModel cdRipperVM, MetadataViewModel metadataVM, SettingsViewModel settingsVM)
+{
+    public CdRipperViewModel CdRipperVM { get; } = cdRipperVM;
+    public MetadataViewModel MetadataVM { get; } = metadataVM;
+    public SettingsViewModel SettingsVM { get; } = settingsVM;
 }
 ```
 
@@ -310,10 +356,13 @@ public partial class MainViewModel : ObservableObject
 
 ## 9. テスト戦略
 
-### 9.1. 単体テストカバレッジ ✅
-- **Domain層:** 100%（全ロジックテスト済み）
-- **Application層:** 主要サービステスト済み
-- **Infrastructure層:** P/Invokeを除く主要機能テスト済み
+### 9.1. 単体テストの範囲
+カバレッジは継続的に計測していないため、率ではなく対象を記す。
+
+- **Domain層:** エンティティ・Result・ErrorCodes・DiscID計算などの単体テスト（`ArchiveOne.Tests/Domain`）
+- **Application層:** SecureRipperService・MultiReadRippingStrategy・RippingPipeline・RipDiscUseCase・MetadataService（`ArchiveOne.Tests/Application`）
+- **Infrastructure層:** TOC解析、WAV・外部エンコーダー、MusicBrainz JSON解析、TagLib、LibraryScanner（`ArchiveOne.Tests/Infrastructure`）。実機IOCTLは手動テスト（`ArchiveOne.Tests/Manual`）
+- **Presentation層:** ViewModelのソースをテストプロジェクトにリンクして検証（`ArchiveOne.Tests/Presentation`）。UI操作は`scripts/test-ui.ps1`
 
 ### 9.2. テストダブル
 - **Mock:** `NSubstitute.For<ICdDrive>()`
@@ -351,17 +400,16 @@ public static class ErrorCodes
 - キャンセルトークン対応
 
 ### 11.2. メモリ効率 ✅
-- ストリームベース処理（大量データをメモリに載せない）
-- `ArrayPool` によるバッファ再利用（一部実装）
+- ストリームベース処理（トラック全体をメモリに載せず、チャンク単位で読み取り・エンコード）
+- 読み取りとエンコードの間は容量10チャンクのbounded Channelで背圧をかける
 
 ---
 
 ## 12. 今後の拡張ポイント
 
-### Phase 6: メタデータ統合
-- `IMusicBrainzClient` インターフェース
-- `ITagWriter` インターフェース
-- UUID管理サービス
+### メタデータ統合（Phase 6）
+- `IMusicBrainzClient`（実装: `MusicBrainzClient`）と`ITagWriter`（実装: `TagLibWriter`）は実装済みで、取り込み経路に接続済み
+- 残り: ライブラリDB・再スキャンの接続、カバーアートの利用（いずれも判断待ち。[STATUS.md](STATUS.md)参照）
 
 ### Phase 7+: 高度な機能
 - プラグインアーキテクチャ（エンコーダー拡張）
@@ -371,6 +419,7 @@ public static class ErrorCodes
 ---
 
 **更新履歴:**
+- 2026/12: コードとの照合（エンコーダーIF、Anchor & Embed、パッケージ版数、MVVM例、テスト範囲）
 - 2025/01: Phase 5完了に伴い全面改訂
 - 2024/12: Phase 4完了
 - 2024/11: 初版作成
