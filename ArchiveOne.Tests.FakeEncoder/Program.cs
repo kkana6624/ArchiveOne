@@ -11,8 +11,10 @@
 //   message=<text>       line written to standard error after stdin reached EOF
 //   exitCode=<n>         process exit code                                   default 0
 //   createOutput=<bool>  write the output file                               default true
+//   recordArgs=<bool>    write the raw command line to "<output>.args"       default false
 // Standard input is always read to EOF. The output file contains "stdinBytes=<n>".
 
+using System.Runtime.InteropServices;
 using System.Text;
 
 var outputPath = GetOutputPath(args);
@@ -30,6 +32,12 @@ var writeDuring = settings.TryGetValue("outputTiming", out var timing)
 var exitCode = (int)GetLong(settings, "exitCode", 0);
 var createOutput = !settings.TryGetValue("createOutput", out var create) || bool.Parse(create);
 settings.TryGetValue("message", out var message);
+
+if (settings.TryGetValue("recordArgs", out var recordArgs) && bool.Parse(recordArgs))
+{
+    // The raw command line, quoting included (Environment.CommandLine is rebuilt from args).
+    File.WriteAllText(outputPath + ".args", RawCommandLine.Get());
+}
 
 using var stdin = Console.OpenStandardInput();
 using var stdout = Console.OpenStandardOutput();
@@ -124,4 +132,12 @@ static void WriteLines(Stream stream, long totalBytes, string label)
         written += count;
     }
     stream.Flush();
+}
+
+static class RawCommandLine
+{
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr GetCommandLineW();
+
+    public static string Get() => Marshal.PtrToStringUni(GetCommandLineW()) ?? string.Empty;
 }
