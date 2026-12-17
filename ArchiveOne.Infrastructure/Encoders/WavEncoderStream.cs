@@ -113,6 +113,10 @@ internal sealed class WavEncoderStream : IEncoderStream
 
             return Result.Success();
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return Result.Failure(new Error(ErrorCodes.OperationCancelled, "WAV encoding cancelled"));
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "WAV encoder write failed");
@@ -173,6 +177,10 @@ internal sealed class WavEncoderStream : IEncoderStream
                 _outputPath, _writtenBytes);
 
             return Result.Success();
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return Result.Failure(new Error(ErrorCodes.OperationCancelled, "WAV encoding cancelled"));
         }
         catch (Exception ex)
         {

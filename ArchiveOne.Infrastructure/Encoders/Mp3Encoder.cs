@@ -1,5 +1,4 @@
 using System.Text;
-using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using ArchiveOne.Application.Enums;
 using ArchiveOne.Domain.Entities;
@@ -97,31 +96,6 @@ public sealed class Mp3Encoder : ExternalProcessEncoder
         args.Append($"\"{outputPath}\"");
 
         return args.ToString();
-    }
-
-    /// <summary>
-    /// Parses a progress line from lame.exe stderr (delivered by <see cref="ProcessOutputPump"/>).
-    /// Example: "2345/5678 (42%) | ratio: 11.234"
-    /// </summary>
-    protected override void OnStandardErrorLine(string line, long totalBytes, IProgress<EncodingProgress>? progress)
-    {
-        if (progress == null) return;
-
-        // LAME progress format: frame/totalFrames (percent%)
-        var match = Regex.Match(line, @"(\d+)/(\d+)\s+\((\d+)%\)");
-        if (match.Success)
-        {
-            var percent = int.Parse(match.Groups[3].Value);
-            var processedBytes = (long)(totalBytes * percent / 100.0);
-
-            progress.Report(new EncodingProgress
-            {
-                EncoderName = EncoderName,
-                ProcessedBytes = processedBytes,
-                TotalBytes = totalBytes,
-                IsComplete = false
-            });
-        }
     }
 }
 
