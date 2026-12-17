@@ -7,7 +7,7 @@ This document outlines the step-by-step plan for refactoring the ArchiveOne proj
 **Objective:** Strengthen the domain model and ensure foundational types are robust.
 
 *   **Step 1.1:** Review and enhance `ArchiveOne.Domain` entities.
-    *   *Action:* Updated `Track` entity to use a factory method (`Create`) for validation, ensuring that invalid track states (e.g., negative sector counts) cannot be represented in the domain.
+    *   *Action:* Updated `Track` entity to use a factory method (`Create`) for validation, ensuring that invalid track states (e.g., negative sector counts) cannot be represented in the domain. *(Note: `Track` still has public `init` properties, so the factory can be bypassed; see `docs/STATUS.md`.)*
     *   *Action:* Enhanced `Result` pattern in `ArchiveOne.Domain.Common` with implicit operators for better developer ergonomics.
 
 ## Phase 2: Infrastructure Layer - Hardware (Completed)
@@ -35,6 +35,7 @@ This document outlines the step-by-step plan for refactoring the ArchiveOne proj
 *   **Step 4.1:** Implement Strategy Pattern for `SecureRipperService`.
     *   *Action:* Defined `IRippingStrategy` interface.
     *   *Action:* Implemented `MultiReadRippingStrategy` (containing the existing bulk read + retry logic) and `C2RippingStrategy` (stub for future C2 support).
+    *   *Update:* The `C2RippingStrategy` stub was later removed; `MultiReadRippingStrategy` now verifies each chunk by matching reads with cache defeat and is the only strategy. C2 support remains open (see `docs/STATUS.md`).
     *   *Action:* Updated `SecureRipperService` to act as a coordinator that selects the appropriate strategy based on drive capabilities.
     *   *Benefit:* Makes the ripping logic modular. We can add new strategies (e.g., "Burst Mode", "Paranoia Mode") without modifying the core service.
 
@@ -50,5 +51,5 @@ This document outlines the step-by-step plan for refactoring the ArchiveOne proj
 ## Future Recommendations (Phase 6+)
 
 1.  **Dependency Injection:** Ensure all new services and strategies are properly registered in the DI container in the Composition Root.
-2.  **Unit Testing:** Add dedicated unit tests for the new `MultiReadRippingStrategy` and `ExternalProcessEncoder` classes.
+2.  **Unit Testing:** Add dedicated unit tests for the new `MultiReadRippingStrategy` and `ExternalProcessEncoder` classes. *(Done: `MultiReadRippingStrategyTests`, `ExternalEncoderArgumentTests`, `ExternalEncoderProcessTests` and `ProcessOutputPumpTests`.)*
 3.  **Logging:** Enhance logging in `WindowsCdRomInterop` to provide more detailed diagnostics for hardware errors.

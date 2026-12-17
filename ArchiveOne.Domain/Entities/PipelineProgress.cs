@@ -54,8 +54,7 @@ public readonly record struct PipelineProgress
     /// <summary>
     /// Indicates whether the pipeline has errors.
     /// </summary>
-    public bool HasError => ErrorMessage is not null || 
-                            EncodingProgress.Any(e => e.HasError);
+    public bool HasError => ErrorMessage is not null;
 
     /// <summary>
     /// Indicates whether the pipeline is complete.

@@ -1,130 +1,130 @@
-# Phase 6 - Step 2: ƒtƒ@ƒCƒ‹–¼İ’è + ƒ^ƒO‘‚«‚İ À‘•Œv‰æ‘
+# Phase 6 - Step 2: ãƒ•ã‚¡ã‚¤ãƒ«åè¨­å®š + ã‚¿ã‚°æ›¸ãè¾¼ã¿ å®Ÿè£…è¨ˆç”»æ›¸
 
-**ÅIXV:** 2025”N1Œ  
-**‘ÎÛƒtƒF[ƒY:** Phase 6 - Step 2  
-**‘O’ñğŒ:** Phase 6 - Step 1iMusicBrainzƒƒ^ƒf[ƒ^æ“¾jŠ®—¹  
-**ƒvƒƒWƒFƒNƒg:** ArchiveOne
-
----
-
-## ?? Phase 6 - Step 2 ‚Ì–Ú•W
-
-ƒŠƒbƒsƒ“ƒO‚µ‚½‰¹ºƒtƒ@ƒCƒ‹‚É‘Î‚µ‚ÄF
-1. **ƒƒ^ƒf[ƒ^ƒx[ƒX‚Ìƒtƒ@ƒCƒ‹–¼‚ğ©“®¶¬**
-2. **ID3v2/Vorbis Commentƒ^ƒO‚ğ‘‚«‚İ**
-3. **UUIDiArchiveOne“Æ©IDj‚ğ–„‚ß‚İ**
-4. **RippingPipeline‚É“‡‚µA©“®Às**
+**æœ€çµ‚æ›´æ–°:** 2025å¹´1æœˆ  
+**å¯¾è±¡ãƒ•ã‚§ãƒ¼ã‚º:** Phase 6 - Step 2  
+**å‰ææ¡ä»¶:** Phase 6 - Step 1ï¼ˆMusicBrainzãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿å–å¾—ï¼‰å®Œäº†  
+**ãƒ—ãƒ­ã‚¸ã‚§ã‚¯ãƒˆ:** ArchiveOne
 
 ---
 
-## ?? À‘•‚Ì‘S‘Ì‘œ
+## ?? Phase 6 - Step 2 ã®ç›®æ¨™
 
-### ˆË‘¶ŠÖŒW
+ãƒªãƒƒãƒ”ãƒ³ã‚°ã—ãŸéŸ³å£°ãƒ•ã‚¡ã‚¤ãƒ«ã«å¯¾ã—ã¦ï¼š
+1. **ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ãƒ™ãƒ¼ã‚¹ã®ãƒ•ã‚¡ã‚¤ãƒ«åã‚’è‡ªå‹•ç”Ÿæˆ**
+2. **ID3v2/Vorbis Commentã‚¿ã‚°ã‚’æ›¸ãè¾¼ã¿**
+3. **UUIDï¼ˆArchiveOneç‹¬è‡ªIDï¼‰ã‚’åŸ‹ã‚è¾¼ã¿**
+4. **RippingPipelineã«çµ±åˆã—ã€è‡ªå‹•å®Ÿè¡Œ**
+
+---
+
+## ?? å®Ÿè£…ã®å…¨ä½“åƒ
+
+### ä¾å­˜é–¢ä¿‚
 
 ```
-Phase 6 - Step 1 (Š®—¹)
-  «
-Step 2.0: ƒtƒ@ƒCƒ‹–¼İ’è © ¡‰ñ‚ÌÅ—Dæ
-  «
-Step 2.1: TagLib#“‡
-  «
-Step 2.2: UUID–„‚ß‚İ
-  «
-Step 2.3: ƒpƒCƒvƒ‰ƒCƒ““‡
+Phase 6 - Step 1 (å®Œäº†)
+  â†“
+Step 2.0: ãƒ•ã‚¡ã‚¤ãƒ«åè¨­å®š â† ä»Šå›ã®æœ€å„ªå…ˆ
+  â†“
+Step 2.1: TagLib#çµ±åˆ
+  â†“
+Step 2.2: UUIDåŸ‹ã‚è¾¼ã¿
+  â†“
+Step 2.3: ãƒ‘ã‚¤ãƒ—ãƒ©ã‚¤ãƒ³çµ±åˆ
 ```
 
-### À‘•—Dæ‡ˆÊ
+### å®Ÿè£…å„ªå…ˆé †ä½
 
-| —Dæ“x | Step | “à—e | Š—vŠÔ | ˆË‘¶ŠÖŒW |
+| å„ªå…ˆåº¦ | Step | å†…å®¹ | æ‰€è¦æ™‚é–“ | ä¾å­˜é–¢ä¿‚ |
 |-------|------|------|----------|---------|
-| ?? Å—Dæ | 2.0 | ƒtƒ@ƒCƒ‹–¼İ’è | 1-2ŠÔ | ‚È‚µ |
-| ?? •K{ | 2.1 | TagLib#“‡ | 2-3ŠÔ | Step 2.0 |
-| ?? „§ | 2.2 | UUID–„‚ß‚İ | 1ŠÔ | Step 2.1 |
-| ?? “‡ | 2.3 | ƒpƒCƒvƒ‰ƒCƒ““‡ | 1ŠÔ | Step 2.2 |
+| ?? æœ€å„ªå…ˆ | 2.0 | ãƒ•ã‚¡ã‚¤ãƒ«åè¨­å®š | 1-2æ™‚é–“ | ãªã— |
+| ?? å¿…é ˆ | 2.1 | TagLib#çµ±åˆ | 2-3æ™‚é–“ | Step 2.0 |
+| ?? æ¨å¥¨ | 2.2 | UUIDåŸ‹ã‚è¾¼ã¿ | 1æ™‚é–“ | Step 2.1 |
+| ?? çµ±åˆ | 2.3 | ãƒ‘ã‚¤ãƒ—ãƒ©ã‚¤ãƒ³çµ±åˆ | 1æ™‚é–“ | Step 2.2 |
 
-**‡ŒvŠ—vŠÔ:** 5-7ŠÔ
-
----
-
-## ?? Step 2.0: ƒtƒ@ƒCƒ‹–¼İ’è
-
-### –Ú•W
-MusicBrainz‚©‚çæ“¾‚µ‚½ƒƒ^ƒf[ƒ^‚ğg—p‚µ‚ÄAˆÓ–¡‚Ì‚ ‚éƒtƒ@ƒCƒ‹–¼‚ğ©“®¶¬‚·‚éB
-
-### Œ»İ‚Ì–â‘è
-- ƒtƒ@ƒCƒ‹–¼‚ª `Track01.flac`, `Track02.mp3` ‚È‚Ç‚ÌŒÅ’èŒ`®
-- ƒƒ^ƒf[ƒ^‚ªæ“¾‚Å‚«‚Ä‚à”½‰f‚³‚ê‚È‚¢
-- MainViewModel.cs ‚Ì321s–Ú‚Å `Track{”Ô†}` Œ`®‚Éƒn[ƒhƒR[ƒh
-
-### À‘•ƒ^ƒXƒN
-
-#### Task 2.0.1: IFileNamingService ƒCƒ“ƒ^[ƒtƒF[ƒX’è‹`
-
-**êŠ:** `ArchiveOne.Application/Services/IFileNamingService.cs`
-
-**Ó–±:**
-- ƒgƒ‰ƒbƒNƒƒ^ƒf[ƒ^‚©‚çƒtƒ@ƒCƒ‹–¼‚ğ¶¬
-- –³Œø‚È•¶š‚ÌƒTƒjƒ^ƒCƒY
-- •¡”‚Ì–½–¼ƒpƒ^[ƒ“‚ğƒTƒ|[ƒg
-
-**å—vƒƒ\ƒbƒh:**
-- `GenerateFileName(TrackMetadata metadata, string extension)` - ƒtƒ@ƒCƒ‹–¼¶¬
-- `SanitizeFileName(string input)` - –³Œø•¶š‚Ìœ‹
+**åˆè¨ˆæ‰€è¦æ™‚é–“:** 5-7æ™‚é–“
 
 ---
 
-#### Task 2.0.2: FileNamingService À‘•
+## ?? Step 2.0: ãƒ•ã‚¡ã‚¤ãƒ«åè¨­å®š
 
-**êŠ:** `ArchiveOne.Application/Services/FileNamingService.cs`
+### ç›®æ¨™
+MusicBrainzã‹ã‚‰å–å¾—ã—ãŸãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ã‚’ä½¿ç”¨ã—ã¦ã€æ„å‘³ã®ã‚ã‚‹ãƒ•ã‚¡ã‚¤ãƒ«åã‚’è‡ªå‹•ç”Ÿæˆã™ã‚‹ã€‚
 
-**–½–¼ƒpƒ^[ƒ“i‰ŠúÀ‘•j:**
+### ç¾åœ¨ã®å•é¡Œ
+- ãƒ•ã‚¡ã‚¤ãƒ«åãŒ `Track01.flac`, `Track02.mp3` ãªã©ã®å›ºå®šå½¢å¼
+- ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ãŒå–å¾—ã§ãã¦ã‚‚åæ˜ ã•ã‚Œãªã„
+- MainViewModel.cs ã®321è¡Œç›®ã§ `Track{ç•ªå·}` å½¢å¼ã«ãƒãƒ¼ãƒ‰ã‚³ãƒ¼ãƒ‰
 
-| ƒpƒ^[ƒ“ | ƒtƒH[ƒ}ƒbƒg | —á |
+### å®Ÿè£…ã‚¿ã‚¹ã‚¯
+
+#### Task 2.0.1: IFileNamingService ã‚¤ãƒ³ã‚¿ãƒ¼ãƒ•ã‚§ãƒ¼ã‚¹å®šç¾©
+
+**å ´æ‰€:** `ArchiveOne.Application/Services/IFileNamingService.cs`
+
+**è²¬å‹™:**
+- ãƒˆãƒ©ãƒƒã‚¯ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ã‹ã‚‰ãƒ•ã‚¡ã‚¤ãƒ«åã‚’ç”Ÿæˆ
+- ç„¡åŠ¹ãªæ–‡å­—ã®ã‚µãƒ‹ã‚¿ã‚¤ã‚º
+- è¤‡æ•°ã®å‘½åãƒ‘ã‚¿ãƒ¼ãƒ³ã‚’ã‚µãƒãƒ¼ãƒˆ
+
+**ä¸»è¦ãƒ¡ã‚½ãƒƒãƒ‰:**
+- `GenerateFileName(TrackMetadata metadata, string extension)` - ãƒ•ã‚¡ã‚¤ãƒ«åç”Ÿæˆ
+- `SanitizeFileName(string input)` - ç„¡åŠ¹æ–‡å­—ã®é™¤å»
+
+---
+
+#### Task 2.0.2: FileNamingService å®Ÿè£…
+
+**å ´æ‰€:** `ArchiveOne.Application/Services/FileNamingService.cs`
+
+**å‘½åãƒ‘ã‚¿ãƒ¼ãƒ³ï¼ˆåˆæœŸå®Ÿè£…ï¼‰:**
+
+| ãƒ‘ã‚¿ãƒ¼ãƒ³ | ãƒ•ã‚©ãƒ¼ãƒãƒƒãƒˆ | ä¾‹ |
 |---------|------------|-----|
-| ƒfƒtƒHƒ‹ƒg | `{Track:D2} - {Artist} - {Title}` | `01 - The Beatles - Come Together.flac` |
-| ƒVƒ“ƒvƒ‹ | `{Track:D2} - {Title}` | `01 - Come Together.flac` |
-| ƒtƒH[ƒ‹ƒoƒbƒN | `Track{Track:D2}` | `Track01.flac` (ƒƒ^ƒf[ƒ^‚È‚µ) |
+| ãƒ‡ãƒ•ã‚©ãƒ«ãƒˆ | `{Track:D2} - {Artist} - {Title}` | `01 - The Beatles - Come Together.flac` |
+| ã‚·ãƒ³ãƒ—ãƒ« | `{Track:D2} - {Title}` | `01 - Come Together.flac` |
+| ãƒ•ã‚©ãƒ¼ãƒ«ãƒãƒƒã‚¯ | `Track{Track:D2}` | `Track01.flac` (ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ãªã—æ™‚) |
 
-**ƒTƒjƒ^ƒCƒYƒ‹[ƒ‹:**
-- Windows–³Œø•¶š: `< > : " / \ | ? *`
-- ’uŠ·: `_`iƒAƒ“ƒ_[ƒXƒRƒAj
-- ˜A‘±ƒXƒy[ƒX: 1‚Â‚ÉW–ñ
-- ‘OŒã‚Ì‹ó”’: ƒgƒŠƒ~ƒ“ƒO
-- Å‘å’·: 200•¶šiŠg’£qœ‚­j
+**ã‚µãƒ‹ã‚¿ã‚¤ã‚ºãƒ«ãƒ¼ãƒ«:**
+- Windowsç„¡åŠ¹æ–‡å­—: `< > : " / \ | ? *`
+- ç½®æ›: `_`ï¼ˆã‚¢ãƒ³ãƒ€ãƒ¼ã‚¹ã‚³ã‚¢ï¼‰
+- é€£ç¶šã‚¹ãƒšãƒ¼ã‚¹: 1ã¤ã«é›†ç´„
+- å‰å¾Œã®ç©ºç™½: ãƒˆãƒªãƒŸãƒ³ã‚°
+- æœ€å¤§é•·: 200æ–‡å­—ï¼ˆæ‹¡å¼µå­é™¤ãï¼‰
 
-**ƒGƒ‰[ƒnƒ“ƒhƒŠƒ“ƒO:**
-- ƒƒ^ƒf[ƒ^‚ªnull: ƒtƒH[ƒ‹ƒoƒbƒNŒ`®
-- ƒ^ƒCƒgƒ‹‚ª‹ó: "Unknown Title"
-- ƒA[ƒeƒBƒXƒg‚ª‹ó: "Unknown Artist"
-
----
-
-#### Task 2.0.3: TrackViewModel Šg’£
-
-**êŠ:** `ArchiveOne.Presentation/ViewModels/TrackViewModel.cs`
-
-**’Ç‰ÁƒvƒƒpƒeƒB:**
-- `Metadata` - TrackMetadataƒIƒuƒWƒFƒNƒginullable‚Å•Ûj
-- `HasMetadata` - ƒƒ^ƒf[ƒ^—L–³‚Ì”»’èƒvƒƒpƒeƒB
-
-**•ÏX‰ÓŠ:**
-- ƒƒ^ƒf[ƒ^‚ªƒ[ƒh‚³‚ê‚½Û‚É`Metadata`ƒvƒƒpƒeƒB‚ğİ’è
-- `HasMetadata`‚ğg—p‚µ‚Äƒtƒ@ƒCƒ‹–¼¶¬•û–@‚ğØ‚è‘Ö‚¦
+**ã‚¨ãƒ©ãƒ¼ãƒãƒ³ãƒ‰ãƒªãƒ³ã‚°:**
+- ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ãŒnull: ãƒ•ã‚©ãƒ¼ãƒ«ãƒãƒƒã‚¯å½¢å¼
+- ã‚¿ã‚¤ãƒˆãƒ«ãŒç©º: "Unknown Title"
+- ã‚¢ãƒ¼ãƒ†ã‚£ã‚¹ãƒˆãŒç©º: "Unknown Artist"
 
 ---
 
-#### Task 2.0.4: MainViewModel “‡
+#### Task 2.0.3: TrackViewModel æ‹¡å¼µ
 
-**êŠ:** `ArchiveOne.Presentation/ViewModels/MainViewModel.cs`
+**å ´æ‰€:** `ArchiveOne.Presentation/ViewModels/TrackViewModel.cs`
 
-**C³‰ÓŠ:** `StartRipAsync()` ƒƒ\ƒbƒhi321s–Ú•t‹ßj
+**è¿½åŠ ãƒ—ãƒ­ãƒ‘ãƒ†ã‚£:**
+- `Metadata` - TrackMetadataã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆï¼ˆnullableã§ä¿æŒï¼‰
+- `HasMetadata` - ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿æœ‰ç„¡ã®åˆ¤å®šãƒ—ãƒ­ãƒ‘ãƒ†ã‚£
 
-**•ÏX“à—e:**
-- DI‚Å`IFileNamingService`‚ğ’“ü
-- ƒtƒ@ƒCƒ‹–¼¶¬‚É`IFileNamingService.GenerateFileName()`‚ğŒÄ‚Ño‚µ
-- ƒƒ^ƒf[ƒ^‚ª‚È‚¢ê‡‚Í]—ˆ‚Ì`Track{”Ô†}`Œ`®‚ÉƒtƒH[ƒ‹ƒoƒbƒN
+**å¤‰æ›´ç®‡æ‰€:**
+- ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ãŒãƒ­ãƒ¼ãƒ‰ã•ã‚ŒãŸéš›ã«`Metadata`ãƒ—ãƒ­ãƒ‘ãƒ†ã‚£ã‚’è¨­å®š
+- `HasMetadata`ã‚’ä½¿ç”¨ã—ã¦ãƒ•ã‚¡ã‚¤ãƒ«åç”Ÿæˆæ–¹æ³•ã‚’åˆ‡ã‚Šæ›¿ãˆ
 
-**ƒƒWƒbƒN:**
+---
+
+#### Task 2.0.4: MainViewModel çµ±åˆ
+
+**å ´æ‰€:** `ArchiveOne.Presentation/ViewModels/MainViewModel.cs`
+
+**ä¿®æ­£ç®‡æ‰€:** `StartRipAsync()` ãƒ¡ã‚½ãƒƒãƒ‰ï¼ˆ321è¡Œç›®ä»˜è¿‘ï¼‰
+
+**å¤‰æ›´å†…å®¹:**
+- DIã§`IFileNamingService`ã‚’æ³¨å…¥
+- ãƒ•ã‚¡ã‚¤ãƒ«åç”Ÿæˆæ™‚ã«`IFileNamingService.GenerateFileName()`ã‚’å‘¼ã³å‡ºã—
+- ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ãŒãªã„å ´åˆã¯å¾“æ¥ã®`Track{ç•ªå·}`å½¢å¼ã«ãƒ•ã‚©ãƒ¼ãƒ«ãƒãƒƒã‚¯
+
+**ãƒ­ã‚¸ãƒƒã‚¯:**
 ```
 IF trackVm.HasMetadata THEN
     fileName = fileNamingService.GenerateFileName(trackVm.Metadata, extension)
@@ -135,86 +135,86 @@ END IF
 
 ---
 
-#### Task 2.0.5: DI“o˜^
+#### Task 2.0.5: DIç™»éŒ²
 
-**êŠ:** `ArchiveOne.Presentation/App.xaml.cs`
+**å ´æ‰€:** `ArchiveOne.Presentation/App.xaml.cs`
 
-**’Ç‰Á“o˜^:**
+**è¿½åŠ ç™»éŒ²:**
 - `services.AddSingleton<IFileNamingService, FileNamingService>()`
 
-**ConfigureServices() ƒƒ\ƒbƒh“à‚É’Ç‰Á**
+**ConfigureServices() ãƒ¡ã‚½ãƒƒãƒ‰å†…ã«è¿½åŠ **
 
 ---
 
-#### Task 2.0.6: ’P‘ÌƒeƒXƒg
+#### Task 2.0.6: å˜ä½“ãƒ†ã‚¹ãƒˆ
 
-**êŠ:** `ArchiveOne.Tests/Application/Services/FileNamingServiceTests.cs`
+**å ´æ‰€:** `ArchiveOne.Tests/Application/Services/FileNamingServiceTests.cs`
 
-**ƒeƒXƒgƒP[ƒX:**
-1. ’Êí‚Ìƒƒ^ƒf[ƒ^‚Åƒtƒ@ƒCƒ‹–¼¶¬
-2. –³Œø•¶š‚ğŠÜ‚Şƒ^ƒCƒgƒ‹‚ÌƒTƒjƒ^ƒCƒY
-3. ‹ó”’‚Ì‚İ‚Ìƒ^ƒCƒgƒ‹‚Ìˆ—
-4. ”ñí‚É’·‚¢ƒ^ƒCƒgƒ‹‚ÌØ‚è‹l‚ßi200•¶š§ŒÀj
-5. “Áê•¶šiŠG•¶šAUTF-8j‚Ìˆ—
-6. null/‹óƒƒ^ƒf[ƒ^‚ÌƒtƒH[ƒ‹ƒoƒbƒN
-7. ƒgƒ‰ƒbƒN”Ô†‚Ìƒ[ƒƒpƒfƒBƒ“ƒOi01, 02, ...j
+**ãƒ†ã‚¹ãƒˆã‚±ãƒ¼ã‚¹:**
+1. é€šå¸¸ã®ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ã§ãƒ•ã‚¡ã‚¤ãƒ«åç”Ÿæˆ
+2. ç„¡åŠ¹æ–‡å­—ã‚’å«ã‚€ã‚¿ã‚¤ãƒˆãƒ«ã®ã‚µãƒ‹ã‚¿ã‚¤ã‚º
+3. ç©ºç™½ã®ã¿ã®ã‚¿ã‚¤ãƒˆãƒ«ã®å‡¦ç†
+4. éå¸¸ã«é•·ã„ã‚¿ã‚¤ãƒˆãƒ«ã®åˆ‡ã‚Šè©°ã‚ï¼ˆ200æ–‡å­—åˆ¶é™ï¼‰
+5. ç‰¹æ®Šæ–‡å­—ï¼ˆçµµæ–‡å­—ã€UTF-8ï¼‰ã®å‡¦ç†
+6. null/ç©ºãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ã®ãƒ•ã‚©ãƒ¼ãƒ«ãƒãƒƒã‚¯
+7. ãƒˆãƒ©ãƒƒã‚¯ç•ªå·ã®ã‚¼ãƒ­ãƒ‘ãƒ‡ã‚£ãƒ³ã‚°ï¼ˆ01, 02, ...ï¼‰
 
 ---
 
-## ?? Step 2.1: TagLib# “‡
+## ?? Step 2.1: TagLib# çµ±åˆ
 
-### –Ú•W
-‰¹ºƒtƒ@ƒCƒ‹‚Éƒƒ^ƒf[ƒ^ƒ^ƒO‚ğ‘‚«‚ŞŠî”Õ‚ğ\’z‚·‚éB
+### ç›®æ¨™
+éŸ³å£°ãƒ•ã‚¡ã‚¤ãƒ«ã«ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ã‚¿ã‚°ã‚’æ›¸ãè¾¼ã‚€åŸºç›¤ã‚’æ§‹ç¯‰ã™ã‚‹ã€‚
 
-### À‘•ƒ^ƒXƒN
+### å®Ÿè£…ã‚¿ã‚¹ã‚¯
 
-#### Task 2.1.1: NuGetƒpƒbƒP[ƒW’Ç‰Á
+#### Task 2.1.1: NuGetãƒ‘ãƒƒã‚±ãƒ¼ã‚¸è¿½åŠ 
 
-**‘ÎÛƒvƒƒWƒFƒNƒg:** `ArchiveOne.Infrastructure`
+**å¯¾è±¡ãƒ—ãƒ­ã‚¸ã‚§ã‚¯ãƒˆ:** `ArchiveOne.Infrastructure`
 
-**ƒpƒbƒP[ƒW:**
-- `TagLibSharp` version `2.3.0` ‚Ü‚½‚ÍÅVˆÀ’è”Å
+**ãƒ‘ãƒƒã‚±ãƒ¼ã‚¸:**
+- `TagLibSharp` version `2.3.0` ã¾ãŸã¯æœ€æ–°å®‰å®šç‰ˆ
 
-**’Ç‰Á•û–@:**
+**è¿½åŠ æ–¹æ³•:**
 ```
-NuGet Package Manager ‚Ü‚½‚Í
+NuGet Package Manager ã¾ãŸã¯
 dotnet add package TagLibSharp --project ArchiveOne.Infrastructure
 ```
 
-**Šm”F•û–@:**
-- `ArchiveOne.Infrastructure.csproj` ‚É PackageReference ‚ª’Ç‰Á‚³‚ê‚é‚±‚Æ
+**ç¢ºèªæ–¹æ³•:**
+- `ArchiveOne.Infrastructure.csproj` ã« PackageReference ãŒè¿½åŠ ã•ã‚Œã‚‹ã“ã¨
 
 ---
 
-#### Task 2.1.2: ITagWriter ƒCƒ“ƒ^[ƒtƒF[ƒX’è‹`
+#### Task 2.1.2: ITagWriter ã‚¤ãƒ³ã‚¿ãƒ¼ãƒ•ã‚§ãƒ¼ã‚¹å®šç¾©
 
-**êŠ:** `ArchiveOne.Application/Interfaces/ITagWriter.cs`
+**å ´æ‰€:** `ArchiveOne.Application/Interfaces/ITagWriter.cs`
 
-**å—vƒƒ\ƒbƒh:**
-- `WriteTagsAsync(string filePath, TrackMetadata metadata, CancellationToken)` - ƒ^ƒO‘‚«‚İ
-- `ReadTagsAsync(string filePath, CancellationToken)` - ƒ^ƒO“Ç‚İæ‚èi«—ˆ—pj
-- `SupportsFormat(string extension)` - ƒtƒH[ƒ}ƒbƒg‘Î‰Šm”F
+**ä¸»è¦ãƒ¡ã‚½ãƒƒãƒ‰:**
+- `WriteTagsAsync(string filePath, TrackMetadata metadata, CancellationToken)` - ã‚¿ã‚°æ›¸ãè¾¼ã¿
+- `ReadTagsAsync(string filePath, CancellationToken)` - ã‚¿ã‚°èª­ã¿å–ã‚Šï¼ˆå°†æ¥ç”¨ï¼‰
+- `SupportsFormat(string extension)` - ãƒ•ã‚©ãƒ¼ãƒãƒƒãƒˆå¯¾å¿œç¢ºèª
 
-**–ß‚è’l:**
-- `Task<Result>` - ¬Œ÷/¸”s‚ğ•\‚·ResultŒ^
+**æˆ»ã‚Šå€¤:**
+- `Task<Result>` - æˆåŠŸ/å¤±æ•—ã‚’è¡¨ã™Resultå‹
 
 ---
 
-#### Task 2.1.3: TagLibWriter À‘•
+#### Task 2.1.3: TagLibWriter å®Ÿè£…
 
-**êŠ:** `ArchiveOne.Infrastructure/Metadata/TagLibWriter.cs`
+**å ´æ‰€:** `ArchiveOne.Infrastructure/Metadata/TagLibWriter.cs`
 
-**‘Î‰ƒtƒH[ƒ}ƒbƒg:**
+**å¯¾å¿œãƒ•ã‚©ãƒ¼ãƒãƒƒãƒˆ:**
 
-| ƒtƒH[ƒ}ƒbƒg | ƒ^ƒOŒ`® | —Dæ“x |
+| ãƒ•ã‚©ãƒ¼ãƒãƒƒãƒˆ | ã‚¿ã‚°å½¢å¼ | å„ªå…ˆåº¦ |
 |------------|---------|--------|
-| MP3 (.mp3) | ID3v2.4 | ?? •K{ |
-| FLAC (.flac) | Vorbis Comment | ?? •K{ |
-| WAV (.wav) | RIFF INFO | ?? „§ |
+| MP3 (.mp3) | ID3v2.4 | ?? å¿…é ˆ |
+| FLAC (.flac) | Vorbis Comment | ?? å¿…é ˆ |
+| WAV (.wav) | RIFF INFO | ?? æ¨å¥¨ |
 
-**‘‚«‚İƒ^ƒO€–Ú:**
+**æ›¸ãè¾¼ã¿ã‚¿ã‚°é …ç›®:**
 
-| ƒ^ƒO | ƒvƒƒpƒeƒB | •K{ |
+| ã‚¿ã‚° | ãƒ—ãƒ­ãƒ‘ãƒ†ã‚£ | å¿…é ˆ |
 |-----|-----------|------|
 | Title | `metadata.Title` | ? |
 | Artist | `metadata.Artist` | ? |
@@ -225,7 +225,7 @@ dotnet add package TagLibSharp --project ArchiveOne.Infrastructure
 | Year | `metadata.Year` | ? |
 | Comment | "Ripped by ArchiveOne v0.6.0" | ? |
 
-**TagLibSharpg—p•û–@:**
+**TagLibSharpä½¿ç”¨æ–¹æ³•:**
 ```
 var file = TagLib.File.Create(filePath);
 file.Tag.Title = metadata.Title;
@@ -238,89 +238,89 @@ file.Tag.Year = (uint)metadata.Year;
 file.Save();
 ```
 
-**ƒGƒ‰[ƒnƒ“ƒhƒŠƒ“ƒO:**
-- ƒtƒ@ƒCƒ‹‚ª‘¶İ‚µ‚È‚¢ê‡: `FileNotFoundException`‚ğResult‚Åƒ‰ƒbƒv
-- ƒ^ƒO‘‚«‚İ¸”s: ƒƒOo—Í + Result.Failure
-- ƒtƒH[ƒ}ƒbƒg”ñ‘Î‰: ƒƒOŒx + Result.SuccessiƒXƒLƒbƒvj
-- ƒtƒ@ƒCƒ‹ƒƒbƒN’†: ƒŠƒgƒ‰ƒCi3‰ñ‚Ü‚Åj
+**ã‚¨ãƒ©ãƒ¼ãƒãƒ³ãƒ‰ãƒªãƒ³ã‚°:**
+- ãƒ•ã‚¡ã‚¤ãƒ«ãŒå­˜åœ¨ã—ãªã„å ´åˆ: `FileNotFoundException`ã‚’Resultã§ãƒ©ãƒƒãƒ—
+- ã‚¿ã‚°æ›¸ãè¾¼ã¿å¤±æ•—: ãƒ­ã‚°å‡ºåŠ› + Result.Failure
+- ãƒ•ã‚©ãƒ¼ãƒãƒƒãƒˆéå¯¾å¿œ: ãƒ­ã‚°è­¦å‘Š + Result.Successï¼ˆã‚¹ã‚­ãƒƒãƒ—ï¼‰
+- ãƒ•ã‚¡ã‚¤ãƒ«ãƒ­ãƒƒã‚¯ä¸­: ãƒªãƒˆãƒ©ã‚¤ï¼ˆ3å›ã¾ã§ï¼‰
 
 ---
 
-#### Task 2.1.4: DI“o˜^
+#### Task 2.1.4: DIç™»éŒ²
 
-**êŠ:** `ArchiveOne.Presentation/App.xaml.cs`
+**å ´æ‰€:** `ArchiveOne.Presentation/App.xaml.cs`
 
-**“o˜^:**
+**ç™»éŒ²:**
 - `services.AddScoped<ITagWriter, TagLibWriter>()`
 
-**Šù‘¶“o˜^‚ÌŠm”F:**
-- `ITagWriter`‚ªŠù‚É“o˜^‚³‚ê‚Ä‚¢‚é‚©Šm”F
-- d•¡“o˜^‚ğ”ğ‚¯‚é
+**æ—¢å­˜ç™»éŒ²ã®ç¢ºèª:**
+- `ITagWriter`ãŒæ—¢ã«ç™»éŒ²ã•ã‚Œã¦ã„ã‚‹ã‹ç¢ºèª
+- é‡è¤‡ç™»éŒ²ã‚’é¿ã‘ã‚‹
 
 ---
 
-#### Task 2.1.5: ’P‘ÌƒeƒXƒg
+#### Task 2.1.5: å˜ä½“ãƒ†ã‚¹ãƒˆ
 
-**êŠ:** `ArchiveOne.Tests/Infrastructure/Metadata/TagLibWriterTests.cs`
+**å ´æ‰€:** `ArchiveOne.Tests/Infrastructure/Metadata/TagLibWriterTests.cs`
 
-**ƒeƒXƒgƒP[ƒX:**
-1. MP3ƒtƒ@ƒCƒ‹‚Ö‚ÌID3v2ƒ^ƒO‘‚«‚İ
-2. FLACƒtƒ@ƒCƒ‹‚Ö‚ÌVorbis Commentƒ^ƒO‘‚«‚İ
-3. ‘¶İ‚µ‚È‚¢ƒtƒ@ƒCƒ‹‚Ö‚Ì‘‚«‚İiƒGƒ‰[ˆ—j
-4. “Ç‚İæ‚èê—pƒtƒ@ƒCƒ‹‚Ö‚Ì‘‚«‚İiƒGƒ‰[ˆ—j
-5. ‘‚«‚İŒã‚Ìƒ^ƒO“Ç‚İæ‚èŒŸØ
-6. “ú–{Œêƒ^ƒCƒgƒ‹‚Ì‘‚«‚İiUTF-8j
-7. ’·‚¢ƒ^ƒCƒgƒ‹i255•¶šj‚Ì‘‚«‚İ
-8. null/‹óƒƒ^ƒf[ƒ^‚Ìˆ—
+**ãƒ†ã‚¹ãƒˆã‚±ãƒ¼ã‚¹:**
+1. MP3ãƒ•ã‚¡ã‚¤ãƒ«ã¸ã®ID3v2ã‚¿ã‚°æ›¸ãè¾¼ã¿
+2. FLACãƒ•ã‚¡ã‚¤ãƒ«ã¸ã®Vorbis Commentã‚¿ã‚°æ›¸ãè¾¼ã¿
+3. å­˜åœ¨ã—ãªã„ãƒ•ã‚¡ã‚¤ãƒ«ã¸ã®æ›¸ãè¾¼ã¿ï¼ˆã‚¨ãƒ©ãƒ¼å‡¦ç†ï¼‰
+4. èª­ã¿å–ã‚Šå°‚ç”¨ãƒ•ã‚¡ã‚¤ãƒ«ã¸ã®æ›¸ãè¾¼ã¿ï¼ˆã‚¨ãƒ©ãƒ¼å‡¦ç†ï¼‰
+5. æ›¸ãè¾¼ã¿å¾Œã®ã‚¿ã‚°èª­ã¿å–ã‚Šæ¤œè¨¼
+6. æ—¥æœ¬èªã‚¿ã‚¤ãƒˆãƒ«ã®æ›¸ãè¾¼ã¿ï¼ˆUTF-8ï¼‰
+7. é•·ã„ã‚¿ã‚¤ãƒˆãƒ«ï¼ˆ255æ–‡å­—ï¼‰ã®æ›¸ãè¾¼ã¿
+8. null/ç©ºãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ã®å‡¦ç†
 
-**ƒeƒXƒgƒf[ƒ^:**
-- ƒeƒXƒg—p‚Ì‹óWAV/FLAC/MP3ƒtƒ@ƒCƒ‹‚ğ€”õ
-- `TestData/` ƒfƒBƒŒƒNƒgƒŠ‚É”z’u
-
----
-
-## ?? Step 2.2: UUID–„‚ß‚İ
-
-### –Ú•W
-Šeƒgƒ‰ƒbƒN‚ÉˆêˆÓ‚ÈUUIDiArchiveOne IDj‚ğ”­s‚µAƒJƒXƒ^ƒ€ƒ^ƒO‚Æ‚µ‚Ä–„‚ß‚ŞB
-
-### Phase 6‚Ìd—v‹@”\
-ƒtƒ@ƒCƒ‹ˆÚ“®EƒŠƒl[ƒ€‚É‘Ï‚¦‚é‰i‘±“I‚È¯•Êq‚ğ’ñ‹Ÿ‚·‚éB
-
-### À‘•ƒ^ƒXƒN
-
-#### Task 2.2.1: TrackMetadata Šg’£Šm”F
-
-**êŠ:** `ArchiveOne.Domain/Entities/TrackMetadata.cs`
-
-**•K—vƒvƒƒpƒeƒB:**
-- `ArchiveOneId` - GuidŒ^iŠù‚ÉÀ‘•Ï‚İ‚©Šm”Fj
-
-**Šm”F–€:**
-- MetadataService‚ÅŠù‚ÉGuid.NewGuid()‚ª”­s‚³‚ê‚Ä‚¢‚é‚©
-- ”­s‚³‚ê‚Ä‚¢‚È‚¢ê‡‚Í’Ç‰ÁÀ‘•
-
-**Šm”F•û–@:**
-- `MetadataService.CreateTrackMetadata()` ƒƒ\ƒbƒh‚ğŠm”F
-- `ArchiveOneId = Guid.NewGuid()` ‚Ìs‚ª‚ ‚é‚©Šm”F
+**ãƒ†ã‚¹ãƒˆãƒ‡ãƒ¼ã‚¿:**
+- ãƒ†ã‚¹ãƒˆç”¨ã®ç©ºWAV/FLAC/MP3ãƒ•ã‚¡ã‚¤ãƒ«ã‚’æº–å‚™
+- `TestData/` ãƒ‡ã‚£ãƒ¬ã‚¯ãƒˆãƒªã«é…ç½®
 
 ---
 
-#### Task 2.2.2: ƒJƒXƒ^ƒ€ƒ^ƒO‘‚«‚İÀ‘•
+## ?? Step 2.2: UUIDåŸ‹ã‚è¾¼ã¿
 
-**êŠ:** `ArchiveOne.Infrastructure/Metadata/TagLibWriter.cs`
+### ç›®æ¨™
+å„ãƒˆãƒ©ãƒƒã‚¯ã«ä¸€æ„ãªUUIDï¼ˆArchiveOne IDï¼‰ã‚’ç™ºè¡Œã—ã€ã‚«ã‚¹ã‚¿ãƒ ã‚¿ã‚°ã¨ã—ã¦åŸ‹ã‚è¾¼ã‚€ã€‚
 
-**ƒJƒXƒ^ƒ€ƒ^ƒO–¼:** `ARCHIVEONE_UUID`
+### Phase 6ã®é‡è¦æ©Ÿèƒ½
+ãƒ•ã‚¡ã‚¤ãƒ«ç§»å‹•ãƒ»ãƒªãƒãƒ¼ãƒ ã«è€ãˆã‚‹æ°¸ç¶šçš„ãªè­˜åˆ¥å­ã‚’æä¾›ã™ã‚‹ã€‚
 
-**ƒtƒH[ƒ}ƒbƒg•ÊÀ‘•:**
+### å®Ÿè£…ã‚¿ã‚¹ã‚¯
 
-| ƒtƒH[ƒ}ƒbƒg | À‘••û–@ |
+#### Task 2.2.1: TrackMetadata æ‹¡å¼µç¢ºèª
+
+**å ´æ‰€:** `ArchiveOne.Domain/Entities/TrackMetadata.cs`
+
+**å¿…è¦ãƒ—ãƒ­ãƒ‘ãƒ†ã‚£:**
+- `ArchiveOneId` - Guidå‹ï¼ˆæ—¢ã«å®Ÿè£…æ¸ˆã¿ã‹ç¢ºèªï¼‰
+
+**ç¢ºèªäº‹é …:**
+- MetadataServiceã§æ—¢ã«Guid.NewGuid()ãŒç™ºè¡Œã•ã‚Œã¦ã„ã‚‹ã‹
+- ç™ºè¡Œã•ã‚Œã¦ã„ãªã„å ´åˆã¯è¿½åŠ å®Ÿè£…
+
+**ç¢ºèªæ–¹æ³•:**
+- `MetadataService.CreateTrackMetadata()` ãƒ¡ã‚½ãƒƒãƒ‰ã‚’ç¢ºèª
+- `ArchiveOneId = Guid.NewGuid()` ã®è¡ŒãŒã‚ã‚‹ã‹ç¢ºèª
+
+---
+
+#### Task 2.2.2: ã‚«ã‚¹ã‚¿ãƒ ã‚¿ã‚°æ›¸ãè¾¼ã¿å®Ÿè£…
+
+**å ´æ‰€:** `ArchiveOne.Infrastructure/Metadata/TagLibWriter.cs`
+
+**ã‚«ã‚¹ã‚¿ãƒ ã‚¿ã‚°å:** `ARCHIVEONE_UUID`
+
+**ãƒ•ã‚©ãƒ¼ãƒãƒƒãƒˆåˆ¥å®Ÿè£…:**
+
+| ãƒ•ã‚©ãƒ¼ãƒãƒƒãƒˆ | å®Ÿè£…æ–¹æ³• |
 |------------|---------|
 | MP3 | ID3v2 TXXX (User Text Frame) |
 | FLAC | Vorbis Comment (ARCHIVEONE_UUID=...) |
-| WAV | RIFF INFO (ƒJƒXƒ^ƒ€ƒ`ƒƒƒ“ƒN) |
+| WAV | RIFF INFO (ã‚«ã‚¹ã‚¿ãƒ ãƒãƒ£ãƒ³ã‚¯) |
 
-**MP3À‘•:**
+**MP3å®Ÿè£…:**
 ```
 var id3v2Tag = (TagLib.Id3v2.Tag)file.GetTag(TagLib.TagTypes.Id3v2, true);
 var userTextFrame = TagLib.Id3v2.UserTextInformationFrame.Get(
@@ -330,536 +330,536 @@ var userTextFrame = TagLib.Id3v2.UserTextInformationFrame.Get(
 userTextFrame.Text = new[] { metadata.ArchiveOneId.ToString("D") };
 ```
 
-**FLACÀ‘•:**
+**FLACå®Ÿè£…:**
 ```
 var xiph = (TagLib.Ogg.XiphComment)file.GetTag(TagLib.TagTypes.Xiph);
 xiph.SetField("ARCHIVEONE_UUID", metadata.ArchiveOneId.ToString("D"));
 ```
 
-**UUIDŒ`®:**
-- `ToString("D")`Œ`®iƒnƒCƒtƒ“•t‚«j‚Å•Û‘¶
-- —á: `550e8400-e29b-41d4-a716-446655440000`
+**UUIDå½¢å¼:**
+- `ToString("D")`å½¢å¼ï¼ˆãƒã‚¤ãƒ•ãƒ³ä»˜ãï¼‰ã§ä¿å­˜
+- ä¾‹: `550e8400-e29b-41d4-a716-446655440000`
 
 ---
 
-#### Task 2.2.3: UUID“Ç‚İæ‚èÀ‘•
+#### Task 2.2.3: UUIDèª­ã¿å–ã‚Šå®Ÿè£…
 
-**êŠ:** `ArchiveOne.Infrastructure/Metadata/TagLibWriter.cs`
+**å ´æ‰€:** `ArchiveOne.Infrastructure/Metadata/TagLibWriter.cs`
 
-**—p“r:** «—ˆ‚Ìƒ‰ƒCƒuƒ‰ƒŠƒXƒLƒƒƒ“‹@”\—p
+**ç”¨é€”:** å°†æ¥ã®ãƒ©ã‚¤ãƒ–ãƒ©ãƒªã‚¹ã‚­ãƒ£ãƒ³æ©Ÿèƒ½ç”¨
 
-**À‘•:**
-- `ReadTagsAsync()`ƒƒ\ƒbƒh‚ÅUUID‚ğ“Ç‚İæ‚è
-- `Guid.TryParse()`‚ÅŒŸØ
-- TrackMetadataƒIƒuƒWƒFƒNƒg‚É•œŒ³
+**å®Ÿè£…:**
+- `ReadTagsAsync()`ãƒ¡ã‚½ãƒƒãƒ‰ã§UUIDã‚’èª­ã¿å–ã‚Š
+- `Guid.TryParse()`ã§æ¤œè¨¼
+- TrackMetadataã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã«å¾©å…ƒ
 
-**ƒGƒ‰[ƒnƒ“ƒhƒŠƒ“ƒO:**
-- UUID‚ª‘¶İ‚µ‚È‚¢: null•Ô‹p
-- UUIDŒ`®•s³: ƒƒOŒx + null•Ô‹p
-
----
-
-#### Task 2.2.4: ’P‘ÌƒeƒXƒg
-
-**êŠ:** `ArchiveOne.Tests/Infrastructure/Metadata/TagLibWriterTests.cs`
-
-**ƒeƒXƒgƒP[ƒX:**
-1. UUID‘‚«‚İŒã‚Ì“Ç‚İæ‚èŒŸØiMP3j
-2. UUID‘‚«‚İŒã‚Ì“Ç‚İæ‚èŒŸØiFLACj
-3. UUIDŒ`®‚Ì‘Ã“–«ŒŸØiGuid.TryParse¬Œ÷j
-4. Šù‘¶ƒ^ƒO‚Æ‚Ì‹¤‘¶Šm”F
-5. UUIDã‘‚«–h~iŠù‚É‚ ‚éê‡‚Í•Ûj
+**ã‚¨ãƒ©ãƒ¼ãƒãƒ³ãƒ‰ãƒªãƒ³ã‚°:**
+- UUIDãŒå­˜åœ¨ã—ãªã„: nullè¿”å´
+- UUIDå½¢å¼ä¸æ­£: ãƒ­ã‚°è­¦å‘Š + nullè¿”å´
 
 ---
 
-## ?? Step 2.3: RippingPipeline “‡
+#### Task 2.2.4: å˜ä½“ãƒ†ã‚¹ãƒˆ
 
-### –Ú•W
-ƒGƒ“ƒR[ƒhŠ®—¹Œã‚É©“®“I‚Éƒ^ƒO‚ğ‘‚«‚Şˆ—‚ğƒpƒCƒvƒ‰ƒCƒ“‚É‘g‚İ‚ŞB
+**å ´æ‰€:** `ArchiveOne.Tests/Infrastructure/Metadata/TagLibWriterTests.cs`
 
-### À‘•ƒ^ƒXƒN
+**ãƒ†ã‚¹ãƒˆã‚±ãƒ¼ã‚¹:**
+1. UUIDæ›¸ãè¾¼ã¿å¾Œã®èª­ã¿å–ã‚Šæ¤œè¨¼ï¼ˆMP3ï¼‰
+2. UUIDæ›¸ãè¾¼ã¿å¾Œã®èª­ã¿å–ã‚Šæ¤œè¨¼ï¼ˆFLACï¼‰
+3. UUIDå½¢å¼ã®å¦¥å½“æ€§æ¤œè¨¼ï¼ˆGuid.TryParseæˆåŠŸï¼‰
+4. æ—¢å­˜ã‚¿ã‚°ã¨ã®å…±å­˜ç¢ºèª
+5. UUIDä¸Šæ›¸ãé˜²æ­¢ï¼ˆæ—¢ã«ã‚ã‚‹å ´åˆã¯ä¿æŒï¼‰
 
-#### Task 2.3.1: RippingPipeline Šg’£
+---
 
-**êŠ:** `ArchiveOne.Application/Services/RippingPipeline.cs`
+## ?? Step 2.3: RippingPipeline çµ±åˆ
 
-**•ÏX‰ÓŠ:** `RipAndEncodeTrackAsync()` ƒƒ\ƒbƒh
+### ç›®æ¨™
+ã‚¨ãƒ³ã‚³ãƒ¼ãƒ‰å®Œäº†å¾Œã«è‡ªå‹•çš„ã«ã‚¿ã‚°ã‚’æ›¸ãè¾¼ã‚€å‡¦ç†ã‚’ãƒ‘ã‚¤ãƒ—ãƒ©ã‚¤ãƒ³ã«çµ„ã¿è¾¼ã‚€ã€‚
 
-**’Ç‰Áˆ—ƒtƒ[:**
+### å®Ÿè£…ã‚¿ã‚¹ã‚¯
+
+#### Task 2.3.1: RippingPipeline æ‹¡å¼µ
+
+**å ´æ‰€:** `ArchiveOne.Application/Services/RippingPipeline.cs`
+
+**å¤‰æ›´ç®‡æ‰€:** `RipAndEncodeTrackAsync()` ãƒ¡ã‚½ãƒƒãƒ‰
+
+**è¿½åŠ å‡¦ç†ãƒ•ãƒ­ãƒ¼:**
 ```
-1. ƒŠƒbƒsƒ“ƒOiŠù‘¶j
-2. ƒGƒ“ƒR[ƒhiŠù‘¶j
-3. ƒtƒ@ƒCƒ‹–¼ƒŠƒl[ƒ€iV‹Kj© Step 2.0‚Ì¬‰Ê•¨g—p
-4. ƒ^ƒO‘‚«‚İiV‹Kj© Step 2.1‚Ì¬‰Ê•¨g—p
-5. Š®—¹
+1. ãƒªãƒƒãƒ”ãƒ³ã‚°ï¼ˆæ—¢å­˜ï¼‰
+2. ã‚¨ãƒ³ã‚³ãƒ¼ãƒ‰ï¼ˆæ—¢å­˜ï¼‰
+3. ãƒ•ã‚¡ã‚¤ãƒ«åãƒªãƒãƒ¼ãƒ ï¼ˆæ–°è¦ï¼‰â† Step 2.0ã®æˆæœç‰©ä½¿ç”¨
+4. ã‚¿ã‚°æ›¸ãè¾¼ã¿ï¼ˆæ–°è¦ï¼‰â† Step 2.1ã®æˆæœç‰©ä½¿ç”¨
+5. å®Œäº†
 ```
 
-**À‘•Ú×:**
-- ƒRƒ“ƒXƒgƒ‰ƒNƒ^‚É`ITagWriter`‚ğ’Ç‰Á
-- ƒGƒ“ƒR[ƒhŠ®—¹ŒãAŠeo—Íƒtƒ@ƒCƒ‹‚É‘Î‚µ‚Äƒ‹[ƒv
-- `ITagWriter.WriteTagsAsync()`‚ğŒÄ‚Ño‚µ
-- ƒ^ƒO‘‚«‚İ¸”s‚ÍƒƒOŒxiƒŠƒbƒsƒ“ƒO©‘Ì‚Í¬Œ÷ˆµ‚¢j
+**å®Ÿè£…è©³ç´°:**
+- ã‚³ãƒ³ã‚¹ãƒˆãƒ©ã‚¯ã‚¿ã«`ITagWriter`ã‚’è¿½åŠ 
+- ã‚¨ãƒ³ã‚³ãƒ¼ãƒ‰å®Œäº†å¾Œã€å„å‡ºåŠ›ãƒ•ã‚¡ã‚¤ãƒ«ã«å¯¾ã—ã¦ãƒ«ãƒ¼ãƒ—
+- `ITagWriter.WriteTagsAsync()`ã‚’å‘¼ã³å‡ºã—
+- ã‚¿ã‚°æ›¸ãè¾¼ã¿å¤±æ•—æ™‚ã¯ãƒ­ã‚°è­¦å‘Šï¼ˆãƒªãƒƒãƒ”ãƒ³ã‚°è‡ªä½“ã¯æˆåŠŸæ‰±ã„ï¼‰
 
-**ƒGƒ‰[ƒnƒ“ƒhƒŠƒ“ƒO:**
-- ƒ^ƒO‘‚«‚İ¸”s: ƒƒO‚É‹L˜^‚·‚é‚ªAResult.Success•Ô‹p
-- ƒtƒ@ƒCƒ‹‚ªŒ©‚Â‚©‚ç‚È‚¢: ƒGƒ‰[ƒƒO + Result.Failure
+**ã‚¨ãƒ©ãƒ¼ãƒãƒ³ãƒ‰ãƒªãƒ³ã‚°:**
+- ã‚¿ã‚°æ›¸ãè¾¼ã¿å¤±æ•—: ãƒ­ã‚°ã«è¨˜éŒ²ã™ã‚‹ãŒã€Result.Successè¿”å´
+- ãƒ•ã‚¡ã‚¤ãƒ«ãŒè¦‹ã¤ã‹ã‚‰ãªã„: ã‚¨ãƒ©ãƒ¼ãƒ­ã‚° + Result.Failure
 
 ---
 
-#### Task 2.3.2: PipelineProgress Šg’£
+#### Task 2.3.2: PipelineProgress æ‹¡å¼µ
 
-**êŠ:** `ArchiveOne.Application/Services/RippingPipeline.cs`
+**å ´æ‰€:** `ArchiveOne.Application/Services/RippingPipeline.cs`
 
-**’Ç‰ÁƒXƒe[ƒW:**
-- `PipelineStage.WritingTags` - V‚µ‚¢ƒXƒe[ƒW‚ğ’Ç‰Á
+**è¿½åŠ ã‚¹ãƒ†ãƒ¼ã‚¸:**
+- `PipelineStage.WritingTags` - æ–°ã—ã„ã‚¹ãƒ†ãƒ¼ã‚¸ã‚’è¿½åŠ 
 
-**i’»•ñ:**
-- ƒ^ƒO‘‚«‚İ’†‚Å‚ ‚é‚±‚Æ‚ğUI‚É’Ê’m
-- ƒGƒ“ƒR[ƒ_[–ˆ‚Ìi’»‚Í•s—viƒtƒ@ƒCƒ‹’PˆÊ‚ÅuŠ®—¹j
+**é€²æ—å ±å‘Š:**
+- ã‚¿ã‚°æ›¸ãè¾¼ã¿ä¸­ã§ã‚ã‚‹ã“ã¨ã‚’UIã«é€šçŸ¥
+- ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼æ¯ã®é€²æ—ã¯ä¸è¦ï¼ˆãƒ•ã‚¡ã‚¤ãƒ«å˜ä½ã§ç¬æ™‚å®Œäº†ï¼‰
 
-**PipelineStage enumŠg’£:**
+**PipelineStage enumæ‹¡å¼µ:**
 ```
 public enum PipelineStage
 {
     Ripping,
     Encoding,
-    WritingTags,  // V‹K’Ç‰Á
+    WritingTags,  // æ–°è¦è¿½åŠ 
     Completed
 }
 ```
 
 ---
 
-#### Task 2.3.3: MainViewModel ‘Î‰
+#### Task 2.3.3: MainViewModel å¯¾å¿œ
 
-**êŠ:** `ArchiveOne.Presentation/ViewModels/MainViewModel.cs`
+**å ´æ‰€:** `ArchiveOne.Presentation/ViewModels/MainViewModel.cs`
 
-**•ÏX“à—e:**
-- `ITagWriter`‚ğDI‚Å’“ü
-- `IFileNamingService`‚ğDI‚Å’“ü
-- `RippingPipeline`¶¬‚É“n‚·
+**å¤‰æ›´å†…å®¹:**
+- `ITagWriter`ã‚’DIã§æ³¨å…¥
+- `IFileNamingService`ã‚’DIã§æ³¨å…¥
+- `RippingPipeline`ç”Ÿæˆæ™‚ã«æ¸¡ã™
 
-**DIƒRƒ“ƒXƒgƒ‰ƒNƒ^C³:**
+**DIã‚³ãƒ³ã‚¹ãƒˆãƒ©ã‚¯ã‚¿ä¿®æ­£:**
 ```
 public MainViewModel(
     IDriveDetectionService driveDetectionService,
     IMetadataService metadataService,
-    IFileNamingService fileNamingService,  // ’Ç‰Á
-    ITagWriter tagWriter,                  // ’Ç‰Á
+    IFileNamingService fileNamingService,  // è¿½åŠ 
+    ITagWriter tagWriter,                  // è¿½åŠ 
     ILogger<MainViewModel> logger,
     ILoggerFactory loggerFactory)
 ```
 
-**RippingPipeline¶¬:**
+**RippingPipelineç”Ÿæˆ:**
 ```
 var pipeline = new RippingPipeline(
     ripper, 
-    tagWriter,        // ’Ç‰Á
-    fileNamingService, // ’Ç‰Á
+    tagWriter,        // è¿½åŠ 
+    fileNamingService, // è¿½åŠ 
     pipelineLogger);
 ```
 
 ---
 
-#### Task 2.3.4: TrackViewModel ‘Î‰
+#### Task 2.3.4: TrackViewModel å¯¾å¿œ
 
-**êŠ:** `ArchiveOne.Presentation/ViewModels/TrackViewModel.cs`
+**å ´æ‰€:** `ArchiveOne.Presentation/ViewModels/TrackViewModel.cs`
 
-**’Ç‰ÁƒvƒƒpƒeƒB:**
-- `IsWritingTags` - ƒ^ƒO‘‚«‚İ’†ƒtƒ‰ƒO
-- `TagWritingProgress` - ƒ^ƒO‘‚«‚İi’»i0-100j
+**è¿½åŠ ãƒ—ãƒ­ãƒ‘ãƒ†ã‚£:**
+- `IsWritingTags` - ã‚¿ã‚°æ›¸ãè¾¼ã¿ä¸­ãƒ•ãƒ©ã‚°
+- `TagWritingProgress` - ã‚¿ã‚°æ›¸ãè¾¼ã¿é€²æ—ï¼ˆ0-100ï¼‰
 
-**UI•\¦:**
-- ƒgƒ‰ƒbƒN–ˆ‚É"Writing tags..."‚È‚Ç‚Ìó‘Ô•\¦
-- i’»ƒo[‚Í•s—viuŠ®—¹j
+**UIè¡¨ç¤º:**
+- ãƒˆãƒ©ãƒƒã‚¯æ¯ã«"Writing tags..."ãªã©ã®çŠ¶æ…‹è¡¨ç¤º
+- é€²æ—ãƒãƒ¼ã¯ä¸è¦ï¼ˆç¬æ™‚å®Œäº†ï¼‰
 
 ---
 
-## ?? ƒeƒXƒgŒv‰æ
+## ?? ãƒ†ã‚¹ãƒˆè¨ˆç”»
 
-### ’P‘ÌƒeƒXƒg
+### å˜ä½“ãƒ†ã‚¹ãƒˆ
 
-| ƒeƒXƒg‘ÎÛ | ƒeƒXƒgƒtƒ@ƒCƒ‹ | ƒeƒXƒg” |
+| ãƒ†ã‚¹ãƒˆå¯¾è±¡ | ãƒ†ã‚¹ãƒˆãƒ•ã‚¡ã‚¤ãƒ« | ãƒ†ã‚¹ãƒˆæ•° |
 |-----------|--------------|---------|
-| FileNamingService | FileNamingServiceTests.cs | 7Œ |
-| TagLibWriter | TagLibWriterTests.cs | 10Œ |
-| RippingPipeline | RippingPipelineTests.cs | Šù‘¶+3Œ |
+| FileNamingService | FileNamingServiceTests.cs | 7ä»¶ |
+| TagLibWriter | TagLibWriterTests.cs | 10ä»¶ |
+| RippingPipeline | RippingPipelineTests.cs | æ—¢å­˜+3ä»¶ |
 
-**‡Œv:** –ñ20Œ‚ÌV‹KƒeƒXƒg
+**åˆè¨ˆ:** ç´„20ä»¶ã®æ–°è¦ãƒ†ã‚¹ãƒˆ
 
-**ƒeƒXƒgÀs:**
+**ãƒ†ã‚¹ãƒˆå®Ÿè¡Œ:**
 ```
 dotnet test ArchiveOne.Tests
 ```
 
 ---
 
-### “‡ƒeƒXƒg
+### çµ±åˆãƒ†ã‚¹ãƒˆ
 
-**ƒeƒXƒgƒVƒiƒŠƒI:**
-1. ƒƒ^ƒf[ƒ^‚ ‚è‚ÌƒfƒBƒXƒN‚ğƒŠƒbƒsƒ“ƒO
-2. ƒtƒ@ƒCƒ‹–¼‚ªƒƒ^ƒf[ƒ^ƒx[ƒX‚Å¶¬‚³‚ê‚é‚±‚Æ‚ğŠm”F
-3. ƒ^ƒO‚ª³‚µ‚­‘‚«‚Ü‚ê‚Ä‚¢‚é‚±‚Æ‚ğŠm”F
-4. UUID‚ª–„‚ß‚Ü‚ê‚Ä‚¢‚é‚±‚Æ‚ğŠm”F
+**ãƒ†ã‚¹ãƒˆã‚·ãƒŠãƒªã‚ª:**
+1. ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ã‚ã‚Šã®ãƒ‡ã‚£ã‚¹ã‚¯ã‚’ãƒªãƒƒãƒ”ãƒ³ã‚°
+2. ãƒ•ã‚¡ã‚¤ãƒ«åãŒãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ãƒ™ãƒ¼ã‚¹ã§ç”Ÿæˆã•ã‚Œã‚‹ã“ã¨ã‚’ç¢ºèª
+3. ã‚¿ã‚°ãŒæ­£ã—ãæ›¸ãè¾¼ã¾ã‚Œã¦ã„ã‚‹ã“ã¨ã‚’ç¢ºèª
+4. UUIDãŒåŸ‹ã‚è¾¼ã¾ã‚Œã¦ã„ã‚‹ã“ã¨ã‚’ç¢ºèª
 
-**è“®ƒeƒXƒg:**
-- ÀÛ‚ÌCD‚ÅƒŠƒbƒsƒ“ƒOÀs
-- Mp3tag‚È‚Ç‚ÌŠO•”ƒc[ƒ‹‚Åƒ^ƒOŒŸØ
-- UUID‚Ì‘¶İŠm”F
+**æ‰‹å‹•ãƒ†ã‚¹ãƒˆ:**
+- å®Ÿéš›ã®CDã§ãƒªãƒƒãƒ”ãƒ³ã‚°å®Ÿè¡Œ
+- Mp3tagãªã©ã®å¤–éƒ¨ãƒ„ãƒ¼ãƒ«ã§ã‚¿ã‚°æ¤œè¨¼
+- UUIDã®å­˜åœ¨ç¢ºèª
 
-**Šm”F€–Ú:**
-- [ ] ƒtƒ@ƒCƒ‹–¼‚ª `01 - Artist - Title.flac` Œ`®
-- [ ] ID3v2/Vorbis Commentƒ^ƒO‚ª‘‚«‚Ü‚ê‚Ä‚¢‚é
-- [ ] ARCHIVEONE_UUID ƒJƒXƒ^ƒ€ƒ^ƒO‚ª‘¶İ
-- [ ] UUIDŒ`®‚ª³‚µ‚¢iGuid.Parse¬Œ÷j
+**ç¢ºèªé …ç›®:**
+- [ ] ãƒ•ã‚¡ã‚¤ãƒ«åãŒ `01 - Artist - Title.flac` å½¢å¼
+- [ ] ID3v2/Vorbis Commentã‚¿ã‚°ãŒæ›¸ãè¾¼ã¾ã‚Œã¦ã„ã‚‹
+- [ ] ARCHIVEONE_UUID ã‚«ã‚¹ã‚¿ãƒ ã‚¿ã‚°ãŒå­˜åœ¨
+- [ ] UUIDå½¢å¼ãŒæ­£ã—ã„ï¼ˆGuid.ParseæˆåŠŸï¼‰
 
 ---
 
-## ?? À‘•‡˜‚Ì„§ƒtƒ[
+## ?? å®Ÿè£…é †åºã®æ¨å¥¨ãƒ•ãƒ­ãƒ¼
 
-### Day 1: ƒtƒ@ƒCƒ‹–¼İ’èi2-3ŠÔj
+### Day 1: ãƒ•ã‚¡ã‚¤ãƒ«åè¨­å®šï¼ˆ2-3æ™‚é–“ï¼‰
 
 ```
-1. IFileNamingService’è‹` (30•ª)
-   - ƒCƒ“ƒ^[ƒtƒF[ƒXì¬
-   - ƒƒ\ƒbƒhƒVƒOƒlƒ`ƒƒ’è‹`
+1. IFileNamingServiceå®šç¾© (30åˆ†)
+   - ã‚¤ãƒ³ã‚¿ãƒ¼ãƒ•ã‚§ãƒ¼ã‚¹ä½œæˆ
+   - ãƒ¡ã‚½ãƒƒãƒ‰ã‚·ã‚°ãƒãƒãƒ£å®šç¾©
 
-2. FileNamingServiceÀ‘• (1ŠÔ)
-   - ƒTƒjƒ^ƒCƒYƒƒWƒbƒN
-   - –½–¼ƒpƒ^[ƒ“À‘•
-   - ƒGƒ‰[ƒnƒ“ƒhƒŠƒ“ƒO
+2. FileNamingServiceå®Ÿè£… (1æ™‚é–“)
+   - ã‚µãƒ‹ã‚¿ã‚¤ã‚ºãƒ­ã‚¸ãƒƒã‚¯
+   - å‘½åãƒ‘ã‚¿ãƒ¼ãƒ³å®Ÿè£…
+   - ã‚¨ãƒ©ãƒ¼ãƒãƒ³ãƒ‰ãƒªãƒ³ã‚°
 
-3. TrackViewModelŠg’£ (30•ª)
-   - MetadataƒvƒƒpƒeƒB’Ç‰Á
-   - HasMetadataƒvƒƒpƒeƒB’Ç‰Á
+3. TrackViewModelæ‹¡å¼µ (30åˆ†)
+   - Metadataãƒ—ãƒ­ãƒ‘ãƒ†ã‚£è¿½åŠ 
+   - HasMetadataãƒ—ãƒ­ãƒ‘ãƒ†ã‚£è¿½åŠ 
 
-4. MainViewModel“‡ (30•ª)
-   - DIƒRƒ“ƒXƒgƒ‰ƒNƒ^C³
-   - ƒtƒ@ƒCƒ‹–¼¶¬ƒƒWƒbƒN•ÏX
+4. MainViewModelçµ±åˆ (30åˆ†)
+   - DIã‚³ãƒ³ã‚¹ãƒˆãƒ©ã‚¯ã‚¿ä¿®æ­£
+   - ãƒ•ã‚¡ã‚¤ãƒ«åç”Ÿæˆãƒ­ã‚¸ãƒƒã‚¯å¤‰æ›´
 
-5. ƒeƒXƒgì¬ (30•ª)
+5. ãƒ†ã‚¹ãƒˆä½œæˆ (30åˆ†)
    - FileNamingServiceTests.cs
-   - 7‚Â‚ÌƒeƒXƒgƒP[ƒXÀ‘•
+   - 7ã¤ã®ãƒ†ã‚¹ãƒˆã‚±ãƒ¼ã‚¹å®Ÿè£…
 
-6. “®ìŠm”F (30•ª)
-   - ƒrƒ‹ƒhÀs
-   - À‹@ƒeƒXƒg
+6. å‹•ä½œç¢ºèª (30åˆ†)
+   - ãƒ“ãƒ«ãƒ‰å®Ÿè¡Œ
+   - å®Ÿæ©Ÿãƒ†ã‚¹ãƒˆ
 ```
 
-**ƒ}ƒCƒ‹ƒXƒg[ƒ“:** ƒƒ^ƒf[ƒ^ƒx[ƒX‚Ìƒtƒ@ƒCƒ‹–¼‚ÅƒŠƒbƒsƒ“ƒO¬Œ÷
+**ãƒã‚¤ãƒ«ã‚¹ãƒˆãƒ¼ãƒ³:** ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ãƒ™ãƒ¼ã‚¹ã®ãƒ•ã‚¡ã‚¤ãƒ«åã§ãƒªãƒƒãƒ”ãƒ³ã‚°æˆåŠŸ
 
 ---
 
-### Day 2: TagLib#“‡i3-4ŠÔj
+### Day 2: TagLib#çµ±åˆï¼ˆ3-4æ™‚é–“ï¼‰
 
 ```
-1. NuGetƒpƒbƒP[ƒW’Ç‰Á (5•ª)
-   - TagLibSharp’Ç‰Á
-   - ƒrƒ‹ƒhŠm”F
+1. NuGetãƒ‘ãƒƒã‚±ãƒ¼ã‚¸è¿½åŠ  (5åˆ†)
+   - TagLibSharpè¿½åŠ 
+   - ãƒ“ãƒ«ãƒ‰ç¢ºèª
 
-2. ITagWriter’è‹` (30•ª)
-   - ƒCƒ“ƒ^[ƒtƒF[ƒXì¬
-   - ƒƒ\ƒbƒhƒVƒOƒlƒ`ƒƒ’è‹`
+2. ITagWriterå®šç¾© (30åˆ†)
+   - ã‚¤ãƒ³ã‚¿ãƒ¼ãƒ•ã‚§ãƒ¼ã‚¹ä½œæˆ
+   - ãƒ¡ã‚½ãƒƒãƒ‰ã‚·ã‚°ãƒãƒãƒ£å®šç¾©
 
-3. TagLibWriterÀ‘• (2ŠÔ)
-   - MP3‘Î‰iID3v2j
-   - FLAC‘Î‰iVorbis Commentj
-   - ƒGƒ‰[ƒnƒ“ƒhƒŠƒ“ƒO
+3. TagLibWriterå®Ÿè£… (2æ™‚é–“)
+   - MP3å¯¾å¿œï¼ˆID3v2ï¼‰
+   - FLACå¯¾å¿œï¼ˆVorbis Commentï¼‰
+   - ã‚¨ãƒ©ãƒ¼ãƒãƒ³ãƒ‰ãƒªãƒ³ã‚°
 
-4. DI“o˜^ (10•ª)
-   - App.xaml.csC³
+4. DIç™»éŒ² (10åˆ†)
+   - App.xaml.csä¿®æ­£
 
-5. ƒeƒXƒgì¬ (1ŠÔ)
+5. ãƒ†ã‚¹ãƒˆä½œæˆ (1æ™‚é–“)
    - TagLibWriterTests.cs
-   - 10‚ÌƒeƒXƒgƒP[ƒXÀ‘•
+   - 10ã®ãƒ†ã‚¹ãƒˆã‚±ãƒ¼ã‚¹å®Ÿè£…
 
-6. “®ìŠm”F (30•ª)
-   - ƒrƒ‹ƒhÀs
-   - Mp3tag‚ÅŒŸØ
+6. å‹•ä½œç¢ºèª (30åˆ†)
+   - ãƒ“ãƒ«ãƒ‰å®Ÿè¡Œ
+   - Mp3tagã§æ¤œè¨¼
 ```
 
-**ƒ}ƒCƒ‹ƒXƒg[ƒ“:** Šî–{ƒ^ƒO‘‚«‚İ¬Œ÷
+**ãƒã‚¤ãƒ«ã‚¹ãƒˆãƒ¼ãƒ³:** åŸºæœ¬ã‚¿ã‚°æ›¸ãè¾¼ã¿æˆåŠŸ
 
 ---
 
-### Day 3: UUID + ƒpƒCƒvƒ‰ƒCƒ““‡i2-3ŠÔj
+### Day 3: UUID + ãƒ‘ã‚¤ãƒ—ãƒ©ã‚¤ãƒ³çµ±åˆï¼ˆ2-3æ™‚é–“ï¼‰
 
 ```
-1. UUID–„‚ß‚İÀ‘• (1ŠÔ)
-   - ƒJƒXƒ^ƒ€ƒ^ƒO‘‚«‚İ
-   - UUID“Ç‚İæ‚èÀ‘•
+1. UUIDåŸ‹ã‚è¾¼ã¿å®Ÿè£… (1æ™‚é–“)
+   - ã‚«ã‚¹ã‚¿ãƒ ã‚¿ã‚°æ›¸ãè¾¼ã¿
+   - UUIDèª­ã¿å–ã‚Šå®Ÿè£…
 
-2. RippingPipeline“‡ (1ŠÔ)
-   - PipelineStageŠg’£
-   - ƒ^ƒO‘‚«‚İˆ—’Ç‰Á
+2. RippingPipelineçµ±åˆ (1æ™‚é–“)
+   - PipelineStageæ‹¡å¼µ
+   - ã‚¿ã‚°æ›¸ãè¾¼ã¿å‡¦ç†è¿½åŠ 
 
-3. UI‘Î‰ (30•ª)
-   - TrackViewModelXV
-   - i’»•\¦‘Î‰
+3. UIå¯¾å¿œ (30åˆ†)
+   - TrackViewModelæ›´æ–°
+   - é€²æ—è¡¨ç¤ºå¯¾å¿œ
 
-4. “‡ƒeƒXƒg (1ŠÔ)
-   - ƒGƒ“ƒhƒc[ƒGƒ“ƒhƒeƒXƒg
-   - ŠO•”ƒc[ƒ‹‚ÅŒŸØ
+4. çµ±åˆãƒ†ã‚¹ãƒˆ (1æ™‚é–“)
+   - ã‚¨ãƒ³ãƒ‰ãƒ„ãƒ¼ã‚¨ãƒ³ãƒ‰ãƒ†ã‚¹ãƒˆ
+   - å¤–éƒ¨ãƒ„ãƒ¼ãƒ«ã§æ¤œè¨¼
 ```
 
-**ƒ}ƒCƒ‹ƒXƒg[ƒ“:** Phase 6 - Step 2Š®‘SŠ®—¹
+**ãƒã‚¤ãƒ«ã‚¹ãƒˆãƒ¼ãƒ³:** Phase 6 - Step 2å®Œå…¨å®Œäº†
 
 ---
 
-## ?? Šù’m‚Ì§–ñ‚Æl—¶–€
+## ?? æ—¢çŸ¥ã®åˆ¶ç´„ã¨è€ƒæ…®äº‹é …
 
-### ‹Zp“I§–ñ
+### æŠ€è¡“çš„åˆ¶ç´„
 
-1. **ƒtƒ@ƒCƒ‹–¼’·§ŒÀ**
-   - Windows: ƒpƒX‘S‘Ì‚Å260•¶šiMAX_PATHj
-   - NTFS: ƒtƒ@ƒCƒ‹–¼’P‘Ì‚Å255•¶š
-   - ‘Îô: ’·‚¢ƒ^ƒCƒgƒ‹‚Í200•¶š‚ÅØ‚è‹l‚ß
+1. **ãƒ•ã‚¡ã‚¤ãƒ«åé•·åˆ¶é™**
+   - Windows: ãƒ‘ã‚¹å…¨ä½“ã§260æ–‡å­—ï¼ˆMAX_PATHï¼‰
+   - NTFS: ãƒ•ã‚¡ã‚¤ãƒ«åå˜ä½“ã§255æ–‡å­—
+   - å¯¾ç­–: é•·ã„ã‚¿ã‚¤ãƒˆãƒ«ã¯200æ–‡å­—ã§åˆ‡ã‚Šè©°ã‚
 
-2. **TagLibSharp‘Î‰ƒtƒH[ƒ}ƒbƒg**
-   - WAV‚Ìƒ^ƒOƒTƒ|[ƒg‚ÍŒÀ’è“I
-   - RIFF INFO‚ÆID3v2‚Ì—¼‘Î‰‚ª•K—v‚Èê‡‚ ‚è
-   - WAV‚Í—Dæ“x’á‚­À‘•
+2. **TagLibSharpå¯¾å¿œãƒ•ã‚©ãƒ¼ãƒãƒƒãƒˆ**
+   - WAVã®ã‚¿ã‚°ã‚µãƒãƒ¼ãƒˆã¯é™å®šçš„
+   - RIFF INFOã¨ID3v2ã®ä¸¡å¯¾å¿œãŒå¿…è¦ãªå ´åˆã‚ã‚Š
+   - WAVã¯å„ªå…ˆåº¦ä½ãå®Ÿè£…
 
-3. **•Àsˆ—**
-   - ƒ^ƒO‘‚«‚İ‚Í“¯Šúˆ—iƒtƒ@ƒCƒ‹ƒƒbƒNj
-   - ƒGƒ“ƒR[ƒ_[–ˆ‚É‡ŸÀs‚ª•K—v
-   - ƒpƒtƒH[ƒ}ƒ“ƒX‚Ö‚Ì‰e‹¿‚ÍŒy”÷
+3. **ä¸¦è¡Œå‡¦ç†**
+   - ã‚¿ã‚°æ›¸ãè¾¼ã¿ã¯åŒæœŸå‡¦ç†ï¼ˆãƒ•ã‚¡ã‚¤ãƒ«ãƒ­ãƒƒã‚¯ï¼‰
+   - ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼æ¯ã«é †æ¬¡å®Ÿè¡ŒãŒå¿…è¦
+   - ãƒ‘ãƒ•ã‚©ãƒ¼ãƒãƒ³ã‚¹ã¸ã®å½±éŸ¿ã¯è»½å¾®
 
-4. **•¶šƒGƒ“ƒR[ƒfƒBƒ“ƒO**
-   - ID3v2: UTF-8„§
-   - Vorbis Comment: UTF-8•K{
-   - ƒtƒ@ƒCƒ‹–¼: Windowsƒtƒ@ƒCƒ‹ƒVƒXƒeƒ€ˆË‘¶
-
----
-
-### İŒv”»’f
-
-1. **–½–¼ƒpƒ^[ƒ“‚ÌƒJƒXƒ^ƒ}ƒCƒY**
-   - Phase 6‚Å‚ÍŒÅ’èƒpƒ^[ƒ“‚Ì‚İ
-   - ƒfƒtƒHƒ‹ƒg: `{Track:D2} - {Artist} - {Title}`
-   - Phase 7‚Åƒ†[ƒU[İ’è‰Â”\‚ÉŠg’£—\’è
-
-2. **UUIDŒ`®**
-   - Guid‚ÌƒnƒCƒtƒ“•t‚«•¶š—ñŒ`®‚ğÌ—p
-   - Œ`®: `550e8400-e29b-41d4-a716-446655440000`
-   - Base64‚âShortGuid‚Í•sÌ—pi‰Â“Ç«d‹j
-
-3. **ƒGƒ‰[ƒnƒ“ƒhƒŠƒ“ƒO**
-   - ƒ^ƒO‘‚«‚İ¸”s‚ÍƒŠƒbƒsƒ“ƒO¸”s‚Æ‚İ‚È‚³‚È‚¢
-   - ƒƒOŒx‚Ì‚İ‚Åˆ—‘±s
-   - ƒ†[ƒU[‚É‚ÍŒx’Ê’miUI‰ü‘Pj
-
-4. **ƒgƒ‰ƒ“ƒUƒNƒVƒ‡ƒ“**
-   - ƒtƒ@ƒCƒ‹–¼•ÏX‚Æƒ^ƒO‘‚«‚İ‚ÍƒAƒgƒ~ƒbƒN‚Å‚Í‚È‚¢
-   - ¸”s‚Ìƒ[ƒ‹ƒoƒbƒN‚Í–¢À‘•
-   - Phase 7‚Å‰ü‘P—\’è
+4. **æ–‡å­—ã‚¨ãƒ³ã‚³ãƒ¼ãƒ‡ã‚£ãƒ³ã‚°**
+   - ID3v2: UTF-8æ¨å¥¨
+   - Vorbis Comment: UTF-8å¿…é ˆ
+   - ãƒ•ã‚¡ã‚¤ãƒ«å: Windowsãƒ•ã‚¡ã‚¤ãƒ«ã‚·ã‚¹ãƒ†ãƒ ä¾å­˜
 
 ---
 
-## ?? ¬Œ÷Šî€
+### è¨­è¨ˆåˆ¤æ–­
 
-### Phase 6 - Step 2 Š®—¹‚Ì’è‹`
+1. **å‘½åãƒ‘ã‚¿ãƒ¼ãƒ³ã®ã‚«ã‚¹ã‚¿ãƒã‚¤ã‚º**
+   - Phase 6ã§ã¯å›ºå®šãƒ‘ã‚¿ãƒ¼ãƒ³ã®ã¿
+   - ãƒ‡ãƒ•ã‚©ãƒ«ãƒˆ: `{Track:D2} - {Artist} - {Title}`
+   - Phase 7ã§ãƒ¦ãƒ¼ã‚¶ãƒ¼è¨­å®šå¯èƒ½ã«æ‹¡å¼µäºˆå®š
 
-1. ? ƒƒ^ƒf[ƒ^ƒx[ƒX‚Ìƒtƒ@ƒCƒ‹–¼‚Å•Û‘¶‚³‚ê‚é
-   - ƒtƒH[ƒ}ƒbƒg: `{Track:D2} - {Artist} - {Title}.{ext}`
-   - –³Œø•¶š‚ª³‚µ‚­ƒTƒjƒ^ƒCƒY‚³‚ê‚é
+2. **UUIDå½¢å¼**
+   - Guidã®ãƒã‚¤ãƒ•ãƒ³ä»˜ãæ–‡å­—åˆ—å½¢å¼ã‚’æ¡ç”¨
+   - å½¢å¼: `550e8400-e29b-41d4-a716-446655440000`
+   - Base64ã‚„ShortGuidã¯ä¸æ¡ç”¨ï¼ˆå¯èª­æ€§é‡è¦–ï¼‰
 
-2. ? MP3/FLAC‚ÉŠî–{ƒ^ƒO‚ª‘‚«‚Ü‚ê‚é
+3. **ã‚¨ãƒ©ãƒ¼ãƒãƒ³ãƒ‰ãƒªãƒ³ã‚°**
+   - ã‚¿ã‚°æ›¸ãè¾¼ã¿å¤±æ•—ã¯ãƒªãƒƒãƒ”ãƒ³ã‚°å¤±æ•—ã¨ã¿ãªã•ãªã„
+   - ãƒ­ã‚°è­¦å‘Šã®ã¿ã§å‡¦ç†ç¶šè¡Œ
+   - ãƒ¦ãƒ¼ã‚¶ãƒ¼ã«ã¯è­¦å‘Šé€šçŸ¥ï¼ˆUIæ”¹å–„æ™‚ï¼‰
+
+4. **ãƒˆãƒ©ãƒ³ã‚¶ã‚¯ã‚·ãƒ§ãƒ³**
+   - ãƒ•ã‚¡ã‚¤ãƒ«åå¤‰æ›´ã¨ã‚¿ã‚°æ›¸ãè¾¼ã¿ã¯ã‚¢ãƒˆãƒŸãƒƒã‚¯ã§ã¯ãªã„
+   - å¤±æ•—æ™‚ã®ãƒ­ãƒ¼ãƒ«ãƒãƒƒã‚¯ã¯æœªå®Ÿè£…
+   - Phase 7ã§æ”¹å–„äºˆå®š
+
+---
+
+## ?? æˆåŠŸåŸºæº–
+
+### Phase 6 - Step 2 å®Œäº†ã®å®šç¾©
+
+1. ? ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ãƒ™ãƒ¼ã‚¹ã®ãƒ•ã‚¡ã‚¤ãƒ«åã§ä¿å­˜ã•ã‚Œã‚‹
+   - ãƒ•ã‚©ãƒ¼ãƒãƒƒãƒˆ: `{Track:D2} - {Artist} - {Title}.{ext}`
+   - ç„¡åŠ¹æ–‡å­—ãŒæ­£ã—ãã‚µãƒ‹ã‚¿ã‚¤ã‚ºã•ã‚Œã‚‹
+
+2. ? MP3/FLACã«åŸºæœ¬ã‚¿ã‚°ãŒæ›¸ãè¾¼ã¾ã‚Œã‚‹
    - Title, Artist, Album, AlbumArtist, Track, Year
-   - Mp3tag‚ÅŒŸØ‰Â”\
+   - Mp3tagã§æ¤œè¨¼å¯èƒ½
 
-3. ? UUID‚ª‘Sƒtƒ@ƒCƒ‹‚É–„‚ß‚Ü‚ê‚é
-   - ƒJƒXƒ^ƒ€ƒ^ƒO: ARCHIVEONE_UUID
-   - GuidŒ`®‚Å•Û‘¶
+3. ? UUIDãŒå…¨ãƒ•ã‚¡ã‚¤ãƒ«ã«åŸ‹ã‚è¾¼ã¾ã‚Œã‚‹
+   - ã‚«ã‚¹ã‚¿ãƒ ã‚¿ã‚°: ARCHIVEONE_UUID
+   - Guidå½¢å¼ã§ä¿å­˜
 
-4. ? Šù‘¶‚ÌƒŠƒbƒsƒ“ƒO‹@”\‚ª“®ì‚·‚é
-   - ƒŠƒOƒŒƒbƒVƒ‡ƒ“–³‚µ
-   - i’»•\¦‚ª³í
+4. ? æ—¢å­˜ã®ãƒªãƒƒãƒ”ãƒ³ã‚°æ©Ÿèƒ½ãŒå‹•ä½œã™ã‚‹
+   - ãƒªã‚°ãƒ¬ãƒƒã‚·ãƒ§ãƒ³ç„¡ã—
+   - é€²æ—è¡¨ç¤ºãŒæ­£å¸¸
 
-5. ? ’P‘ÌƒeƒXƒg‚ª‘S‚Ä¬Œ÷‚·‚é
-   - –ñ20Œ‚ÌV‹KƒeƒXƒg
-   - ƒJƒoƒŒƒbƒW80%ˆÈã
+5. ? å˜ä½“ãƒ†ã‚¹ãƒˆãŒå…¨ã¦æˆåŠŸã™ã‚‹
+   - ç´„20ä»¶ã®æ–°è¦ãƒ†ã‚¹ãƒˆ
+   - ã‚«ãƒãƒ¬ãƒƒã‚¸80%ä»¥ä¸Š
 
-6. ? À‹@‚Å‚ÌƒGƒ“ƒhƒc[ƒGƒ“ƒhƒeƒXƒg¬Œ÷
-   - ÀÛ‚ÌCD‚ÅƒŠƒbƒsƒ“ƒO
-   - ƒtƒ@ƒCƒ‹–¼Eƒ^ƒOEUUIDŠm”F
-
----
-
-## ?? Ÿ‚Ìƒ`ƒƒƒbƒg‚ÅŠJn‚·‚éÛ‚Ìƒeƒ“ƒvƒŒ[ƒg
-
-```
-Phase 6 - Step 2‚ÌÀ‘•‚ğŠJn‚µ‚Ü‚·B
-
-À‘•Œv‰æ‘idocs/PHASE6_STEP2_PLAN.mdj‚ğŠm”F‚µ‚Ü‚µ‚½B
-Step 2.0iƒtƒ@ƒCƒ‹–¼İ’èj‚©‚çŠJn‚µ‚Ü‚·B
-
-ˆÈ‰º‚Ì‡˜‚ÅÀ‘•‚ğ‚¨Šè‚¢‚µ‚Ü‚·F
-1. IFileNamingService ƒCƒ“ƒ^[ƒtƒF[ƒX’è‹`
-2. FileNamingService À‘•
-3. TrackViewModel Šg’£
-4. MainViewModel “‡
-5. DI“o˜^
-6. ’P‘ÌƒeƒXƒgì¬
-
-Œ»İ‚ÌƒvƒƒWƒFƒNƒg\‘¢‚ğl—¶‚µ‚ÄÀ‘•‚µ‚Ä‚­‚¾‚³‚¢B
-ƒR[ƒhƒXƒjƒyƒbƒg‚Í•K—v‚É‰‚¶‚Ä’ñ‹Ÿ‚µ‚Ä‚­‚¾‚³‚¢B
-```
+6. ? å®Ÿæ©Ÿã§ã®ã‚¨ãƒ³ãƒ‰ãƒ„ãƒ¼ã‚¨ãƒ³ãƒ‰ãƒ†ã‚¹ãƒˆæˆåŠŸ
+   - å®Ÿéš›ã®CDã§ãƒªãƒƒãƒ”ãƒ³ã‚°
+   - ãƒ•ã‚¡ã‚¤ãƒ«åãƒ»ã‚¿ã‚°ãƒ»UUIDç¢ºèª
 
 ---
 
-## ?? •â‘«î•ñ
+## ?? æ¬¡ã®ãƒãƒ£ãƒƒãƒˆã§é–‹å§‹ã™ã‚‹éš›ã®ãƒ†ãƒ³ãƒ—ãƒ¬ãƒ¼ãƒˆ
 
-### Œ»İ‚ÌÀ‘•ó‹µiPhase 6 - Step 1Š®—¹j
+```
+Phase 6 - Step 2ã®å®Ÿè£…ã‚’é–‹å§‹ã—ã¾ã™ã€‚
 
-**Š®—¹Ï‚İ‹@”\:**
-- ? DiscIDŒvZƒƒWƒbƒNiMusicBrainzd—l€‹’j
-- ? MusicBrainz APIÚ‘±iNamed Clientj
-- ? SSL/TLS 1.2/1.3‹­§İ’è
-- ? User-Agentİ’èiÀİ‚Ì˜A—æj
-- ? Rate LimitingiSingletonA1•b/ƒŠƒNƒGƒXƒgj
-- ? ƒƒ^ƒf[ƒ^æ“¾iReleaseARecordingî•ñj
-- ? UI“‡iAlbumDisplayText•\¦j
-- ? XAMLƒoƒCƒ“ƒfƒBƒ“ƒOC³
+å®Ÿè£…è¨ˆç”»æ›¸ï¼ˆdocs/PHASE6_STEP2_PLAN.mdï¼‰ã‚’ç¢ºèªã—ã¾ã—ãŸã€‚
+Step 2.0ï¼ˆãƒ•ã‚¡ã‚¤ãƒ«åè¨­å®šï¼‰ã‹ã‚‰é–‹å§‹ã—ã¾ã™ã€‚
 
-**g—p‹Zp:**
+ä»¥ä¸‹ã®é †åºã§å®Ÿè£…ã‚’ãŠé¡˜ã„ã—ã¾ã™ï¼š
+1. IFileNamingService ã‚¤ãƒ³ã‚¿ãƒ¼ãƒ•ã‚§ãƒ¼ã‚¹å®šç¾©
+2. FileNamingService å®Ÿè£…
+3. TrackViewModel æ‹¡å¼µ
+4. MainViewModel çµ±åˆ
+5. DIç™»éŒ²
+6. å˜ä½“ãƒ†ã‚¹ãƒˆä½œæˆ
+
+ç¾åœ¨ã®ãƒ—ãƒ­ã‚¸ã‚§ã‚¯ãƒˆæ§‹é€ ã‚’è€ƒæ…®ã—ã¦å®Ÿè£…ã—ã¦ãã ã•ã„ã€‚
+ã‚³ãƒ¼ãƒ‰ã‚¹ãƒ‹ãƒšãƒƒãƒˆã¯å¿…è¦ã«å¿œã˜ã¦æä¾›ã—ã¦ãã ã•ã„ã€‚
+```
+
+---
+
+## ?? è£œè¶³æƒ…å ±
+
+### ç¾åœ¨ã®å®Ÿè£…çŠ¶æ³ï¼ˆPhase 6 - Step 1å®Œäº†ï¼‰
+
+**å®Œäº†æ¸ˆã¿æ©Ÿèƒ½:**
+- ? DiscIDè¨ˆç®—ãƒ­ã‚¸ãƒƒã‚¯ï¼ˆMusicBrainzä»•æ§˜æº–æ‹ ï¼‰
+- ? MusicBrainz APIæ¥ç¶šï¼ˆNamed Clientï¼‰
+- ? SSL/TLS 1.2/1.3å¼·åˆ¶è¨­å®š
+- ? User-Agentè¨­å®šï¼ˆå®Ÿåœ¨ã®é€£çµ¡å…ˆï¼‰
+- ? Rate Limitingï¼ˆSingletonã€1ç§’/ãƒªã‚¯ã‚¨ã‚¹ãƒˆï¼‰
+- ? ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿å–å¾—ï¼ˆReleaseã€Recordingæƒ…å ±ï¼‰
+- ? UIçµ±åˆï¼ˆAlbumDisplayTextè¡¨ç¤ºï¼‰
+- ? XAMLãƒã‚¤ãƒ³ãƒ‡ã‚£ãƒ³ã‚°ä¿®æ­£
+
+**ä½¿ç”¨æŠ€è¡“:**
 - .NET 10
 - WinUI 3 (Windows App SDK 1.8)
 - CommunityToolkit.Mvvm 8.3.2
-- TagLibSharp 2.3.0i‚±‚ê‚©‚ç’Ç‰Áj
+- TagLibSharp 2.3.0ï¼ˆã“ã‚Œã‹ã‚‰è¿½åŠ ï¼‰
 
 ---
 
-### –¢À‘•‹@”\iPhase 6 - Step 3ˆÈ~j
+### æœªå®Ÿè£…æ©Ÿèƒ½ï¼ˆPhase 6 - Step 3ä»¥é™ï¼‰
 
-**Step 3: Cover Artæ“¾E–„‚ß‚İ**
-- MusicBrainz Cover Art Archive API˜AŒg
-- ƒWƒƒƒPƒbƒg‰æ‘œƒ_ƒEƒ“ƒ[ƒh
+**Step 3: Cover Artå–å¾—ãƒ»åŸ‹ã‚è¾¼ã¿**
+- MusicBrainz Cover Art Archive APIé€£æº
+- ã‚¸ãƒ£ã‚±ãƒƒãƒˆç”»åƒãƒ€ã‚¦ãƒ³ãƒ­ãƒ¼ãƒ‰
 - ID3v2 APIC/Vorbis Comment METADATA_BLOCK_PICTURE
 
-**Step 4: ƒƒ^ƒf[ƒ^•ÒWUI**
-- ƒƒ^ƒf[ƒ^•ÒW‰æ–Ê
-- MusicBrainzè“®ŒŸõ
-- ƒ^ƒOè“®•ÒW
+**Step 4: ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ç·¨é›†UI**
+- ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿ç·¨é›†ç”»é¢
+- MusicBrainzæ‰‹å‹•æ¤œç´¢
+- ã‚¿ã‚°æ‰‹å‹•ç·¨é›†
 
-**Step 5: AccurateRipŒŸØ**
-- AccurateRipƒf[ƒ^ƒx[ƒXÆ‡
-- ƒ`ƒFƒbƒNƒTƒ€ŒvZ
-- M—Š“xiConfidencej•\¦
+**Step 5: AccurateRipæ¤œè¨¼**
+- AccurateRipãƒ‡ãƒ¼ã‚¿ãƒ™ãƒ¼ã‚¹ç…§åˆ
+- ãƒã‚§ãƒƒã‚¯ã‚µãƒ è¨ˆç®—
+- ä¿¡é ¼åº¦ï¼ˆConfidenceï¼‰è¡¨ç¤º
 
-**Step 6: ƒtƒ@ƒCƒ‹’ÇÕ‹@”\**
-- UUIDƒx[ƒX‚Ìƒ‰ƒCƒuƒ‰ƒŠƒXƒLƒƒƒ“
-- ˆÚ“®EƒŠƒl[ƒ€ŒŸo
-- ƒf[ƒ^ƒx[ƒX©“®XV
+**Step 6: ãƒ•ã‚¡ã‚¤ãƒ«è¿½è·¡æ©Ÿèƒ½**
+- UUIDãƒ™ãƒ¼ã‚¹ã®ãƒ©ã‚¤ãƒ–ãƒ©ãƒªã‚¹ã‚­ãƒ£ãƒ³
+- ç§»å‹•ãƒ»ãƒªãƒãƒ¼ãƒ æ¤œå‡º
+- ãƒ‡ãƒ¼ã‚¿ãƒ™ãƒ¼ã‚¹è‡ªå‹•æ›´æ–°
 
 ---
 
-### ƒvƒƒWƒFƒNƒg\‘¢
+### ãƒ—ãƒ­ã‚¸ã‚§ã‚¯ãƒˆæ§‹é€ 
 
 ```
 ArchiveOne/
-„¥„Ÿ„Ÿ ArchiveOne.Domain/              # ƒhƒƒCƒ“‘w
-„    „¥„Ÿ„Ÿ Entities/                   # ƒGƒ“ƒeƒBƒeƒB
-„    „    „¥„Ÿ„Ÿ Track.cs
-„    „    „¥„Ÿ„Ÿ Disc.cs
-„    „    „¥„Ÿ„Ÿ TrackMetadata.cs        # ƒƒ^ƒf[ƒ^
-„    „    „¤„Ÿ„Ÿ Release.cs
-„    „¤„Ÿ„Ÿ Services/
-„        „¤„Ÿ„Ÿ DiscIdCalculator.cs     # DiscIDŒvZ
-„ 
-„¥„Ÿ„Ÿ ArchiveOne.Application/         # ƒAƒvƒŠƒP[ƒVƒ‡ƒ“‘w
-„    „¥„Ÿ„Ÿ Interfaces/                 # ƒCƒ“ƒ^[ƒtƒF[ƒX
-„    „    „¥„Ÿ„Ÿ IEncoder.cs
-„    „    „¥„Ÿ„Ÿ ITagWriter.cs           # © Step 2.1‚Å’Ç‰Á
-„    „    „¤„Ÿ„Ÿ IMusicBrainzClient.cs
-„    „¤„Ÿ„Ÿ Services/                   # ƒT[ƒrƒX
-„        „¥„Ÿ„Ÿ IFileNamingService.cs   # © Step 2.0‚Å’Ç‰Á
-„        „¥„Ÿ„Ÿ FileNamingService.cs    # © Step 2.0‚Å’Ç‰Á
-„        „¥„Ÿ„Ÿ MetadataService.cs
-„        „¥„Ÿ„Ÿ RippingPipeline.cs      # © Step 2.3‚ÅŠg’£
-„        „¤„Ÿ„Ÿ SecureRipperService.cs
-„ 
-„¥„Ÿ„Ÿ ArchiveOne.Infrastructure/      # ƒCƒ“ƒtƒ‰‘w
-„    „¥„Ÿ„Ÿ Metadata/
-„    „    „¥„Ÿ„Ÿ MusicBrainzClient.cs
-„    „    „¤„Ÿ„Ÿ TagLibWriter.cs         # © Step 2.1‚Å’Ç‰Á
-„    „¥„Ÿ„Ÿ Encoders/
-„    „    „¥„Ÿ„Ÿ WavEncoder.cs
-„    „    „¥„Ÿ„Ÿ FlacEncoder.cs
-„    „    „¤„Ÿ„Ÿ Mp3Encoder.cs
-„    „¤„Ÿ„Ÿ Hardware/
-„        „¤„Ÿ„Ÿ WindowsCdDriveAdapter.cs
-„ 
-„¥„Ÿ„Ÿ ArchiveOne.Presentation/        # ƒvƒŒƒ[ƒ“ƒe[ƒVƒ‡ƒ“‘w
-„    „¥„Ÿ„Ÿ ViewModels/
-„    „    „¥„Ÿ„Ÿ MainViewModel.cs        # © Step 2.3‚ÅŠg’£
-„    „    „¥„Ÿ„Ÿ TrackViewModel.cs       # © Step 2.0‚ÅŠg’£
-„    „    „¤„Ÿ„Ÿ CdRipperViewModel.cs
-„    „¥„Ÿ„Ÿ Views/
-„    „    „¤„Ÿ„Ÿ CdRipperView.xaml
-„    „¤„Ÿ„Ÿ App.xaml.cs                 # DIİ’è
-„ 
-„¥„Ÿ„Ÿ ArchiveOne.Tests/               # ƒeƒXƒgƒvƒƒWƒFƒNƒg
-„    „¥„Ÿ„Ÿ Application/Services/
-„    „    „¥„Ÿ„Ÿ FileNamingServiceTests.cs  # © Step 2.0‚Å’Ç‰Á
-„    „    „¤„Ÿ„Ÿ RippingPipelineTests.cs
-„    „¤„Ÿ„Ÿ Infrastructure/Metadata/
-„        „¤„Ÿ„Ÿ TagLibWriterTests.cs       # © Step 2.1‚Å’Ç‰Á
-„ 
-„¤„Ÿ„Ÿ docs/
-    „¥„Ÿ„Ÿ PLAN.md
-    „¥„Ÿ„Ÿ REQUIREMENTS.md
-    „¤„Ÿ„Ÿ PHASE6_STEP2_PLAN.md        # © ‚±‚Ìƒtƒ@ƒCƒ‹
+â”œâ”€â”€ ArchiveOne.Domain/              # ãƒ‰ãƒ¡ã‚¤ãƒ³å±¤
+â”‚   â”œâ”€â”€ Entities/                   # ã‚¨ãƒ³ãƒ†ã‚£ãƒ†ã‚£
+â”‚   â”‚   â”œâ”€â”€ Track.cs
+â”‚   â”‚   â”œâ”€â”€ Disc.cs
+â”‚   â”‚   â”œâ”€â”€ TrackMetadata.cs        # ãƒ¡ã‚¿ãƒ‡ãƒ¼ã‚¿
+â”‚   â”‚   â””â”€â”€ Release.cs
+â”‚   â””â”€â”€ Services/
+â”‚       â””â”€â”€ DiscIdCalculator.cs     # DiscIDè¨ˆç®—
+â”‚
+â”œâ”€â”€ ArchiveOne.Application/         # ã‚¢ãƒ—ãƒªã‚±ãƒ¼ã‚·ãƒ§ãƒ³å±¤
+â”‚   â”œâ”€â”€ Interfaces/                 # ã‚¤ãƒ³ã‚¿ãƒ¼ãƒ•ã‚§ãƒ¼ã‚¹
+â”‚   â”‚   â”œâ”€â”€ IEncoder.cs
+â”‚   â”‚   â”œâ”€â”€ ITagWriter.cs           # â† Step 2.1ã§è¿½åŠ 
+â”‚   â”‚   â””â”€â”€ IMusicBrainzClient.cs
+â”‚   â””â”€â”€ Services/                   # ã‚µãƒ¼ãƒ“ã‚¹
+â”‚       â”œâ”€â”€ IFileNamingService.cs   # â† Step 2.0ã§è¿½åŠ 
+â”‚       â”œâ”€â”€ FileNamingService.cs    # â† Step 2.0ã§è¿½åŠ 
+â”‚       â”œâ”€â”€ MetadataService.cs
+â”‚       â”œâ”€â”€ RippingPipeline.cs      # â† Step 2.3ã§æ‹¡å¼µ
+â”‚       â””â”€â”€ SecureRipperService.cs
+â”‚
+â”œâ”€â”€ ArchiveOne.Infrastructure/      # ã‚¤ãƒ³ãƒ•ãƒ©å±¤
+â”‚   â”œâ”€â”€ Metadata/
+â”‚   â”‚   â”œâ”€â”€ MusicBrainzClient.cs
+â”‚   â”‚   â””â”€â”€ TagLibWriter.cs         # â† Step 2.1ã§è¿½åŠ 
+â”‚   â”œâ”€â”€ Encoders/
+â”‚   â”‚   â”œâ”€â”€ WavEncoder.cs
+â”‚   â”‚   â”œâ”€â”€ FlacEncoder.cs
+â”‚   â”‚   â””â”€â”€ Mp3Encoder.cs
+â”‚   â””â”€â”€ Hardware/
+â”‚       â””â”€â”€ WindowsCdDriveAdapter.cs
+â”‚
+â”œâ”€â”€ ArchiveOne.Presentation/        # ãƒ—ãƒ¬ã‚¼ãƒ³ãƒ†ãƒ¼ã‚·ãƒ§ãƒ³å±¤
+â”‚   â”œâ”€â”€ ViewModels/
+â”‚   â”‚   â”œâ”€â”€ MainViewModel.cs        # â† Step 2.3ã§æ‹¡å¼µ
+â”‚   â”‚   â”œâ”€â”€ TrackViewModel.cs       # â† Step 2.0ã§æ‹¡å¼µ
+â”‚   â”‚   â””â”€â”€ CdRipperViewModel.cs
+â”‚   â”œâ”€â”€ Views/
+â”‚   â”‚   â””â”€â”€ CdRipperView.xaml
+â”‚   â””â”€â”€ App.xaml.cs                 # DIè¨­å®š
+â”‚
+â”œâ”€â”€ ArchiveOne.Tests/               # ãƒ†ã‚¹ãƒˆãƒ—ãƒ­ã‚¸ã‚§ã‚¯ãƒˆ
+â”‚   â”œâ”€â”€ Application/Services/
+â”‚   â”‚   â”œâ”€â”€ FileNamingServiceTests.cs  # â† Step 2.0ã§è¿½åŠ 
+â”‚   â”‚   â””â”€â”€ RippingPipelineTests.cs
+â”‚   â””â”€â”€ Infrastructure/Metadata/
+â”‚       â””â”€â”€ TagLibWriterTests.cs       # â† Step 2.1ã§è¿½åŠ 
+â”‚
+â””â”€â”€ docs/
+    â”œâ”€â”€ PLAN.md
+    â”œâ”€â”€ REQUIREMENTS.md
+    â””â”€â”€ PHASE6_STEP2_PLAN.md        # â† ã“ã®ãƒ•ã‚¡ã‚¤ãƒ«
 ```
 
 ---
 
-### d—v‚È’ˆÓ–€
+### é‡è¦ãªæ³¨æ„äº‹é …
 
-1. **Šù‘¶ƒR[ƒh‚Ö‚Ì‰e‹¿**
-   - MainViewModel.cs ‚Ì StartRipAsync() ƒƒ\ƒbƒh‚ğ•ÏX
-   - RippingPipeline.cs ‚ÌƒRƒ“ƒXƒgƒ‰ƒNƒ^‚Æƒƒ\ƒbƒh‚ğŠg’£
-   - Šù‘¶‚ÌƒŠƒbƒsƒ“ƒO‹@”\‚É‰e‹¿‚ª‚È‚¢‚æ‚¤’ˆÓ
+1. **æ—¢å­˜ã‚³ãƒ¼ãƒ‰ã¸ã®å½±éŸ¿**
+   - MainViewModel.cs ã® StartRipAsync() ãƒ¡ã‚½ãƒƒãƒ‰ã‚’å¤‰æ›´
+   - RippingPipeline.cs ã®ã‚³ãƒ³ã‚¹ãƒˆãƒ©ã‚¯ã‚¿ã¨ãƒ¡ã‚½ãƒƒãƒ‰ã‚’æ‹¡å¼µ
+   - æ—¢å­˜ã®ãƒªãƒƒãƒ”ãƒ³ã‚°æ©Ÿèƒ½ã«å½±éŸ¿ãŒãªã„ã‚ˆã†æ³¨æ„
 
-2. **ƒeƒXƒg‚Ìd—v«**
-   - ƒ^ƒO‘‚«‚İ‚Í”j‰ó“I‘€ì
-   - \•ª‚ÈƒeƒXƒg‚ğÀ{‚µ‚Ä‚©‚ç“‡
-   - ƒeƒXƒgƒtƒ@ƒCƒ‹‚ÍGitŠÇ—ŠO‚É”z’u
+2. **ãƒ†ã‚¹ãƒˆã®é‡è¦æ€§**
+   - ã‚¿ã‚°æ›¸ãè¾¼ã¿ã¯ç ´å£Šçš„æ“ä½œ
+   - ååˆ†ãªãƒ†ã‚¹ãƒˆã‚’å®Ÿæ–½ã—ã¦ã‹ã‚‰çµ±åˆ
+   - ãƒ†ã‚¹ãƒˆãƒ•ã‚¡ã‚¤ãƒ«ã¯Gitç®¡ç†å¤–ã«é…ç½®
 
-3. **ƒGƒ“ƒR[ƒfƒBƒ“ƒO**
-   - UTF-8‚ğg—p
-   - “ú–{Œêƒtƒ@ƒCƒ‹–¼Eƒ^ƒO‚É‘Î‰
-   - Windows/LinuxŒİŠ·«‚ğl—¶
+3. **ã‚¨ãƒ³ã‚³ãƒ¼ãƒ‡ã‚£ãƒ³ã‚°**
+   - UTF-8ã‚’ä½¿ç”¨
+   - æ—¥æœ¬èªãƒ•ã‚¡ã‚¤ãƒ«åãƒ»ã‚¿ã‚°ã«å¯¾å¿œ
+   - Windows/Linuxäº’æ›æ€§ã‚’è€ƒæ…®
 
-4. **ƒpƒtƒH[ƒ}ƒ“ƒX**
-   - ƒ^ƒO‘‚«‚İ‚Í”ƒ~ƒŠ•b
-   - ƒŠƒbƒsƒ“ƒO‘S‘Ì‚Ö‚Ì‰e‹¿‚ÍŒy”÷
-   - UIƒtƒŠ[ƒY‚É’ˆÓ
+4. **ãƒ‘ãƒ•ã‚©ãƒ¼ãƒãƒ³ã‚¹**
+   - ã‚¿ã‚°æ›¸ãè¾¼ã¿ã¯æ•°ãƒŸãƒªç§’
+   - ãƒªãƒƒãƒ”ãƒ³ã‚°å…¨ä½“ã¸ã®å½±éŸ¿ã¯è»½å¾®
+   - UIãƒ•ãƒªãƒ¼ã‚ºã«æ³¨æ„
 
 ---
 
-## ?? Ql‘—¿
+## ?? å‚è€ƒè³‡æ–™
 
 ### MusicBrainz
-- Œö®ƒhƒLƒ…ƒƒ“ƒg: https://musicbrainz.org/doc/MusicBrainz_Documentation
-- DiscIDd—l: https://musicbrainz.org/doc/Disc_ID_Calculation
-- APId—l: https://musicbrainz.org/doc/MusicBrainz_API
+- å…¬å¼ãƒ‰ã‚­ãƒ¥ãƒ¡ãƒ³ãƒˆ: https://musicbrainz.org/doc/MusicBrainz_Documentation
+- DiscIDä»•æ§˜: https://musicbrainz.org/doc/Disc_ID_Calculation
+- APIä»•æ§˜: https://musicbrainz.org/doc/MusicBrainz_API
 
 ### TagLibSharp
-- GitHubƒŠƒ|ƒWƒgƒŠ: https://github.com/mono/taglib-sharp
-- ƒhƒLƒ…ƒƒ“ƒg: https://github.com/mono/taglib-sharp/tree/main/docs
-- ƒTƒ“ƒvƒ‹ƒR[ƒh: https://github.com/mono/taglib-sharp/tree/main/examples
+- GitHubãƒªãƒã‚¸ãƒˆãƒª: https://github.com/mono/taglib-sharp
+- ãƒ‰ã‚­ãƒ¥ãƒ¡ãƒ³ãƒˆ: https://github.com/mono/taglib-sharp/tree/main/docs
+- ã‚µãƒ³ãƒ—ãƒ«ã‚³ãƒ¼ãƒ‰: https://github.com/mono/taglib-sharp/tree/main/examples
 
-### ID3v2d—l
+### ID3v2ä»•æ§˜
 - ID3v2.4.0: https://id3.org/id3v2.4.0-structure
 - TXXX Frame: https://id3.org/id3v2.4.0-frames
 
 ### Vorbis Comment
-- d—l: https://www.xiph.org/vorbis/doc/v-comment.html
+- ä»•æ§˜: https://www.xiph.org/vorbis/doc/v-comment.html
 
 ---
 
-**‚±‚ÌƒhƒLƒ…ƒƒ“ƒg‚ğŸ‚Ìƒ`ƒƒƒbƒg‚Ì–`“ª‚ÅQÆ‚µ‚Ä‚­‚¾‚³‚¢B**
-**À‘•’†‚É‹^–â‚ª‚ ‚ê‚ÎA‚±‚ÌƒhƒLƒ…ƒƒ“ƒg‚É–ß‚Á‚ÄŠm”F‚µ‚Ä‚­‚¾‚³‚¢B**
+**ã“ã®ãƒ‰ã‚­ãƒ¥ãƒ¡ãƒ³ãƒˆã‚’æ¬¡ã®ãƒãƒ£ãƒƒãƒˆã®å†’é ­ã§å‚ç…§ã—ã¦ãã ã•ã„ã€‚**
+**å®Ÿè£…ä¸­ã«ç–‘å•ãŒã‚ã‚Œã°ã€ã“ã®ãƒ‰ã‚­ãƒ¥ãƒ¡ãƒ³ãƒˆã«æˆ»ã£ã¦ç¢ºèªã—ã¦ãã ã•ã„ã€‚**
 
 **Good Luck! ??**

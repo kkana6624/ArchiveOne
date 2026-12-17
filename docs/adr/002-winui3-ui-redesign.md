@@ -2,7 +2,7 @@
 
 - 日付: 2026-11-18
 - 状態: 採用・実装
-- 関連: [調査時点の現状](../CURRENT_STATE_ASSESSMENT.md)、[UI設計・検証手順](../UI_REDESIGN.md)
+- 関連: [調査時点の現状](../archive/CURRENT_STATE_ASSESSMENT.md)（現在の状況は[STATUS.md](../STATUS.md)）、[UI設計・検証手順](../UI_REDESIGN.md)
 
 ## 背景
 

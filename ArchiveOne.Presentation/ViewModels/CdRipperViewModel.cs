@@ -44,7 +44,6 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     public bool CanEdit => !IsLoading && !IsRipping;
     public bool CanChangeDisc => CanEdit && !HasPendingMetadataEdits;
     public bool CanCancel => IsLoading || IsRipping;
-    public bool CanDetect => CanChangeDisc;
     public bool CanLoadDisc => CanChangeDisc && SelectedDrive is not null;
     public bool CanSearchMetadata => CanChangeDisc && LoadedDisc is not null;
     public bool CanStartRip => CanLoadDisc && LoadedDisc is not null && SelectedTrackCount > 0
@@ -65,7 +64,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
         foreach (var encoder in Settings.EncoderConfigs) encoder.PropertyChanged += SettingsChanged;
     }
 
-    [RelayCommand(CanExecute = nameof(CanDetect))]
+    [RelayCommand(CanExecute = nameof(CanChangeDisc))]
     private async Task LoadDrivesAsync()
     {
         BeginOperation();

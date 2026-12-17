@@ -32,7 +32,7 @@ public readonly record struct RippingProgress
 
     /// <summary>
     /// The ripping strategy being used.
-    /// Values: "C2 Error Detection" or "Multiple-Read Verification".
+    /// Currently always "Multiple-Read Verification" (C2 error pointer ripping is not implemented).
     /// </summary>
     public required string RippingStrategy { get; init; }
 

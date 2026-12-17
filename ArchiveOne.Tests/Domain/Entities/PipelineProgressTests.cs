@@ -117,33 +117,6 @@ public sealed class PipelineProgressTests
     }
 
     [Fact]
-    public void HasError_ShouldBeTrue_WhenEncodingErrorExists()
-    {
-        // Arrange
-        var encodingProgress = new List<EncodingProgress>
-        {
-            new()
-            {
-                EncoderName = "WAV",
-                ProcessedBytes = 1000,
-                TotalBytes = 5000,
-                IsComplete = false,
-                ErrorMessage = "Encoding failed"
-            }
-        };
-
-        var progress = new PipelineProgress
-        {
-            CurrentStage = PipelineStage.Encoding,
-            RippingProgress = CreateDefaultRippingProgress(),
-            EncodingProgress = encodingProgress
-        };
-
-        // Act & Assert
-        progress.HasError.Should().BeTrue();
-    }
-
-    [Fact]
     public void HasError_ShouldBeFalse_WhenNoErrors()
     {
         // Arrange

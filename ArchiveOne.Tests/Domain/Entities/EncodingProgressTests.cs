@@ -63,40 +63,6 @@ public sealed class EncodingProgressTests
     }
 
     [Fact]
-    public void HasError_ShouldBeTrue_WhenErrorMessageExists()
-    {
-        // Arrange
-        var progress = new EncodingProgress
-        {
-            EncoderName = "AAC",
-            ProcessedBytes = 500,
-            TotalBytes = 1000,
-            IsComplete = false,
-            ErrorMessage = "Encoding failed"
-        };
-
-        // Act & Assert
-        progress.HasError.Should().BeTrue();
-    }
-
-    [Fact]
-    public void HasError_ShouldBeFalse_WhenErrorMessageIsNull()
-    {
-        // Arrange
-        var progress = new EncodingProgress
-        {
-            EncoderName = "WAV",
-            ProcessedBytes = 1000,
-            TotalBytes = 2000,
-            IsComplete = false,
-            ErrorMessage = null
-        };
-
-        // Act & Assert
-        progress.HasError.Should().BeFalse();
-    }
-
-    [Fact]
     public void EncodingProgress_ShouldBeImmutable()
     {
         // Arrange

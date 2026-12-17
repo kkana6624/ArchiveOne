@@ -1,52 +1,52 @@
-# Phase 7 “‡ƒeƒXƒgŒv‰æ
+# Phase 7 çµ±åˆãƒ†ã‚¹ãƒˆè¨ˆç”»
 
-## ?? ŠT—v
-**ì¬“ú**: 2025”N1Œ  
-**‘ÎÛƒtƒF[ƒY**: Phase 7 - ƒ}ƒ‹ƒ`ƒR[ƒfƒbƒNŠg’£  
-**–Ú“I**: •¡”ƒGƒ“ƒR[ƒ_[‚Ì“‡ƒeƒXƒgŒv‰æ
+## ?? æ¦‚è¦
+**ä½œæˆæ—¥**: 2025å¹´1æœˆ  
+**å¯¾è±¡ãƒ•ã‚§ãƒ¼ã‚º**: Phase 7 - ãƒãƒ«ãƒã‚³ãƒ¼ãƒ‡ãƒƒã‚¯æ‹¡å¼µ  
+**ç›®çš„**: è¤‡æ•°ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼ã®çµ±åˆãƒ†ã‚¹ãƒˆè¨ˆç”»
 
 ---
 
-## ? Phase 4‚Åíœ‚µ‚½“‡ƒeƒXƒg
+## ? Phase 4ã§å‰Šé™¤ã—ãŸçµ±åˆãƒ†ã‚¹ãƒˆ
 
-Phase 4‚Ì“‡ƒeƒXƒg‚ÍˆÈ‰º‚Ì——R‚Åíœ‚³‚ê‚Ü‚µ‚½:
+Phase 4ã®çµ±åˆãƒ†ã‚¹ãƒˆã¯ä»¥ä¸‹ã®ç†ç”±ã§å‰Šé™¤ã•ã‚Œã¾ã—ãŸ:
 
-### íœ——R
-1. **”ñŒ»À“I‚ÈƒVƒiƒŠƒI**: “¯‚¶ƒGƒ“ƒR[ƒ_[Œ^‚Ì•¡”ƒCƒ“ƒXƒ^ƒ“ƒX‚ğƒeƒXƒg
-2. **ƒ‚ƒbƒN‚Ì•¡G«**: `SecureRipperService`‚ÌŠ®‘S‚Èƒ‚ƒbƒN‚ª¢“ï
-3. **À‹@ƒeƒXƒg‚Å\•ª**: ƒRƒ“ƒ\[ƒ‹ƒAƒvƒŠƒP[ƒVƒ‡ƒ“‚ÅÀÛ‚Ì“®ìŠm”FÏ‚İ
+### å‰Šé™¤ç†ç”±
+1. **éç¾å®Ÿçš„ãªã‚·ãƒŠãƒªã‚ª**: åŒã˜ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼å‹ã®è¤‡æ•°ã‚¤ãƒ³ã‚¹ã‚¿ãƒ³ã‚¹ã‚’ãƒ†ã‚¹ãƒˆ
+2. **ãƒ¢ãƒƒã‚¯ã®è¤‡é›‘æ€§**: `SecureRipperService`ã®å®Œå…¨ãªãƒ¢ãƒƒã‚¯ãŒå›°é›£
+3. **å®Ÿæ©Ÿãƒ†ã‚¹ãƒˆã§ååˆ†**: ã‚³ãƒ³ã‚½ãƒ¼ãƒ«ã‚¢ãƒ—ãƒªã‚±ãƒ¼ã‚·ãƒ§ãƒ³ã§å®Ÿéš›ã®å‹•ä½œç¢ºèªæ¸ˆã¿
 
-### ”­¶‚µ‚½–â‘è
+### ç™ºç”Ÿã—ãŸå•é¡Œ
 ```csharp
-// –â‘è‚Ì‚ ‚Á‚½ƒeƒXƒgƒR[ƒh
+// å•é¡Œã®ã‚ã£ãŸãƒ†ã‚¹ãƒˆã‚³ãƒ¼ãƒ‰
 var encoder1 = new WavEncoder(...);  // EncoderName = "WAV"
-var encoder2 = new WavEncoder(...);  // EncoderName = "WAV" © d•¡I
+var encoder2 = new WavEncoder(...);  // EncoderName = "WAV" â† é‡è¤‡ï¼
 
-// ProgressAggregator‚ÅƒGƒ‰[
+// ProgressAggregatorã§ã‚¨ãƒ©ãƒ¼
 // ArgumentException: An item with the same key has already been added. Key: WAV
 ```
 
 ---
 
-## ? Phase 7‚ÅÀ‘•‚·‚×‚«“‡ƒeƒXƒg
+## ? Phase 7ã§å®Ÿè£…ã™ã¹ãçµ±åˆãƒ†ã‚¹ãƒˆ
 
-### ƒeƒXƒgí—ª
+### ãƒ†ã‚¹ãƒˆæˆ¦ç•¥
 
-**Œ´‘¥:**
-- ? Œ»À“I‚ÈƒVƒiƒŠƒI‚Ì‚İƒeƒXƒg
-- ? ˆÙ‚È‚éƒGƒ“ƒR[ƒ_[Œ^‚Ì‘g‚İ‡‚í‚¹
-- ? À‹@ƒeƒXƒg‚ğ—Dæ
-- ? ƒ‚ƒbƒN‚ÍÅ¬ŒÀ‚É
+**åŸå‰‡:**
+- ? ç¾å®Ÿçš„ãªã‚·ãƒŠãƒªã‚ªã®ã¿ãƒ†ã‚¹ãƒˆ
+- ? ç•°ãªã‚‹ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼å‹ã®çµ„ã¿åˆã‚ã›
+- ? å®Ÿæ©Ÿãƒ†ã‚¹ãƒˆã‚’å„ªå…ˆ
+- ? ãƒ¢ãƒƒã‚¯ã¯æœ€å°é™ã«
 
 ---
 
-## ?? Phase 7 “‡ƒeƒXƒgƒP[ƒX
+## ?? Phase 7 çµ±åˆãƒ†ã‚¹ãƒˆã‚±ãƒ¼ã‚¹
 
-### 1. ƒ}ƒ‹ƒ`ƒGƒ“ƒR[ƒ_[“‡ƒeƒXƒg
+### 1. ãƒãƒ«ãƒã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼çµ±åˆãƒ†ã‚¹ãƒˆ
 
-#### **Test 1.1: WAV + FLAC “¯ƒGƒ“ƒR[ƒh**
+#### **Test 1.1: WAV + FLAC åŒæ™‚ã‚¨ãƒ³ã‚³ãƒ¼ãƒ‰**
 ```csharp
-// TODO: Phase 7‚ÅÀ‘•
+// TODO: Phase 7ã§å®Ÿè£…
 // ArchiveOne.Tests/Integration/MultiEncoderIntegrationTests.cs
 
 [Fact]
@@ -56,12 +56,12 @@ public async Task RipAndEncode_WavAndFlac_ShouldCreateBothFiles()
     var track = CreateTestTrack();
     
     var wavEncoder = new WavEncoder(logger);
-    var flacEncoder = new FlacEncoder(logger);  // Phase 7‚ÅÀ‘•
+    var flacEncoder = new FlacEncoder(logger);  // Phase 7ã§å®Ÿè£…
     
     var outputPaths = new Dictionary<IEncoder, string>
     {
         [wavEncoder] = "output.wav",
-        [flacEncoder] = "output.flac"  // ˆÙ‚È‚éƒGƒ“ƒR[ƒ_[Œ^
+        [flacEncoder] = "output.flac"  // ç•°ãªã‚‹ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼å‹
     };
     
     // Act
@@ -74,17 +74,17 @@ public async Task RipAndEncode_WavAndFlac_ShouldCreateBothFiles()
 }
 ```
 
-**ŒŸØ€–Ú:**
-- ? —¼ƒtƒ@ƒCƒ‹‚ªì¬‚³‚ê‚é
-- ? ƒtƒ@ƒCƒ‹ƒTƒCƒY‚ª³‚µ‚¢
-- ? ƒwƒbƒ_[‚ª³‚µ‚¢
-- ? i’»•ñ‚ª³‚µ‚¢
+**æ¤œè¨¼é …ç›®:**
+- ? ä¸¡ãƒ•ã‚¡ã‚¤ãƒ«ãŒä½œæˆã•ã‚Œã‚‹
+- ? ãƒ•ã‚¡ã‚¤ãƒ«ã‚µã‚¤ã‚ºãŒæ­£ã—ã„
+- ? ãƒ˜ãƒƒãƒ€ãƒ¼ãŒæ­£ã—ã„
+- ? é€²æ—å ±å‘ŠãŒæ­£ã—ã„
 
 ---
 
-#### **Test 1.2: WAV + FLAC + MP3 “¯ƒGƒ“ƒR[ƒh**
+#### **Test 1.2: WAV + FLAC + MP3 åŒæ™‚ã‚¨ãƒ³ã‚³ãƒ¼ãƒ‰**
 ```csharp
-// TODO: Phase 7‚ÅÀ‘•
+// TODO: Phase 7ã§å®Ÿè£…
 
 [Fact]
 public async Task RipAndEncode_ThreeEncoders_ShouldCreateAllFiles()
@@ -94,7 +94,7 @@ public async Task RipAndEncode_ThreeEncoders_ShouldCreateAllFiles()
     
     var wavEncoder = new WavEncoder(logger);
     var flacEncoder = new FlacEncoder(logger);
-    var mp3Encoder = new Mp3Encoder(logger);  // Phase 7‚ÅÀ‘•
+    var mp3Encoder = new Mp3Encoder(logger);  // Phase 7ã§å®Ÿè£…
     
     var outputPaths = new Dictionary<IEncoder, string>
     {
@@ -114,19 +114,19 @@ public async Task RipAndEncode_ThreeEncoders_ShouldCreateAllFiles()
 }
 ```
 
-**ŒŸØ€–Ú:**
-- ? 3‚Â‚Ìƒtƒ@ƒCƒ‹‚ªì¬‚³‚ê‚é
-- ? "Read Once, Encode Many" ‚ÌÀØ
-- ? •À—ñˆ—‚Ì“®ìŠm”F
-- ? i’»•ñ‚ÌW–ñ
+**æ¤œè¨¼é …ç›®:**
+- ? 3ã¤ã®ãƒ•ã‚¡ã‚¤ãƒ«ãŒä½œæˆã•ã‚Œã‚‹
+- ? "Read Once, Encode Many" ã®å®Ÿè¨¼
+- ? ä¸¦åˆ—å‡¦ç†ã®å‹•ä½œç¢ºèª
+- ? é€²æ—å ±å‘Šã®é›†ç´„
 
 ---
 
-### 2. ƒGƒ“ƒR[ƒ_[İ’è‚Ì“‡ƒeƒXƒg
+### 2. ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼è¨­å®šã®çµ±åˆãƒ†ã‚¹ãƒˆ
 
-#### **Test 2.1: FLACˆ³kƒŒƒxƒ‹‚ÌŒŸØ**
+#### **Test 2.1: FLACåœ§ç¸®ãƒ¬ãƒ™ãƒ«ã®æ¤œè¨¼**
 ```csharp
-// TODO: Phase 7‚ÅÀ‘•
+// TODO: Phase 7ã§å®Ÿè£…
 
 [Fact]
 public async Task FlacEncoder_CompressionLevel_ShouldAffectFileSize()
@@ -150,9 +150,9 @@ public async Task FlacEncoder_CompressionLevel_ShouldAffectFileSize()
 
 ---
 
-#### **Test 2.2: MP3ƒrƒbƒgƒŒ[ƒg‚ÌŒŸØ**
+#### **Test 2.2: MP3ãƒ“ãƒƒãƒˆãƒ¬ãƒ¼ãƒˆã®æ¤œè¨¼**
 ```csharp
-// TODO: Phase 7‚ÅÀ‘•
+// TODO: Phase 7ã§å®Ÿè£…
 
 [Fact]
 public async Task Mp3Encoder_Bitrate_ShouldAffectFileSize()
@@ -176,23 +176,23 @@ public async Task Mp3Encoder_Bitrate_ShouldAffectFileSize()
 
 ---
 
-### 3. ƒGƒ‰[ƒnƒ“ƒhƒŠƒ“ƒO‚Ì“‡ƒeƒXƒg
+### 3. ã‚¨ãƒ©ãƒ¼ãƒãƒ³ãƒ‰ãƒªãƒ³ã‚°ã®çµ±åˆãƒ†ã‚¹ãƒˆ
 
-#### **Test 3.1: 1‚Â‚ÌƒGƒ“ƒR[ƒ_[‚ª¸”s‚µ‚Ä‚à‘¼‚ÍŒp‘±**
+#### **Test 3.1: 1ã¤ã®ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼ãŒå¤±æ•—ã—ã¦ã‚‚ä»–ã¯ç¶™ç¶š**
 ```csharp
-// TODO: Phase 7‚ÅÀ‘•
+// TODO: Phase 7ã§å®Ÿè£…
 
 [Fact]
 public async Task RipAndEncode_OneEncoderFails_OthersShouldContinue()
 {
-    // Œ»İ‚ÌÀ‘•‚Å‚Í1‚Â¸”s‚·‚é‚Æ‘S‘Ì‚ª’â~‚·‚é
-    // Phase 7‚ÅuƒxƒXƒgƒGƒtƒH[ƒgvƒ‚[ƒh‚ğÀ‘•‚·‚éê‡‚ÌƒeƒXƒg
+    // ç¾åœ¨ã®å®Ÿè£…ã§ã¯1ã¤å¤±æ•—ã™ã‚‹ã¨å…¨ä½“ãŒåœæ­¢ã™ã‚‹
+    // Phase 7ã§ã€Œãƒ™ã‚¹ãƒˆã‚¨ãƒ•ã‚©ãƒ¼ãƒˆã€ãƒ¢ãƒ¼ãƒ‰ã‚’å®Ÿè£…ã™ã‚‹å ´åˆã®ãƒ†ã‚¹ãƒˆ
     
     // Arrange
     var track = CreateTestTrack();
     
     var wavEncoder = new WavEncoder(logger);
-    var flacEncoder = CreateFailingEncoder();  // í‚É¸”s‚·‚éƒ‚ƒbƒN
+    var flacEncoder = CreateFailingEncoder();  // å¸¸ã«å¤±æ•—ã™ã‚‹ãƒ¢ãƒƒã‚¯
     
     var outputPaths = new Dictionary<IEncoder, string>
     {
@@ -204,23 +204,23 @@ public async Task RipAndEncode_OneEncoderFails_OthersShouldContinue()
     var result = await pipeline.RipAndEncodeTrackAsync(
         track, 
         outputPaths,
-        failureMode: FailureMode.BestEffort  // Phase 7‚ÅÀ‘•—\’è
+        failureMode: FailureMode.BestEffort  // Phase 7ã§å®Ÿè£…äºˆå®š
     );
     
     // Assert
-    result.IsSuccess.Should().BeFalse();  // ‘S‘Ì‚Æ‚µ‚Ä‚Í¸”s
-    File.Exists("output.wav").Should().BeTrue();  // WAV‚Í¬Œ÷
-    File.Exists("output.flac").Should().BeFalse();  // FLAC‚Í¸”s
+    result.IsSuccess.Should().BeFalse();  // å…¨ä½“ã¨ã—ã¦ã¯å¤±æ•—
+    File.Exists("output.wav").Should().BeTrue();  // WAVã¯æˆåŠŸ
+    File.Exists("output.flac").Should().BeFalse();  // FLACã¯å¤±æ•—
 }
 ```
 
 ---
 
-### 4. ƒpƒtƒH[ƒ}ƒ“ƒXƒeƒXƒg
+### 4. ãƒ‘ãƒ•ã‚©ãƒ¼ãƒãƒ³ã‚¹ãƒ†ã‚¹ãƒˆ
 
-#### **Test 4.1: ‘å‚«‚Èƒgƒ‰ƒbƒN‚Ìˆ—**
+#### **Test 4.1: å¤§ããªãƒˆãƒ©ãƒƒã‚¯ã®å‡¦ç†**
 ```csharp
-// TODO: Phase 7‚ÅÀ‘•
+// TODO: Phase 7ã§å®Ÿè£…
 
 [Fact]
 public async Task RipAndEncode_LargeTrack_ShouldCompleteWithinTimeout()
@@ -230,7 +230,7 @@ public async Task RipAndEncode_LargeTrack_ShouldCompleteWithinTimeout()
     {
         Number = 1,
         StartFrame = 0,
-        EndFrame = 20000,  // –ñ5•ª‚Ìƒgƒ‰ƒbƒN
+        EndFrame = 20000,  // ç´„5åˆ†ã®ãƒˆãƒ©ãƒƒã‚¯
         Type = TrackType.Audio
     };
     
@@ -245,7 +245,7 @@ public async Task RipAndEncode_LargeTrack_ShouldCompleteWithinTimeout()
     
     // Act
     var result = await pipeline.RipAndEncodeTrackAsync(largeTrack, outputPaths)
-        .WaitAsync(TimeSpan.FromMinutes(10));  // ƒ^ƒCƒ€ƒAƒEƒgİ’è
+        .WaitAsync(TimeSpan.FromMinutes(10));  // ã‚¿ã‚¤ãƒ ã‚¢ã‚¦ãƒˆè¨­å®š
     
     // Assert
     result.IsSuccess.Should().BeTrue();
@@ -254,21 +254,21 @@ public async Task RipAndEncode_LargeTrack_ShouldCompleteWithinTimeout()
 
 ---
 
-## ?? À‘•ƒKƒCƒhƒ‰ƒCƒ“
+## ?? å®Ÿè£…ã‚¬ã‚¤ãƒ‰ãƒ©ã‚¤ãƒ³
 
-### Phase 7‚Å‚ÌÀ‘•‚Ì’ˆÓ“_
+### Phase 7ã§ã®å®Ÿè£…æ™‚ã®æ³¨æ„ç‚¹
 
-#### **1. ƒeƒXƒgƒf[ƒ^‚Ì€”õ**
+#### **1. ãƒ†ã‚¹ãƒˆãƒ‡ãƒ¼ã‚¿ã®æº–å‚™**
 ```csharp
-// ÀÛ‚ÌCD‚©‚ç¬‚³‚Èƒgƒ‰ƒbƒN‚ğ“Ç‚İæ‚Á‚ÄƒeƒXƒgƒf[ƒ^‚Æ‚µ‚Ä•Û‘¶
-// ‚Ü‚½‚ÍA‡¬‰¹ºƒf[ƒ^‚ğ¶¬
+// å®Ÿéš›ã®CDã‹ã‚‰å°ã•ãªãƒˆãƒ©ãƒƒã‚¯ã‚’èª­ã¿å–ã£ã¦ãƒ†ã‚¹ãƒˆãƒ‡ãƒ¼ã‚¿ã¨ã—ã¦ä¿å­˜
+// ã¾ãŸã¯ã€åˆæˆéŸ³å£°ãƒ‡ãƒ¼ã‚¿ã‚’ç”Ÿæˆ
 
 private static byte[] CreateTestAudioData(int sectors)
 {
-    // CD-DAŒ`®‚Ì‰¹ºƒf[ƒ^‚ğ¶¬
+    // CD-DAå½¢å¼ã®éŸ³å£°ãƒ‡ãƒ¼ã‚¿ã‚’ç”Ÿæˆ
     var data = new byte[sectors * 2352];
     
-    // ƒTƒCƒ“”g‚ğ¶¬iƒeƒXƒg—pj
+    // ã‚µã‚¤ãƒ³æ³¢ã‚’ç”Ÿæˆï¼ˆãƒ†ã‚¹ãƒˆç”¨ï¼‰
     for (int i = 0; i < data.Length / 2; i++)
     {
         short sample = (short)(Math.Sin(i / 100.0) * 32767);
@@ -280,35 +280,35 @@ private static byte[] CreateTestAudioData(int sectors)
 }
 ```
 
-#### **2. ƒ‚ƒbƒN‚Ìg—p**
+#### **2. ãƒ¢ãƒƒã‚¯ã®ä½¿ç”¨**
 ```csharp
-// CDƒhƒ‰ƒCƒu‚Ìƒ‚ƒbƒN‚ÍÅ¬ŒÀ‚É
-// ‰Â”\‚ÈŒÀ‚èÀÛ‚ÌƒRƒ“ƒ|[ƒlƒ“ƒg‚ğg—p
+// CDãƒ‰ãƒ©ã‚¤ãƒ–ã®ãƒ¢ãƒƒã‚¯ã¯æœ€å°é™ã«
+// å¯èƒ½ãªé™ã‚Šå®Ÿéš›ã®ã‚³ãƒ³ãƒãƒ¼ãƒãƒ³ãƒˆã‚’ä½¿ç”¨
 
-// OK: ƒŠƒbƒsƒ“ƒO•”•ª‚Ì‚İƒ‚ƒbƒN
+// OK: ãƒªãƒƒãƒ”ãƒ³ã‚°éƒ¨åˆ†ã®ã¿ãƒ¢ãƒƒã‚¯
 var mockDrive = Substitute.For<ICdDrive>();
 mockDrive.ReadSectorsAsync(...)
     .Returns(testAudioData);
 
 var ripper = new SecureRipperService(mockDrive, logger);
 
-// NG: ƒGƒ“ƒR[ƒ_[‚ğƒ‚ƒbƒN‚µ‚È‚¢iÀÛ‚ÌƒGƒ“ƒR[ƒ_[‚ğg—pj
-var encoder = new WavEncoder(logger);  // À•¨‚ğg—p
+// NG: ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼ã‚’ãƒ¢ãƒƒã‚¯ã—ãªã„ï¼ˆå®Ÿéš›ã®ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼ã‚’ä½¿ç”¨ï¼‰
+var encoder = new WavEncoder(logger);  // å®Ÿç‰©ã‚’ä½¿ç”¨
 ```
 
-#### **3. ƒtƒ@ƒCƒ‹ŒŸØ**
+#### **3. ãƒ•ã‚¡ã‚¤ãƒ«æ¤œè¨¼**
 ```csharp
-// ƒGƒ“ƒR[ƒh‚³‚ê‚½ƒtƒ@ƒCƒ‹‚ğŒŸØ
+// ã‚¨ãƒ³ã‚³ãƒ¼ãƒ‰ã•ã‚ŒãŸãƒ•ã‚¡ã‚¤ãƒ«ã‚’æ¤œè¨¼
 
 private static void VerifyWavFile(string path)
 {
     var bytes = File.ReadAllBytes(path);
     
-    // RIFFƒwƒbƒ_[ŒŸØ
+    // RIFFãƒ˜ãƒƒãƒ€ãƒ¼æ¤œè¨¼
     Encoding.ASCII.GetString(bytes, 0, 4).Should().Be("RIFF");
     Encoding.ASCII.GetString(bytes, 8, 4).Should().Be("WAVE");
     
-    // ƒf[ƒ^ƒTƒCƒYŒŸØ
+    // ãƒ‡ãƒ¼ã‚¿ã‚µã‚¤ã‚ºæ¤œè¨¼
     var dataSize = BitConverter.ToInt32(bytes, 40);
     dataSize.Should().BeGreaterThan(0);
 }
@@ -317,56 +317,56 @@ private static void VerifyFlacFile(string path)
 {
     var bytes = File.ReadAllBytes(path);
     
-    // fLaCƒ}[ƒJ[ŒŸØ
+    // fLaCãƒãƒ¼ã‚«ãƒ¼æ¤œè¨¼
     Encoding.ASCII.GetString(bytes, 0, 4).Should().Be("fLaC");
 }
 ```
 
 ---
 
-## ?? ƒeƒXƒgƒJƒoƒŒƒbƒW–Ú•W
+## ?? ãƒ†ã‚¹ãƒˆã‚«ãƒãƒ¬ãƒƒã‚¸ç›®æ¨™
 
-| ƒJƒeƒSƒŠ | Phase 4 | Phase 7–Ú•W |
+| ã‚«ãƒ†ã‚´ãƒª | Phase 4 | Phase 7ç›®æ¨™ |
 |---------|---------|------------|
-| ’P‘ÌƒeƒXƒg | 105ƒeƒXƒg | 150ƒeƒXƒg |
-| “‡ƒeƒXƒg | 0ƒeƒXƒg | 10-15ƒeƒXƒg |
-| À‹@ƒeƒXƒg | 1ƒeƒXƒg | 1ƒeƒXƒg |
-| **‡Œv** | **106ƒeƒXƒg** | **160-165ƒeƒXƒg** |
+| å˜ä½“ãƒ†ã‚¹ãƒˆ | 105ãƒ†ã‚¹ãƒˆ | 150ãƒ†ã‚¹ãƒˆ |
+| çµ±åˆãƒ†ã‚¹ãƒˆ | 0ãƒ†ã‚¹ãƒˆ | 10-15ãƒ†ã‚¹ãƒˆ |
+| å®Ÿæ©Ÿãƒ†ã‚¹ãƒˆ | 1ãƒ†ã‚¹ãƒˆ | 1ãƒ†ã‚¹ãƒˆ |
+| **åˆè¨ˆ** | **106ãƒ†ã‚¹ãƒˆ** | **160-165ãƒ†ã‚¹ãƒˆ** |
 
 ---
 
-## ?? Phase 7À‘•ƒ`ƒFƒbƒNƒŠƒXƒg
+## ?? Phase 7å®Ÿè£…ãƒã‚§ãƒƒã‚¯ãƒªã‚¹ãƒˆ
 
-### “‡ƒeƒXƒgÀ‘•‘O
-- [ ] FlacEncoderÀ‘•Š®—¹
-- [ ] Mp3EncoderÀ‘•Š®—¹
-- [ ] ŠeƒGƒ“ƒR[ƒ_[‚Ì’P‘ÌƒeƒXƒgŠ®—¹
+### çµ±åˆãƒ†ã‚¹ãƒˆå®Ÿè£…å‰
+- [ ] FlacEncoderå®Ÿè£…å®Œäº†
+- [ ] Mp3Encoderå®Ÿè£…å®Œäº†
+- [ ] å„ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼ã®å˜ä½“ãƒ†ã‚¹ãƒˆå®Œäº†
 
-### “‡ƒeƒXƒgÀ‘•
-- [ ] ƒeƒXƒgƒf[ƒ^¶¬ƒ†[ƒeƒBƒŠƒeƒBì¬
-- [ ] ƒ}ƒ‹ƒ`ƒGƒ“ƒR[ƒ_[“‡ƒeƒXƒg (3-5ƒeƒXƒg)
-- [ ] ƒGƒ“ƒR[ƒ_[İ’èƒeƒXƒg (2-3ƒeƒXƒg)
-- [ ] ƒGƒ‰[ƒnƒ“ƒhƒŠƒ“ƒOƒeƒXƒg (2-3ƒeƒXƒg)
-- [ ] ƒpƒtƒH[ƒ}ƒ“ƒXƒeƒXƒg (2-3ƒeƒXƒg)
+### çµ±åˆãƒ†ã‚¹ãƒˆå®Ÿè£…
+- [ ] ãƒ†ã‚¹ãƒˆãƒ‡ãƒ¼ã‚¿ç”Ÿæˆãƒ¦ãƒ¼ãƒ†ã‚£ãƒªãƒ†ã‚£ä½œæˆ
+- [ ] ãƒãƒ«ãƒã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼çµ±åˆãƒ†ã‚¹ãƒˆ (3-5ãƒ†ã‚¹ãƒˆ)
+- [ ] ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼è¨­å®šãƒ†ã‚¹ãƒˆ (2-3ãƒ†ã‚¹ãƒˆ)
+- [ ] ã‚¨ãƒ©ãƒ¼ãƒãƒ³ãƒ‰ãƒªãƒ³ã‚°ãƒ†ã‚¹ãƒˆ (2-3ãƒ†ã‚¹ãƒˆ)
+- [ ] ãƒ‘ãƒ•ã‚©ãƒ¼ãƒãƒ³ã‚¹ãƒ†ã‚¹ãƒˆ (2-3ãƒ†ã‚¹ãƒˆ)
 
-### ŒŸØ
-- [ ] ‘SƒeƒXƒg¬Œ÷
-- [ ] À‹@ƒeƒXƒg¬Œ÷
-- [ ] ƒhƒLƒ…ƒƒ“ƒgXV
+### æ¤œè¨¼
+- [ ] å…¨ãƒ†ã‚¹ãƒˆæˆåŠŸ
+- [ ] å®Ÿæ©Ÿãƒ†ã‚¹ãƒˆæˆåŠŸ
+- [ ] ãƒ‰ã‚­ãƒ¥ãƒ¡ãƒ³ãƒˆæ›´æ–°
 
 ---
 
-## ?? ‚Ü‚Æ‚ß
+## ?? ã¾ã¨ã‚
 
-**Phase 4‚ÌŒˆ’è:**
-- ? ”ñŒ»À“I‚È“‡ƒeƒXƒg‚Ííœ
-- ? ’P‘ÌƒeƒXƒg105ŒÂ‚Å\•ª‚ÈƒJƒoƒŒƒbƒW
-- ? À‹@ƒeƒXƒgiƒRƒ“ƒ\[ƒ‹ƒAƒvƒŠj‚Å“®ìŠm”F
+**Phase 4ã®æ±ºå®š:**
+- ? éç¾å®Ÿçš„ãªçµ±åˆãƒ†ã‚¹ãƒˆã¯å‰Šé™¤
+- ? å˜ä½“ãƒ†ã‚¹ãƒˆ105å€‹ã§ååˆ†ãªã‚«ãƒãƒ¬ãƒƒã‚¸
+- ? å®Ÿæ©Ÿãƒ†ã‚¹ãƒˆï¼ˆã‚³ãƒ³ã‚½ãƒ¼ãƒ«ã‚¢ãƒ—ãƒªï¼‰ã§å‹•ä½œç¢ºèª
 
-**Phase 7‚ÌŒv‰æ:**
-- ? Œ»À“I‚ÈƒVƒiƒŠƒI‚Ì‚İƒeƒXƒg
-- ? ˆÙ‚È‚éƒGƒ“ƒR[ƒ_[Œ^‚Ì‘g‚İ‡‚í‚¹
-- ? ÀÛ‚ÌƒGƒ“ƒR[ƒ_[‚ğg—p
-- ? 10-15‚Ì“‡ƒeƒXƒg’Ç‰Á
+**Phase 7ã®è¨ˆç”»:**
+- ? ç¾å®Ÿçš„ãªã‚·ãƒŠãƒªã‚ªã®ã¿ãƒ†ã‚¹ãƒˆ
+- ? ç•°ãªã‚‹ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼å‹ã®çµ„ã¿åˆã‚ã›
+- ? å®Ÿéš›ã®ã‚¨ãƒ³ã‚³ãƒ¼ãƒ€ãƒ¼ã‚’ä½¿ç”¨
+- ? 10-15ã®çµ±åˆãƒ†ã‚¹ãƒˆè¿½åŠ 
 
-**À‘•€”õŠ®—¹I** ??
+**å®Ÿè£…æº–å‚™å®Œäº†ï¼** ??

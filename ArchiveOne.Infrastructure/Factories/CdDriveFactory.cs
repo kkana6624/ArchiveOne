@@ -13,13 +13,6 @@ public sealed class CdDriveFactory : ICdDriveFactory
     private readonly ILoggerFactory? _loggerFactory;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="CdDriveFactory"/> class without logging.
-    /// </summary>
-    public CdDriveFactory()
-    {
-    }
-
-    /// <summary>
     /// Initializes a new instance of the <see cref="CdDriveFactory"/> class.
     /// </summary>
     /// <param name="loggerFactory">Logger factory used to create loggers for the drives, or null for no logging.</param>
