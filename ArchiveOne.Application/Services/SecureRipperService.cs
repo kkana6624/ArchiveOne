@@ -48,7 +48,7 @@ public sealed class SecureRipperService : ISecureRipperService
             );
         }
 
-        var strategy = await SelectStrategyAsync(cancellationToken);
+        var (strategy, supportsC2) = await SelectStrategyAsync(cancellationToken);
 
         // Log ripping start
         _logger.LogInformation("Starting secure ripping for Track {TrackNumber}", track.Number);
@@ -58,7 +58,6 @@ public sealed class SecureRipperService : ISecureRipperService
             startSector, endSector, totalSectors);
 
         // Report initial progress
-        bool supportsC2 = strategy is C2RippingStrategy; // Simplified check
         ReportProgress(progress, 0, totalSectors, 0, 0, supportsC2, strategy.Name);
 
         var audioData = new List<byte>(totalSectors * BytesPerSector);
@@ -79,10 +78,24 @@ public sealed class SecureRipperService : ISecureRipperService
             {
                 _logger.LogError("Failed to read sectors {StartSector}-{EndSector}: {Error}",
                     sector, sector + remainingSectors - 1, result.Error!.Value.Message);
-                return result;
+                return Result<byte[]>.Failure(result.Error.Value);
             }
 
-            audioData.AddRange(result.Value);
+            var chunk = result.Value.Data;
+            retryCount += result.Value.RetryCount;
+            errorCount += result.Value.ErrorCount;
+
+            // Verify chunk size: a short chunk would silently drop audio
+            var expectedChunkSize = remainingSectors * BytesPerSector;
+            if (chunk.Length != expectedChunkSize)
+            {
+                _logger.LogError("Incomplete audio read at sector {Sector}: expected {Expected} bytes, got {Actual}",
+                    sector, expectedChunkSize, chunk.Length);
+                return Result<byte[]>.Failure(new Error(ErrorCodes.ReadError,
+                    $"Incomplete audio read at sector {sector}: expected {expectedChunkSize} bytes, got {chunk.Length}"));
+            }
+
+            audioData.AddRange(chunk);
 
             // Report progress
             int currentSector = sector - startSector + remainingSectors;
@@ -119,7 +132,7 @@ public sealed class SecureRipperService : ISecureRipperService
             throw new InvalidOperationException("Invalid track: end sector must be greater than start sector");
         }
 
-        var strategy = await SelectStrategyAsync(cancellationToken);
+        var (strategy, supportsC2) = await SelectStrategyAsync(cancellationToken);
 
         // Log ripping start
         _logger.LogInformation("Starting streaming rip for Track {TrackNumber}", track.Number);
@@ -130,7 +143,6 @@ public sealed class SecureRipperService : ISecureRipperService
         _logger.LogInformation("Expected total bytes: {TotalBytes} bytes", totalSectors * BytesPerSector);
 
         // Report initial progress
-        bool supportsC2 = strategy is C2RippingStrategy;
         ReportProgress(progress, 0, totalSectors, 0, 0, supportsC2, strategy.Name);
 
         int errorCount = 0;
@@ -155,22 +167,26 @@ public sealed class SecureRipperService : ISecureRipperService
             {
                 _logger.LogError("Failed to read sectors {StartSector}-{EndSector}: {Error}",
                     sector, sector + remainingSectors - 1, result.Error!.Value.Message);
-                throw new InvalidOperationException($"Failed to read sectors: {result.Error.Value.Message}");
+                // Carry the original error (code included) to the pipeline
+                throw new SecureRipException(result.Error.Value);
             }
+
+            var chunk = result.Value.Data;
+            retryCount += result.Value.RetryCount;
+            errorCount += result.Value.ErrorCount;
 
             // Verify chunk size
             var expectedChunkSize = remainingSectors * BytesPerSector;
-            if (result.Value.Length != expectedChunkSize)
+            if (chunk.Length != expectedChunkSize)
             {
-                _logger.LogWarning("Chunk size mismatch: expected {Expected} bytes, got {Actual} bytes " +
-                    "(sectors {Start}-{End})",
-                    expectedChunkSize, result.Value.Length, sector, sector + remainingSectors - 1);
+                throw new SecureRipException(new Error(ErrorCodes.ReadError,
+                    $"Incomplete audio read at sector {sector}: expected {expectedChunkSize} bytes, got {chunk.Length}"));
             }
 
-            totalBytesRead += result.Value.Length;
+            totalBytesRead += chunk.Length;
 
             // Yield the chunk immediately
-            yield return new ReadOnlyMemory<byte>(result.Value);
+            yield return new ReadOnlyMemory<byte>(chunk);
 
             processedSectors += remainingSectors;
 
@@ -178,7 +194,7 @@ public sealed class SecureRipperService : ISecureRipperService
             ReportProgress(progress, processedSectors, totalSectors, errorCount, retryCount, supportsC2, strategy.Name);
 
             _logger.LogTrace("Streamed chunk: sectors {Start}-{End} ({Count} sectors, {Bytes} bytes, total: {TotalBytes} bytes)",
-                sector, sector + remainingSectors - 1, remainingSectors, result.Value.Length, totalBytesRead);
+                sector, sector + remainingSectors - 1, remainingSectors, chunk.Length, totalBytesRead);
         }
 
         // Log completion
@@ -191,21 +207,24 @@ public sealed class SecureRipperService : ISecureRipperService
         var expectedTotalBytes = totalSectors * BytesPerSector;
         if (totalBytesRead != expectedTotalBytes)
         {
-            _logger.LogWarning("Total bytes mismatch: expected {Expected}, got {Actual}",
+            _logger.LogError("Total bytes mismatch: expected {Expected}, got {Actual}",
                 expectedTotalBytes, totalBytesRead);
+            throw new SecureRipException(new Error(ErrorCodes.ReadError,
+                $"Incomplete audio read for Track {track.Number}: expected {expectedTotalBytes} bytes, got {totalBytesRead}"));
         }
     }
 
-    private async Task<IRippingStrategy> SelectStrategyAsync(CancellationToken cancellationToken)
+    private async Task<(IRippingStrategy Strategy, bool SupportsC2)> SelectStrategyAsync(CancellationToken cancellationToken)
     {
          bool supportsC2 = await _drive.SupportsC2Async(cancellationToken);
 
          if (supportsC2)
          {
-             return new C2RippingStrategy(_drive);
+             // C2RippingStrategy is not implemented yet (it always fails), so never select it.
+             _logger.LogInformation("Drive reports C2 support, but C2 strategy is not implemented; using Multiple-Read Verification");
          }
 
-         return new MultiReadRippingStrategy(_drive, _logger, _config);
+         return (new MultiReadRippingStrategy(_drive, _logger, _config), supportsC2);
     }
 
     /// <summary>

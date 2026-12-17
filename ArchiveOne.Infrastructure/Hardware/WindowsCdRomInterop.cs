@@ -168,15 +168,15 @@ internal sealed class WindowsCdRomInterop : IDisposable
                         $"No data returned: StartSector={startSector}, Count={sectorCount}");
             }
 
-            // Copy data to managed buffer
-            Marshal.Copy(bufferPtr, buffer, 0, (int)bytesReturned);
-
+            // A short read must never be treated as success: missing audio would be silently dropped.
             if (bytesReturned < expectedBytes)
             {
-                var trimmedBuffer = new byte[bytesReturned];
-                Array.Copy(buffer, trimmedBuffer, bytesReturned);
-                return trimmedBuffer;
+                return new Error(ErrorCodes.ReadError,
+                        $"Short read: StartSector={startSector}, Requested={expectedBytes} bytes, Actual={bytesReturned} bytes");
             }
+
+            // Copy data to managed buffer
+            Marshal.Copy(bufferPtr, buffer, 0, expectedBytes);
 
             return buffer;
         }

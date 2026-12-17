@@ -73,7 +73,10 @@ public sealed class MetadataService : IMetadataService
             var metadata = new TrackMetadata
             {
                 Title = recording.Title,
-                Artist = release.Artist,
+                Artist = string.IsNullOrWhiteSpace(recording.Artist) ? release.Artist : recording.Artist,
+                DiscNumber = recording.DiscNumber,
+                TotalDiscs = release.TotalDiscs,
+                Isrc = recording.Isrc,
                 Album = release.Title,
                 AlbumArtist = release.Artist,
                 TrackNumber = track.Number,

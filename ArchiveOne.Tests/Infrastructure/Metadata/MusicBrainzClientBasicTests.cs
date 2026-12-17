@@ -16,13 +16,14 @@ namespace ArchiveOne.Tests.Infrastructure.Metadata;
 public class MusicBrainzClientBasicTests
 {
     [Fact]
-    public void Constructor_ShouldSetCorrectUserAgent()
+    public void Constructor_ShouldPreserveConfiguredUserAgent()
     {
         // Arrange
         var httpClient = new HttpClient();
         var logger = Substitute.For<ILogger<MusicBrainzClient>>();
 
         // Act
+        httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("ArchiveOne-Tests/1.0");
         var client = new MusicBrainzClient(httpClient, logger);
 
         // Assert

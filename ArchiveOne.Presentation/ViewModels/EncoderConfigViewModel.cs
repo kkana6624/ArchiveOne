@@ -1,5 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using ArchiveOne.Infrastructure.Encoders;
+using ArchiveOne.Presentation.Services;
 using AppMp3Mode = ArchiveOne.Application.Enums.Mp3EncodingMode;
 
 namespace ArchiveOne.Presentation.ViewModels;
@@ -9,43 +9,45 @@ namespace ArchiveOne.Presentation.ViewModels;
 /// </summary>
 public partial class EncoderConfigViewModel : ObservableObject
 {
+    public string EnabledAutomationId => $"Enable{EncoderName}";
+    public string SettingsAutomationId => $"Settings{EncoderName}";
     [ObservableProperty]
-    private bool _isEnabled;
+    public partial bool IsEnabled { get; set; }
 
     [ObservableProperty]
-    private string _encoderName = string.Empty;
+    public partial string EncoderName { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _description = string.Empty;
+    public partial string Description { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private string _fileExtension = string.Empty;
+    public partial string FileExtension { get; set; } = string.Empty;
 
     [ObservableProperty]
-    private bool _hasSettings;
+    public partial bool HasSettings { get; set; }
 
     [ObservableProperty]
-    private bool _isSettingsExpanded;
+    public partial bool IsSettingsExpanded { get; set; }
 
     // FLAC-specific settings
     [ObservableProperty]
-    private int _flacCompressionLevel = 5;
+    public partial int FlacCompressionLevel { get; set; } = 5;
 
     [ObservableProperty]
-    private bool _flacVerifyEncoding = true;
+    public partial bool FlacVerifyEncoding { get; set; } = true;
 
     // MP3-specific settings
     [ObservableProperty]
-    private AppMp3Mode _mp3Mode = AppMp3Mode.CBR;
+    public partial AppMp3Mode Mp3Mode { get; set; } = AppMp3Mode.CBR;
 
     [ObservableProperty]
-    private int _mp3Bitrate = 320;
+    public partial int Mp3Bitrate { get; set; } = 320;
 
     [ObservableProperty]
-    private int _mp3VbrQuality = 2;
+    public partial int Mp3VbrQuality { get; set; } = 2;
 
     [ObservableProperty]
-    private bool _mp3UsePreset = true;
+    public partial bool Mp3UsePreset { get; set; } = true;
 
     /// <summary>
     /// Gets or sets the MP3 bitrate index for ComboBox binding (0=128, 1=192, 2=256, 3=320).
@@ -232,46 +234,6 @@ public partial class EncoderConfigViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Creates a FlacEncoderOptions from current settings.
-    /// </summary>
-    public FlacEncoderOptions CreateFlacOptions()
-    {
-        return new FlacEncoderOptions
-        {
-            CompressionLevel = FlacCompressionLevel,
-            VerifyEncoding = FlacVerifyEncoding
-        };
-    }
-
-    /// <summary>
-    /// Creates a Mp3EncoderOptions from current settings.
-    /// </summary>
-    public Mp3EncoderOptions CreateMp3Options()
-    {
-        return new Mp3EncoderOptions
-        {
-            Mode = ConvertToInfrastructureMode(Mp3Mode),
-            Bitrate = Mp3Bitrate,
-            VbrQuality = Mp3VbrQuality,
-            UsePreset = Mp3UsePreset
-        };
-    }
-
-    /// <summary>
-    /// Converts Application Mp3EncodingMode to Infrastructure Mp3EncodingMode.
-    /// </summary>
-    private static Infrastructure.Encoders.Mp3EncodingMode ConvertToInfrastructureMode(AppMp3Mode mode)
-    {
-        return mode switch
-        {
-            AppMp3Mode.CBR => Infrastructure.Encoders.Mp3EncodingMode.CBR,
-            AppMp3Mode.VBR => Infrastructure.Encoders.Mp3EncodingMode.VBR,
-            AppMp3Mode.ABR => Infrastructure.Encoders.Mp3EncodingMode.ABR,
-            _ => Infrastructure.Encoders.Mp3EncodingMode.CBR
-        };
-    }
-
-    /// <summary>
     /// Creates a pre-configured WAV encoder configuration.
     /// </summary>
     public static EncoderConfigViewModel CreateWavConfig()
@@ -279,7 +241,7 @@ public partial class EncoderConfigViewModel : ObservableObject
         return new EncoderConfigViewModel
         {
             EncoderName = "WAV",
-            Description = "Uncompressed PCM",
+            Description = UiText.Get("WavDescription"),
             FileExtension = ".wav",
             IsEnabled = true,
             HasSettings = false
@@ -294,7 +256,7 @@ public partial class EncoderConfigViewModel : ObservableObject
         return new EncoderConfigViewModel
         {
             EncoderName = "FLAC",
-            Description = "Lossless Compression",
+            Description = UiText.Get("FlacDescription"),
             FileExtension = ".flac",
             IsEnabled = true,
             HasSettings = true,
@@ -311,7 +273,7 @@ public partial class EncoderConfigViewModel : ObservableObject
         return new EncoderConfigViewModel
         {
             EncoderName = "MP3",
-            Description = "Lossy Compression",
+            Description = UiText.Get("Mp3Description"),
             FileExtension = ".mp3",
             IsEnabled = false, // Disabled by default
             HasSettings = true,

@@ -130,7 +130,7 @@ public sealed class RipDiscUseCaseTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_ShouldCleanup_WhenEncoderFails()
+    public async Task ExecuteAsync_ShouldPreserveExistingOutput_WhenDestinationExists()
     {
         // Arrange
         var driveInfo = new CdDriveInfo("D:", "Test Drive");
@@ -165,6 +165,51 @@ public sealed class RipDiscUseCaseTests
         // RippingPipeline catches and returns failure. UseCase receives failure.
         // UseCase sees failure and calls DeleteIncompleteFilesAsync.
 
-        await _fileStorageService.Received(1).DeleteFileAsync(expectedOutputFile);
+        await _fileStorageService.DidNotReceive().DeleteFileAsync(Arg.Any<string>());
+        await _encoder.DidNotReceive().BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldFailAndDeleteTemporaryOutput_WhenDriveReturnsShortBuffer()
+    {
+        // Arrange
+        var driveInfo = new CdDriveInfo("D:", "Test Drive");
+        var tracks = new List<Track>
+        {
+            Track.Create(1, 0, 100, TrackType.Audio).Value
+        };
+        var settings = new List<EncoderSettings>
+        {
+            new("WAV", ".wav")
+        };
+        var outputDir = "/tmp/output";
+
+        _drive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+        _drive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Success(new byte[2352])); // always one sector, regardless of request
+
+        var encoderStream = Substitute.For<IEncoderStream>();
+        encoderStream.WriteAsync(Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<IProgress<EncodingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        encoderStream.CompleteAsync(Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+
+        _encoder.EncoderName.Returns("WAV");
+        _encoder.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(Result<IEncoderStream>.Success(encoderStream));
+
+        // Temporary outputs (".01-<guid>.wav") exist; the archive destination does not.
+        _fileStorageService.ExistsAsync(Arg.Is<string>(p => Path.GetFileName(p).StartsWith(".01-")))
+            .Returns(true);
+
+        // Act
+        var result = await _useCase.ExecuteAsync(driveInfo, tracks, settings, outputDir, null, CancellationToken.None);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        await encoderStream.DidNotReceive().CompleteAsync(Arg.Any<CancellationToken>());
+        await _fileStorageService.Received().DeleteFileAsync(
+            Arg.Is<string>(p => Path.GetFileName(p).StartsWith(".01-") && p.EndsWith(".wav")));
+        await _fileStorageService.DidNotReceive().MoveFileAsync(Arg.Any<string>(), Arg.Any<string>());
     }
 }
