@@ -195,7 +195,40 @@ public class MetadataServiceTests
         // Assert
         result[0].TrackNumber.Should().Be(5);
         result[1].TrackNumber.Should().Be(6);
-        result.Take(2).Should().AllSatisfy(m => m.TotalTracks.Should().Be(3));
+        result.Should().AllSatisfy(m => m.TotalTracks.Should().Be(3));
+    }
+
+    [Fact]
+    public void CreateTrackMetadata_ShouldFillReleaseFields_WhenThereAreFewerRecordingsThanTracks()
+    {
+        // Arrange: the release has 2 recordings, the disc has 3 tracks
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var release = CreateSampleRelease() with
+        {
+            CatalogNumber = "PCS 7088",
+            Label = "Apple Records",
+            DiscNumber = 1,
+            TotalDiscs = 2
+        };
+        var tracks = CreateSampleTracks(3);
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks);
+
+        // Assert
+        result.Should().HaveCount(3);
+        var fallback = result[2];
+        fallback.Title.Should().Be("Track 3");
+        fallback.TrackNumber.Should().Be(3);
+        fallback.TotalTracks.Should().Be(3);
+        fallback.DiscNumber.Should().Be(1);
+        fallback.TotalDiscs.Should().Be(2);
+        fallback.CatalogNumber.Should().Be("PCS 7088");
+        fallback.Label.Should().Be("Apple Records");
+        fallback.MusicBrainzReleaseId.Should().Be(release.Id);
+        fallback.MusicBrainzRecordingId.Should().BeNull();
+        fallback.ArchiveOneId.Should().NotBeEmpty();
     }
 
     [Fact]
