@@ -18,10 +18,10 @@ public class C2RippingStrategy : IRippingStrategy
 
     public string Name => "C2 Error Detection";
 
-    public Task<Result<byte[]>> ReadChunkAsync(int sector, int count, CancellationToken cancellationToken)
+    public Task<Result<ChunkReadResult>> ReadChunkAsync(int sector, int count, CancellationToken cancellationToken)
     {
         // Future implementation: C2 error detection
-        return Task.FromResult(Result<byte[]>.Failure(new Error(
+        return Task.FromResult(Result<ChunkReadResult>.Failure(new Error(
             ErrorCodes.InvalidOperation,
             "C2 error detection not yet implemented."
         )));
