@@ -82,6 +82,16 @@ public sealed class SecureRipperService : ISecureRipperService
                 return result;
             }
 
+            // Verify chunk size: a short chunk would silently drop audio
+            var expectedChunkSize = remainingSectors * BytesPerSector;
+            if (result.Value.Length != expectedChunkSize)
+            {
+                _logger.LogError("Incomplete audio read at sector {Sector}: expected {Expected} bytes, got {Actual}",
+                    sector, expectedChunkSize, result.Value.Length);
+                return Result<byte[]>.Failure(new Error(ErrorCodes.ReadError,
+                    $"Incomplete audio read at sector {sector}: expected {expectedChunkSize} bytes, got {result.Value.Length}"));
+            }
+
             audioData.AddRange(result.Value);
 
             // Report progress
@@ -189,8 +199,9 @@ public sealed class SecureRipperService : ISecureRipperService
         var expectedTotalBytes = totalSectors * BytesPerSector;
         if (totalBytesRead != expectedTotalBytes)
         {
-            _logger.LogWarning("Total bytes mismatch: expected {Expected}, got {Actual}",
+            _logger.LogError("Total bytes mismatch: expected {Expected}, got {Actual}",
                 expectedTotalBytes, totalBytesRead);
+            throw new IOException($"Incomplete audio read for Track {track.Number}: expected {expectedTotalBytes} bytes, got {totalBytesRead}");
         }
     }
 
