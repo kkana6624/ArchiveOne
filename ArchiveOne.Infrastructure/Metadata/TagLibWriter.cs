@@ -13,6 +13,30 @@ public sealed class TagLibWriter : ITagWriter
 {
     private const string ArchiveOneUuidKey = "ARCHIVEONE_UUID";
 
+    // MusicBrainz Picard tag mapping:
+    // https://picard-docs.musicbrainz.org/en/appendices/tag_mapping.html
+    // LegacyKey is the TXXX description / Vorbis field ArchiveOne wrote before.
+    private static readonly TagKey RecordingIdKey =
+        new("MUSICBRAINZ_TRACKID", Id3FrameKind.UniqueFileId, "http://musicbrainz.org", "MUSICBRAINZ_RECORDINGID");
+    private static readonly TagKey ReleaseIdKey =
+        new("MUSICBRAINZ_ALBUMID", Id3FrameKind.UserText, "MusicBrainz Album Id", "MUSICBRAINZ_RELEASEID");
+    private static readonly TagKey ArtistIdKey =
+        new("MUSICBRAINZ_ARTISTID", Id3FrameKind.UserText, "MusicBrainz Artist Id", "MUSICBRAINZ_ARTISTID");
+    private static readonly TagKey IsrcKey = new("ISRC", Id3FrameKind.Text, "TSRC", "ISRC");
+    private static readonly TagKey LabelKey = new("LABEL", Id3FrameKind.Text, "TPUB", "LABEL");
+    private static readonly TagKey CatalogNumberKey =
+        new("CATALOGNUMBER", Id3FrameKind.UserText, "CATALOGNUMBER", "CATALOGNUMBER");
+    private static readonly TagKey BarcodeKey = new("BARCODE", Id3FrameKind.UserText, "BARCODE", "BARCODE");
+
+    private enum Id3FrameKind { UserText, Text, UniqueFileId }
+
+    /// <summary>Where one field lives in each tag format, and its pre-Picard key.</summary>
+    private sealed record TagKey(string VorbisField, Id3FrameKind Id3Kind, string Id3Key, string LegacyKey)
+    {
+        public bool HasLegacyVorbisField => LegacyKey != VorbisField;
+        public bool HasLegacyId3Frame => Id3Kind != Id3FrameKind.UserText || LegacyKey != Id3Key;
+    }
+
     private readonly ILogger<TagLibWriter> _logger;
 
     /// <inheritdoc/>
@@ -85,13 +109,13 @@ public sealed class TagLibWriter : ITagWriter
 
             // Write custom tags (UUID Anchor System)
             WriteCustomTag(file, ArchiveOneUuidKey, metadata.ArchiveOneId.ToString());
-            WriteOptionalCustomTag(file, "MUSICBRAINZ_RECORDINGID", metadata.MusicBrainzRecordingId);
-            WriteOptionalCustomTag(file, "MUSICBRAINZ_RELEASEID", metadata.MusicBrainzReleaseId);
-            WriteOptionalCustomTag(file, "MUSICBRAINZ_ARTISTID", metadata.MusicBrainzArtistId);
-            WriteOptionalCustomTag(file, "ISRC", metadata.Isrc);
-            WriteOptionalCustomTag(file, "BARCODE", metadata.Barcode);
-            WriteOptionalCustomTag(file, "CATALOGNUMBER", metadata.CatalogNumber);
-            WriteOptionalCustomTag(file, "LABEL", metadata.Label);
+            WriteField(file, RecordingIdKey, metadata.MusicBrainzRecordingId);
+            WriteField(file, ReleaseIdKey, metadata.MusicBrainzReleaseId);
+            WriteField(file, ArtistIdKey, metadata.MusicBrainzArtistId);
+            WriteField(file, IsrcKey, metadata.Isrc);
+            WriteField(file, BarcodeKey, metadata.Barcode);
+            WriteField(file, CatalogNumberKey, metadata.CatalogNumber);
+            WriteField(file, LabelKey, metadata.Label);
 
             // Save changes
             file.Save();
@@ -180,13 +204,13 @@ public sealed class TagLibWriter : ITagWriter
                 
                 // Custom tags
                 ArchiveOneId = archiveOneId,
-                MusicBrainzRecordingId = ReadCustomTag(file, "MUSICBRAINZ_RECORDINGID"),
-                MusicBrainzReleaseId = ReadCustomTag(file, "MUSICBRAINZ_RELEASEID"),
-                MusicBrainzArtistId = ReadCustomTag(file, "MUSICBRAINZ_ARTISTID"),
-                Isrc = ReadCustomTag(file, "ISRC"),
-                Barcode = ReadCustomTag(file, "BARCODE"),
-                CatalogNumber = ReadCustomTag(file, "CATALOGNUMBER"),
-                Label = ReadCustomTag(file, "LABEL")
+                MusicBrainzRecordingId = ReadField(file, RecordingIdKey),
+                MusicBrainzReleaseId = ReadField(file, ReleaseIdKey),
+                MusicBrainzArtistId = ReadField(file, ArtistIdKey),
+                Isrc = ReadField(file, IsrcKey),
+                Barcode = ReadField(file, BarcodeKey),
+                CatalogNumber = ReadField(file, CatalogNumberKey),
+                Label = ReadField(file, LabelKey)
             };
 
             _logger.LogInformation("Successfully read metadata from: {File}", filePath);
@@ -223,15 +247,75 @@ public sealed class TagLibWriter : ITagWriter
     }
 
     /// <summary>
-    /// Writes a custom tag when the value is present.
+    /// Writes a field under its Picard key and removes its legacy key, so a file
+    /// never holds two values for it. A null value keeps the value already in
+    /// the file (moved from the legacy key if needed).
     /// </summary>
-    private void WriteOptionalCustomTag(TagLib.File file, string key, string? value)
+    private static void WriteField(TagLib.File file, TagKey key, string? value)
     {
-        if (value != null)
+        value ??= ReadField(file, key);
+
+        if (file.GetTag(TagLib.TagTypes.Id3v2) is TagLib.Id3v2.Tag id3Tag)
         {
-            WriteCustomTag(file, key, value);
+            if (key.HasLegacyId3Frame
+                && TagLib.Id3v2.UserTextInformationFrame.Get(id3Tag, key.LegacyKey, false) is { } legacy)
+            {
+                id3Tag.RemoveFrame(legacy);
+            }
+
+            if (value == null) return;
+            switch (key.Id3Kind)
+            {
+                case Id3FrameKind.UniqueFileId:
+                    TagLib.Id3v2.UniqueFileIdentifierFrame.Get(id3Tag, key.Id3Key, true).Identifier =
+                        TagLib.ByteVector.FromString(value, TagLib.StringType.Latin1);
+                    break;
+                case Id3FrameKind.Text:
+                    id3Tag.SetTextFrame(key.Id3Key, value);
+                    break;
+                default:
+                    TagLib.Id3v2.UserTextInformationFrame.Get(id3Tag, key.Id3Key, true).Text = new[] { value };
+                    break;
+            }
+            return;
+        }
+
+        if (file.GetTag(TagLib.TagTypes.Xiph) is TagLib.Ogg.XiphComment vorbisTag)
+        {
+            if (key.HasLegacyVorbisField) vorbisTag.RemoveField(key.LegacyKey);
+            if (value != null) vorbisTag.SetField(key.VorbisField, value);
         }
     }
+
+    /// <summary>
+    /// Reads a field from its Picard key, falling back to the legacy ArchiveOne key.
+    /// </summary>
+    private static string? ReadField(TagLib.File file, TagKey key)
+    {
+        if (file.GetTag(TagLib.TagTypes.Id3v2) is TagLib.Id3v2.Tag id3Tag)
+        {
+            var value = key.Id3Kind switch
+            {
+                Id3FrameKind.UniqueFileId => TagLib.Id3v2.UniqueFileIdentifierFrame
+                    .Get(id3Tag, key.Id3Key, false)?.Identifier.ToString(TagLib.StringType.Latin1),
+                Id3FrameKind.Text => id3Tag.GetTextAsString(key.Id3Key),
+                _ => TagLib.Id3v2.UserTextInformationFrame.Get(id3Tag, key.Id3Key, false)?.Text.FirstOrDefault()
+            };
+            if (!string.IsNullOrEmpty(value) || !key.HasLegacyId3Frame) return NullIfEmpty(value);
+            return NullIfEmpty(TagLib.Id3v2.UserTextInformationFrame.Get(id3Tag, key.LegacyKey, false)?.Text.FirstOrDefault());
+        }
+
+        if (file.GetTag(TagLib.TagTypes.Xiph) is TagLib.Ogg.XiphComment vorbisTag)
+        {
+            var value = vorbisTag.GetFirstField(key.VorbisField);
+            if (!string.IsNullOrEmpty(value) || !key.HasLegacyVorbisField) return NullIfEmpty(value);
+            return NullIfEmpty(vorbisTag.GetFirstField(key.LegacyKey));
+        }
+
+        return null;
+    }
+
+    private static string? NullIfEmpty(string? value) => string.IsNullOrEmpty(value) ? null : value;
 
     /// <summary>
     /// Writes a custom tag to the audio file.
