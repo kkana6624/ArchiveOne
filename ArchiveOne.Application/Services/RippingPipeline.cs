@@ -25,7 +25,14 @@ public sealed class RippingPipeline
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    /// <inheritdoc/>
+    /// <summary>
+    /// Rips a track once and streams its audio to every given encoder in parallel.
+    /// </summary>
+    /// <param name="track">The audio track to rip.</param>
+    /// <param name="outputPaths">The encoders to use, each with its output file path.</param>
+    /// <param name="progress">Receives combined ripping and encoding progress.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Success, or the first error from ripping or any encoder.</returns>
     public async Task<Result> RipAndEncodeTrackAsync(
         Track track,
         IReadOnlyDictionary<IEncoder, string> outputPaths,

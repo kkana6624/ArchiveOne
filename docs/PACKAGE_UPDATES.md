@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | Microsoft.EntityFrameworkCore.Sqlite / Design / InMemory | 10.0.0 | 10.0.15 |
 | Microsoft.Extensions.*（参照中の各パッケージ） | 10.0.0 | 11.0.0 |
-| System.Management | 10.0.0 | 11.0.0 |
+| System.Management | 10.0.0 | 11.0.0（後に未使用のため参照を削除。注記参照） |
 | Microsoft.WindowsAppSDK | 1.8.260921001 | 2.7.0 |
 | Microsoft.Windows.SDK.BuildTools | 10.0.26100.4654 | 10.0.28000.2957 |
 | coverlet.collector | 6.0.4 | 10.1.1 |
@@ -55,3 +55,8 @@ dotnet test ArchiveOne.Tests/ArchiveOne.Tests.csproj --no-restore --filter 'Full
 ```
 
 実行ログは`artifacts/packages-*.log`、監査結果は`artifacts/nuget-*-after.json`、UI確認画像は`artifacts/package-ui-startup/`に保存した（生成物のためGit管理対象外）。
+
+## 注記（2026-12）
+
+- System.Managementはその後どこからも使われなくなり、コミット`126cf91`で`ArchiveOne.Infrastructure`の参照を削除した。
+- 2026-12時点のビルドでは、`System.Text.Json` 11.0.0に既知の脆弱性があるとしてNU1903が報告されている（[STATUS.md](STATUS.md)の未解決項目）。

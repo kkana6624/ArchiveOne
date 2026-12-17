@@ -1,6 +1,8 @@
 # ArchiveOne 現状調査
 
-この文書はUI再設計前のスナップショットです。変更後の設計・実装・検証は[UI再設計](UI_REDESIGN.md)と[ADR 002](adr/002-winui3-ui-redesign.md)を参照してください。
+> **凍結済みスナップショット（アーカイブ）**: この文書は2026-11-18時点（`cefdaf2`）の調査記録で、以後は更新しない。一部の記述は後の修正で途中まで書き換えられているが、解決済みの問題や削除済みファイル（`FlacEncoderStream.cs`、`Mp3EncoderStream.cs`、`C2RippingStrategy.cs`など）への参照が残っている。現在の状況は[STATUS.md](../STATUS.md)を参照すること。
+
+この文書はUI再設計前のスナップショットです。変更後の設計・実装・検証は[UI再設計](../UI_REDESIGN.md)と[ADR 002](../adr/002-winui3-ui-redesign.md)を参照してください。
 
 調査日: 2026-11-18
 
