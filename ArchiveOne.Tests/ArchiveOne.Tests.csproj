@@ -41,4 +41,12 @@
     <Compile Include="../ArchiveOne.Presentation/Services/*.cs" Link="PresentationSource/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../ArchiveOne.Presentation/Strings/ja-JP/Resources.resw" LogicalName="ArchiveOne.Strings" />
   </ItemGroup>
+
+  <!-- Real lame/flac binaries for Integration/RealEncoderIntegrationTests (not tracked in git; skipped when absent). -->
+  <ItemGroup Condition="Exists('..\encoders')">
+    <None Include="..\encoders\**\*">
+      <Link>encoders\%(RecursiveDir)%(FileName)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
 </Project>
