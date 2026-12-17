@@ -11,6 +11,8 @@ namespace ArchiveOne.Infrastructure.Metadata;
 /// </summary>
 public sealed class TagLibWriter : ITagWriter
 {
+    private const string ArchiveOneUuidKey = "ARCHIVEONE_UUID";
+
     private readonly ILogger<TagLibWriter> _logger;
 
     /// <inheritdoc/>
@@ -82,22 +84,14 @@ public sealed class TagLibWriter : ITagWriter
             tag.Comment = metadata.Comment;
 
             // Write custom tags (UUID Anchor System)
-            WriteCustomTag(file, "ARCHIVEONE_UUID", metadata.ArchiveOneId.ToString());
-
-            if (metadata.MusicBrainzRecordingId != null)
-            {
-                WriteCustomTag(file, "MUSICBRAINZ_RECORDINGID", metadata.MusicBrainzRecordingId);
-            }
-
-            if (metadata.MusicBrainzReleaseId != null)
-            {
-                WriteCustomTag(file, "MUSICBRAINZ_RELEASEID", metadata.MusicBrainzReleaseId);
-            }
-
-            if (metadata.Isrc != null)
-            {
-                WriteCustomTag(file, "ISRC", metadata.Isrc);
-            }
+            WriteCustomTag(file, ArchiveOneUuidKey, metadata.ArchiveOneId.ToString());
+            WriteOptionalCustomTag(file, "MUSICBRAINZ_RECORDINGID", metadata.MusicBrainzRecordingId);
+            WriteOptionalCustomTag(file, "MUSICBRAINZ_RELEASEID", metadata.MusicBrainzReleaseId);
+            WriteOptionalCustomTag(file, "MUSICBRAINZ_ARTISTID", metadata.MusicBrainzArtistId);
+            WriteOptionalCustomTag(file, "ISRC", metadata.Isrc);
+            WriteOptionalCustomTag(file, "BARCODE", metadata.Barcode);
+            WriteOptionalCustomTag(file, "CATALOGNUMBER", metadata.CatalogNumber);
+            WriteOptionalCustomTag(file, "LABEL", metadata.Label);
 
             // Save changes
             file.Save();
@@ -157,10 +151,16 @@ public sealed class TagLibWriter : ITagWriter
             var tag = file.Tag;
 
             // Read custom tags (UUID Anchor System)
-            var uuidString = ReadCustomTag(file, "ARCHIVEONE_UUID");
-            var archiveOneId = Guid.TryParse(uuidString, out var parsedUuid) 
-                ? parsedUuid 
-                : Guid.Empty;
+            var uuidString = ReadCustomTag(file, ArchiveOneUuidKey);
+            if (!Guid.TryParse(uuidString, out var archiveOneId))
+            {
+                _logger.LogInformation("No ArchiveOne UUID in: {File}", filePath);
+                return Result<TrackMetadata>.Failure(
+                    new Error(
+                        ErrorCodes.NoArchiveOneId,
+                        $"File does not contain an ArchiveOne UUID: {filePath}")
+                );
+            }
 
             // Read standard tags
             var metadata = new TrackMetadata
@@ -182,7 +182,11 @@ public sealed class TagLibWriter : ITagWriter
                 ArchiveOneId = archiveOneId,
                 MusicBrainzRecordingId = ReadCustomTag(file, "MUSICBRAINZ_RECORDINGID"),
                 MusicBrainzReleaseId = ReadCustomTag(file, "MUSICBRAINZ_RELEASEID"),
-                Isrc = ReadCustomTag(file, "ISRC")
+                MusicBrainzArtistId = ReadCustomTag(file, "MUSICBRAINZ_ARTISTID"),
+                Isrc = ReadCustomTag(file, "ISRC"),
+                Barcode = ReadCustomTag(file, "BARCODE"),
+                CatalogNumber = ReadCustomTag(file, "CATALOGNUMBER"),
+                Label = ReadCustomTag(file, "LABEL")
             };
 
             _logger.LogInformation("Successfully read metadata from: {File}", filePath);
@@ -215,6 +219,17 @@ public sealed class TagLibWriter : ITagWriter
                     ErrorCodes.TagReadError,
                     $"Tag read failed: {ex.Message}")
             );
+        }
+    }
+
+    /// <summary>
+    /// Writes a custom tag when the value is present.
+    /// </summary>
+    private void WriteOptionalCustomTag(TagLib.File file, string key, string? value)
+    {
+        if (value != null)
+        {
+            WriteCustomTag(file, key, value);
         }
     }
 

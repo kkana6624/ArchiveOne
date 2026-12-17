@@ -20,7 +20,13 @@ public interface ITagWriter
     /// Reads metadata tags from an audio file.
     /// </summary>
     /// <param name="filePath">The path to the audio file.</param>
-    /// <returns>A Result containing the metadata, or an error.</returns>
+    /// <returns>
+    /// A Result containing the metadata, or an error. A successful result always
+    /// carries a non-empty <see cref="TrackMetadata.ArchiveOneId"/>: when the file
+    /// has no (or an unparsable) ArchiveOne UUID, the read fails with
+    /// <see cref="ErrorCodes.NoArchiveOneId"/> instead of returning
+    /// <see cref="Guid.Empty"/>.
+    /// </returns>
     Result<TrackMetadata> ReadMetadata(string filePath);
 
     /// <summary>
