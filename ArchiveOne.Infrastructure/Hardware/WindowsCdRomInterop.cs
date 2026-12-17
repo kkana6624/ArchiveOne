@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
 using ArchiveOne.Infrastructure.Hardware.Native;
+using Microsoft.Extensions.Logging;
 
 namespace ArchiveOne.Infrastructure.Hardware;
 
@@ -11,6 +12,7 @@ namespace ArchiveOne.Infrastructure.Hardware;
 /// </summary>
 internal sealed class WindowsCdRomInterop : IDisposable
 {
+    private readonly ILogger? _logger;
     private SafeDriveHandle? _handle;
     private bool _isDisposed;
 
@@ -22,6 +24,19 @@ internal sealed class WindowsCdRomInterop : IDisposable
     // Constants for TOC parsing
     private const byte LeadOutTrackNumber = 0xAA;
     private const int PregapFrames = 150; // MSF addresses include the 2-second lead-in offset
+
+    // Frames between the first session's lead-out and the first track of the second session
+    // on a multisession disc (Blue Book / CD-Extra: 6,750 lead-out + 4,500 lead-in + 150 pregap).
+    internal const int SessionGapFrames = 11400;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="WindowsCdRomInterop"/> class.
+    /// </summary>
+    /// <param name="logger">Optional logger for TOC diagnostics.</param>
+    public WindowsCdRomInterop(ILogger? logger = null)
+    {
+        _logger = logger;
+    }
 
     public void Open(string devicePath)
     {
@@ -74,19 +89,12 @@ internal sealed class WindowsCdRomInterop : IDisposable
             }
 
             var toc = Marshal.PtrToStructure<CDROM_TOC>(tocBuffer);
-            var tracksResult = ParseTracks(toc);
-            if (tracksResult.IsFailure)
-            {
-                return tracksResult.Error!.Value;
-            }
 
-            var tracks = tracksResult.Value;
-            if (tracks.Count == 0)
-            {
-                return new Error(ErrorCodes.NoAudioTracks, "No audio tracks found on disc");
-            }
+            // The first session's lead-out is needed to end the last audio track of a CD-Extra.
+            // When FULL_TOC is not available, ParseDisc falls back to the session gap rule.
+            int? firstSessionLeadOut = ReadFirstSessionLeadOut();
 
-            return Disc.Create(tracks);
+            return ParseDisc(toc, firstSessionLeadOut, _logger);
         }
         catch (Exception ex)
         {
@@ -203,14 +211,169 @@ internal sealed class WindowsCdRomInterop : IDisposable
     }
 
     /// <summary>
+    /// Issues IOCTL_CDROM_READ_TOC_EX with Format = FULL_TOC and returns the first session's
+    /// lead-out LBA. Returns null when the drive does not support the request or the
+    /// response has no usable lead-out, so that the caller falls back to the session gap rule.
+    /// </summary>
+    private int? ReadFirstSessionLeadOut()
+    {
+        int requestSize = Marshal.SizeOf<CDROM_READ_TOC_EX>();
+        IntPtr requestBuffer = Marshal.AllocHGlobal(requestSize);
+        IntPtr outputBuffer = Marshal.AllocHGlobal(FullTocLayout.BufferSize);
+
+        try
+        {
+            Marshal.StructureToPtr(CDROM_READ_TOC_EX.CreateFullTocRequest(), requestBuffer, false);
+
+            bool success = NativeMethods.DeviceIoControl(
+                _handle!.DangerousGetHandle(),
+                NativeMethods.IOCTL_CDROM_READ_TOC_EX,
+                requestBuffer,
+                (uint)requestSize,
+                outputBuffer,
+                FullTocLayout.BufferSize,
+                out uint bytesReturned,
+                IntPtr.Zero
+            );
+
+            if (!success || bytesReturned == 0)
+            {
+                int error = Marshal.GetLastWin32Error();
+                _logger?.LogInformation(
+                    "FULL_TOC (IOCTL_CDROM_READ_TOC_EX) is not available: Win32 error {Win32Error}, {BytesReturned} bytes returned",
+                    error, bytesReturned);
+                return null;
+            }
+
+            var data = new byte[Math.Min((int)bytesReturned, FullTocLayout.BufferSize)];
+            Marshal.Copy(outputBuffer, data, 0, data.Length);
+
+            int? leadOut = ParseFirstSessionLeadOut(data);
+            if (leadOut is null)
+            {
+                _logger?.LogInformation(
+                    "FULL_TOC response ({ByteCount} bytes) has no usable first-session lead-out (point 0xA2)",
+                    data.Length);
+            }
+
+            return leadOut;
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogInformation(ex, "FULL_TOC (IOCTL_CDROM_READ_TOC_EX) could not be read");
+            return null;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(requestBuffer);
+            Marshal.FreeHGlobal(outputBuffer);
+        }
+    }
+
+    /// <summary>
+    /// Parses the raw output of IOCTL_CDROM_READ_TOC_EX (Format = FULL_TOC, MSF addresses)
+    /// and returns the lead-out start of the first session as an LBA (MSF - 150).
+    /// The first session is the lowest session number that has a point 0xA2 descriptor with ADR 1.
+    /// </summary>
+    /// <param name="fullToc">The raw response, starting with the 4-byte header.</param>
+    /// <returns>
+    /// The first session's lead-out LBA, or null when the buffer is too short, malformed,
+    /// or contains no valid point 0xA2 descriptor. Null means "unavailable", never an error.
+    /// </returns>
+    internal static int? ParseFirstSessionLeadOut(ReadOnlySpan<byte> fullToc)
+    {
+        if (fullToc.Length < FullTocLayout.HeaderSize)
+            return null;
+
+        // Length counts the bytes after the 2-byte Length field; never read beyond either bound.
+        int declaredLength = (fullToc[0] << 8) | fullToc[1];
+        int available = Math.Min(fullToc.Length, 2 + declaredLength);
+        int descriptorCount = (available - FullTocLayout.HeaderSize) / FullTocLayout.DescriptorSize;
+
+        int? bestSession = null;
+        int? bestLeadOut = null;
+
+        for (int i = 0; i < descriptorCount; i++)
+        {
+            var descriptor = fullToc.Slice(
+                FullTocLayout.HeaderSize + (i * FullTocLayout.DescriptorSize),
+                FullTocLayout.DescriptorSize);
+
+            int adr = descriptor[FullTocLayout.ControlAdrOffset] >> 4;
+            if (descriptor[FullTocLayout.PointOffset] != FullTocLayout.PointLeadOut || adr != 1)
+                continue;
+
+            byte minute = descriptor[FullTocLayout.MsfOffset];
+            byte second = descriptor[FullTocLayout.MsfOffset + 1];
+            byte frame = descriptor[FullTocLayout.MsfOffset + 2];
+            if (second >= 60 || frame >= 75)
+                continue;
+
+            int leadOut = TocHelper.MsfToFrames(minute, second, frame) - PregapFrames;
+            if (leadOut <= 0)
+                continue;
+
+            int session = descriptor[FullTocLayout.SessionNumberOffset];
+            if (bestSession is null || session < bestSession)
+            {
+                bestSession = session;
+                bestLeadOut = leadOut;
+            }
+        }
+
+        return bestLeadOut;
+    }
+
+    /// <summary>
+    /// Builds a <see cref="Disc"/> from a TOC returned by IOCTL_CDROM_READ_TOC and the optional
+    /// first-session lead-out from FULL_TOC. See <see cref="ParseTracks"/> for the boundary rules.
+    /// <see cref="Disc.AudioLeadOutFrame"/> is the end of the last audio track.
+    /// </summary>
+    /// <param name="toc">The raw TOC structure.</param>
+    /// <param name="firstSessionLeadOutLba">The first session's lead-out LBA (point 0xA2), or null if unavailable.</param>
+    /// <param name="logger">Optional logger for fallback diagnostics.</param>
+    internal static Result<Disc> ParseDisc(CDROM_TOC toc, int? firstSessionLeadOutLba, ILogger? logger = null)
+    {
+        var tracksResult = ParseTracks(toc, firstSessionLeadOutLba, logger);
+        if (tracksResult.IsFailure)
+        {
+            return tracksResult.Error!.Value;
+        }
+
+        var tracks = tracksResult.Value;
+        if (tracks.Count == 0)
+        {
+            return new Error(ErrorCodes.NoAudioTracks, "No audio tracks found on disc");
+        }
+
+        int? audioLeadOut = tracks.Any(t => t.IsAudioTrack)
+            ? tracks.Last(t => t.IsAudioTrack).EndFrame
+            : null;
+
+        return Disc.Create(tracks, audioLeadOutFrame: audioLeadOut);
+    }
+
+    /// <summary>
     /// Parses the track entries of a TOC returned by IOCTL_CDROM_READ_TOC.
     /// The end of each track is taken only from the entry of the next track,
     /// or from the lead-out (0xAA) entry for the last track. Nothing is guessed:
     /// if an end cannot be determined, or a track is invalid, a TOC error is returned.
+    /// <para>
+    /// Exception (CD-Extra / multisession): an audio track immediately followed by a data track
+    /// ends at the first session's lead-out (<paramref name="firstSessionLeadOutLba"/>) when it is
+    /// available and lies within (track start, data track start]. Otherwise the end is
+    /// data track start - <see cref="SessionGapFrames"/>, and the use of that rule is logged.
+    /// A data track followed by an audio track (Mixed Mode) is not affected.
+    /// </para>
     /// </summary>
     /// <param name="toc">The raw TOC structure.</param>
+    /// <param name="firstSessionLeadOutLba">The first session's lead-out LBA (point 0xA2 of FULL_TOC), or null if unavailable.</param>
+    /// <param name="logger">Optional logger for fallback diagnostics.</param>
     /// <returns>The parsed tracks, or an error with <see cref="ErrorCodes.ReadTocError"/>.</returns>
-    internal static Result<IReadOnlyList<Track>> ParseTracks(CDROM_TOC toc)
+    internal static Result<IReadOnlyList<Track>> ParseTracks(
+        CDROM_TOC toc,
+        int? firstSessionLeadOutLba = null,
+        ILogger? logger = null)
     {
         int firstTrack = toc.FirstTrack;
         int lastTrack = toc.LastTrack;
@@ -255,6 +418,19 @@ internal sealed class WindowsCdRomInterop : IDisposable
             int endFrame = ToLba(nextData);
             var trackType = TocHelper.IsAudioTrack(trackData.Control) ? TrackType.Audio : TrackType.Data;
 
+            bool isFollowedByDataTrack = number < lastTrack && !TocHelper.IsAudioTrack(nextData.Control);
+            if (trackType == TrackType.Audio && isFollowedByDataTrack)
+            {
+                var endResult = ResolveAudioEndBeforeDataTrack(
+                    number, startFrame, endFrame, firstSessionLeadOutLba, logger);
+                if (endResult.IsFailure)
+                {
+                    return endResult.Error!.Value;
+                }
+
+                endFrame = endResult.Value;
+            }
+
             var trackResult = Track.Create(number, startFrame, endFrame, trackType);
             if (trackResult.IsFailure)
             {
@@ -266,6 +442,46 @@ internal sealed class WindowsCdRomInterop : IDisposable
         }
 
         return tracks;
+    }
+
+    /// <summary>
+    /// Determines the end of an audio track that is immediately followed by a data track,
+    /// so that the session gap is not included in the audio track.
+    /// </summary>
+    private static Result<int> ResolveAudioEndBeforeDataTrack(
+        int trackNumber,
+        int startFrame,
+        int dataTrackStart,
+        int? firstSessionLeadOutLba,
+        ILogger? logger)
+    {
+        int dataTrackNumber = trackNumber + 1;
+
+        if (firstSessionLeadOutLba is int leadOut)
+        {
+            if (leadOut > startFrame && leadOut <= dataTrackStart)
+            {
+                return leadOut;
+            }
+
+            logger?.LogWarning(
+                "FULL_TOC first-session lead-out {LeadOut} is outside track {Track} (start {Start}, data track {DataTrack} start {DataTrackStart}); using the session gap rule instead",
+                leadOut, trackNumber, startFrame, dataTrackNumber, dataTrackStart);
+        }
+
+        int fallbackEnd = dataTrackStart - SessionGapFrames;
+        if (fallbackEnd <= startFrame)
+        {
+            return new Error(ErrorCodes.ReadTocError,
+                $"Cannot determine end of track {trackNumber}: data track {dataTrackNumber} starts at {dataTrackStart}, " +
+                $"and the session gap rule ({SessionGapFrames} frames) gives end {fallbackEnd}, which is not after the start {startFrame}");
+        }
+
+        logger?.LogInformation(
+            "No usable first-session lead-out; using the session gap rule: track {Track} ends at {End} = data track {DataTrack} start {DataTrackStart} - {GapFrames}",
+            trackNumber, fallbackEnd, dataTrackNumber, dataTrackStart, SessionGapFrames);
+
+        return fallbackEnd;
     }
 
     private static bool HasAddress(TRACK_DATA trackData) =>

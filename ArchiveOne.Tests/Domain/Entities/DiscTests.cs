@@ -171,4 +171,94 @@ public sealed class DiscTests
             TimeSpan.FromMilliseconds(10)
         );
     }
+
+    [Fact]
+    public void Create_ShouldDefaultAudioLeadOutToLastAudioTrackEnd_WhenNotGiven()
+    {
+        // Arrange
+        var tracks = new List<Track>
+        {
+            new() { Number = 1, StartFrame = 0, EndFrame = 7500, Type = TrackType.Audio },
+            new() { Number = 2, StartFrame = 7500, EndFrame = 15000, Type = TrackType.Audio },
+            new() { Number = 3, StartFrame = 26400, EndFrame = 40000, Type = TrackType.Data }
+        };
+
+        // Act
+        var result = Disc.Create(tracks);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.AudioLeadOutFrame.Should().Be(15000);
+        result.Value.HasDataTracks.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Create_ShouldUseGivenAudioLeadOut_WhenItIsAfterLastAudioTrackStart()
+    {
+        // Arrange
+        var tracks = new List<Track>
+        {
+            new() { Number = 1, StartFrame = 0, EndFrame = 7500, Type = TrackType.Audio },
+            new() { Number = 2, StartFrame = 7500, EndFrame = 15000, Type = TrackType.Audio }
+        };
+
+        // Act
+        var result = Disc.Create(tracks, audioLeadOutFrame: 14000);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.AudioLeadOutFrame.Should().Be(14000);
+        result.Value.HasDataTracks.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(7500)]
+    [InlineData(100)]
+    public void Create_ShouldFail_WhenAudioLeadOutIsNotAfterLastAudioTrackStart(int audioLeadOutFrame)
+    {
+        // Arrange
+        var tracks = new List<Track>
+        {
+            new() { Number = 1, StartFrame = 0, EndFrame = 7500, Type = TrackType.Audio },
+            new() { Number = 2, StartFrame = 7500, EndFrame = 15000, Type = TrackType.Audio }
+        };
+
+        // Act
+        var result = Disc.Create(tracks, audioLeadOutFrame: audioLeadOutFrame);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.InvalidDisc);
+    }
+
+    [Fact]
+    public void Create_ShouldSetAudioLeadOutToZero_WhenDiscHasNoAudioTracks()
+    {
+        // Arrange
+        var tracks = new List<Track>
+        {
+            new() { Number = 1, StartFrame = 0, EndFrame = 7500, Type = TrackType.Data }
+        };
+
+        // Act
+        var result = Disc.Create(tracks);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        result.Value.AudioLeadOutFrame.Should().Be(0);
+        result.Value.HasDataTracks.Should().BeTrue();
+    }
+
+    [Fact]
+    public void HasDataTracks_ShouldBeFalse_WhenDiscIsDefault()
+    {
+        // Arrange
+        var disc = default(Disc);
+
+        // Act
+        bool hasDataTracks = disc.HasDataTracks;
+
+        // Assert
+        hasDataTracks.Should().BeFalse();
+    }
 }
