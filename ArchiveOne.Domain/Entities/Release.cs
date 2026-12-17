@@ -21,11 +21,6 @@ public record Release
     public required string Artist { get; init; }
 
     /// <summary>
-    /// Gets the list of artist credits (for various artists compilations).
-    /// </summary>
-    public IReadOnlyList<string>? ArtistCredits { get; init; }
-
-    /// <summary>
     /// Gets the barcode (EAN/UPC) if available.
     /// </summary>
     public string? Barcode { get; init; }
@@ -44,11 +39,6 @@ public record Release
     /// Gets the release status (Official, Promotion, Bootleg, etc.).
     /// </summary>
     public string? Status { get; init; }
-
-    /// <summary>
-    /// Gets the packaging type (Jewel Case, Digipak, etc.).
-    /// </summary>
-    public string? Packaging { get; init; }
 
     /// <summary>
     /// Gets the label name.

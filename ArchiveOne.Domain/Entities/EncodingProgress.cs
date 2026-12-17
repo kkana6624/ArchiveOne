@@ -26,19 +26,9 @@ public readonly record struct EncodingProgress
     public required bool IsComplete { get; init; }
 
     /// <summary>
-    /// Error message if encoding failed, null otherwise.
-    /// </summary>
-    public string? ErrorMessage { get; init; }
-
-    /// <summary>
     /// Calculates the completion percentage.
     /// </summary>
     public double PercentComplete => TotalBytes > 0
         ? (double)ProcessedBytes / TotalBytes * 100.0
         : 0.0;
-
-    /// <summary>
-    /// Indicates whether encoding failed.
-    /// </summary>
-    public bool HasError => ErrorMessage is not null;
 }
