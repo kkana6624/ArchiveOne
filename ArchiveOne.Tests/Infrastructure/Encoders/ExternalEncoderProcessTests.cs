@@ -20,33 +20,10 @@ public sealed class ExternalEncoderProcessTests : IDisposable
     // Far more than a pipe buffer (a few KB): an undrained pipe blocks the fake encoder.
     private const int HeavyOutputBytes = 2 * 1024 * 1024;
     private const int PcmBytes = 1024 * 1024;
-    private const int ChunkBytes = 64 * 1024;
 
-    private static readonly string FakeEncoderPath =
-        Path.Combine(AppContext.BaseDirectory, "ArchiveOne.Tests.FakeEncoder.exe");
+    private readonly TempDirectory _testOutputDirectory = new("ExternalEncoderProcessTests");
 
-    private readonly string _testOutputDirectory;
-
-    public ExternalEncoderProcessTests()
-    {
-        _testOutputDirectory = Path.Combine(Path.GetTempPath(), $"ExternalEncoderProcessTests_{Guid.NewGuid():N}");
-        Directory.CreateDirectory(_testOutputDirectory);
-    }
-
-    public void Dispose()
-    {
-        if (Directory.Exists(_testOutputDirectory))
-        {
-            try
-            {
-                Directory.Delete(_testOutputDirectory, recursive: true);
-            }
-            catch
-            {
-                // Ignore cleanup errors
-            }
-        }
-    }
+    public void Dispose() => _testOutputDirectory.Dispose();
 
     [WindowsTheory]
     [InlineData("MP3", false, "before")]
@@ -194,8 +171,8 @@ public sealed class ExternalEncoderProcessTests : IDisposable
 
     private static IEncoder CreateEncoder(string encoderName) => encoderName switch
     {
-        "MP3" => new Mp3Encoder(NullLogger<Mp3Encoder>.Instance, options: null, FakeEncoderPath),
-        "FLAC" => new FlacEncoder(NullLogger<FlacEncoder>.Instance, options: null, FakeEncoderPath),
+        "MP3" => new Mp3Encoder(NullLogger<Mp3Encoder>.Instance, options: null, EncoderTestHelpers.FakeEncoderPath),
+        "FLAC" => new FlacEncoder(NullLogger<FlacEncoder>.Instance, options: null, EncoderTestHelpers.FakeEncoderPath),
         _ => throw new ArgumentOutOfRangeException(nameof(encoderName), encoderName, null)
     };
 
@@ -204,28 +181,13 @@ public sealed class ExternalEncoderProcessTests : IDisposable
     /// </summary>
     private string CreateOutputPath(IEncoder encoder, params string[] settings)
     {
-        var outputPath = Path.Combine(_testOutputDirectory, $"{Guid.NewGuid():N}{encoder.FileExtension}");
+        var outputPath = _testOutputDirectory.Combine($"{Guid.NewGuid():N}{encoder.FileExtension}");
         File.WriteAllLines(outputPath + ".fake", settings);
         return outputPath;
     }
 
-    private static async Task<Result> EncodeStreamingAsync(IEncoder encoder, string outputPath)
-    {
-        var pcm = CreatePcm();
-        var begin = await encoder.BeginStreamAsync(outputPath, AudioFormat.CdAudio, pcm.Length);
-        begin.IsSuccess.Should().BeTrue(begin.Error?.Message);
-
-        await using var stream = begin.Value;
-        for (var offset = 0; offset < pcm.Length; offset += ChunkBytes)
-        {
-            var write = await stream.WriteAsync(pcm.AsMemory(offset, Math.Min(ChunkBytes, pcm.Length - offset)));
-            if (write.IsFailure)
-            {
-                return write;
-            }
-        }
-        return await stream.CompleteAsync();
-    }
+    private static Task<Result> EncodeStreamingAsync(IEncoder encoder, string outputPath) =>
+        EncoderTestHelpers.EncodeStreamingAsync(encoder, outputPath, CreatePcm());
 
     private static byte[] CreatePcm()
     {

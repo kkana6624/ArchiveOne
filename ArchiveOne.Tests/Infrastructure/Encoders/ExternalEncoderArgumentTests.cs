@@ -17,31 +17,12 @@ public sealed class ExternalEncoderArgumentTests : IDisposable
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
-    private static readonly string FakeEncoderPath =
-        Path.Combine(AppContext.BaseDirectory, "ArchiveOne.Tests.FakeEncoder.exe");
-
     private const string Mp3Prefix = "-r -s 44.1 --bitwidth 16 --signed --little-endian ";
     private const string FlacPrefix = "--endian=little --channels=2 --bps=16 --sample-rate=44100 --sign=signed ";
 
-    private readonly string _directory =
-        Path.Combine(Path.GetTempPath(), $"ExternalEncoderArgumentTests_{Guid.NewGuid():N}");
+    private readonly TempDirectory _directory = new("ExternalEncoderArgumentTests");
 
-    public ExternalEncoderArgumentTests()
-    {
-        Directory.CreateDirectory(_directory);
-    }
-
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_directory, recursive: true);
-        }
-        catch
-        {
-            // Ignore cleanup errors
-        }
-    }
+    public void Dispose() => _directory.Dispose();
 
     public static TheoryData<string, Mp3EncodingMode, int, int, bool, string> Mp3Cases => new()
     {
@@ -63,7 +44,7 @@ public sealed class ExternalEncoderArgumentTests : IDisposable
             VbrQuality = vbrQuality,
             UsePreset = usePreset
         };
-        var encoder = new Mp3Encoder(NullLogger<Mp3Encoder>.Instance, options, FakeEncoderPath);
+        var encoder = new Mp3Encoder(NullLogger<Mp3Encoder>.Instance, options, EncoderTestHelpers.FakeEncoderPath);
 
         await AssertArgumentsAsync(encoder, name, Mp3Prefix + expectedTail);
     }
@@ -80,7 +61,7 @@ public sealed class ExternalEncoderArgumentTests : IDisposable
         string name, int compressionLevel, bool verify, string expectedTail)
     {
         var options = new FlacEncoderOptions { CompressionLevel = compressionLevel, VerifyEncoding = verify };
-        var encoder = new FlacEncoder(NullLogger<FlacEncoder>.Instance, options, FakeEncoderPath);
+        var encoder = new FlacEncoder(NullLogger<FlacEncoder>.Instance, options, EncoderTestHelpers.FakeEncoderPath);
 
         await AssertArgumentsAsync(encoder, name, FlacPrefix + expectedTail);
     }
@@ -109,7 +90,7 @@ public sealed class ExternalEncoderArgumentTests : IDisposable
 
     private string CreateOutputPath(IEncoder encoder, string name)
     {
-        var outputPath = Path.Combine(_directory, name + encoder.FileExtension);
+        var outputPath = _directory.Combine(name + encoder.FileExtension);
         File.WriteAllLines(outputPath + ".fake", ["recordArgs=true"]);
         return outputPath;
     }

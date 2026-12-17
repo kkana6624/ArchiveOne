@@ -9,12 +9,11 @@ namespace ArchiveOne.Tests.Infrastructure.Hardware;
 /// </summary>
 internal sealed class TocBuilder
 {
-    public const byte AudioControl = 0x10;
-    public const byte DataControl = 0x14;
-    public const byte LeadOutTrackNumber = 0xAA;
+    private const byte AudioControl = 0x10;
+    private const byte DataControl = 0x14;
+    private const byte LeadOutTrackNumber = 0xAA;
 
     private const int MaxEntries = 100;
-    private const int PregapFrames = 150;
 
     private readonly List<TRACK_DATA> _entries = new();
     private byte? _firstTrack;
@@ -41,7 +40,7 @@ internal sealed class TocBuilder
     /// <summary>
     /// Adds an arbitrary entry with the given track number and control byte.
     /// </summary>
-    public TocBuilder AddEntry(int trackNumber, int lba, byte control)
+    private TocBuilder AddEntry(int trackNumber, int lba, byte control)
     {
         _entries.Add(new TRACK_DATA
         {
@@ -106,15 +105,5 @@ internal sealed class TocBuilder
     /// <summary>
     /// Converts an LBA to a TRACK_DATA address (reserved byte followed by M, S, F of LBA + 150).
     /// </summary>
-    public static byte[] LbaToMsfAddress(int lba)
-    {
-        int frames = lba + PregapFrames;
-        return new byte[]
-        {
-            0,
-            (byte)(frames / (60 * 75)),
-            (byte)((frames / 75) % 60),
-            (byte)(frames % 75)
-        };
-    }
+    private static byte[] LbaToMsfAddress(int lba) => [0, .. TestMsf.FromLba(lba)];
 }
