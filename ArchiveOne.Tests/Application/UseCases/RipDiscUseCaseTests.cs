@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+using System.Collections.Concurrent;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
@@ -12,6 +12,9 @@ namespace ArchiveOne.Tests.Application.UseCases;
 
 public sealed class RipDiscUseCaseTests
 {
+    private const string OutputDir = "/tmp/output";
+    private static readonly CdDriveInfo DriveInfo = new("D:", "Test Drive");
+
     private readonly ICdDriveFactory _driveFactory;
     private readonly IEncoderFactory _encoderFactory;
     private readonly IFileStorageService _fileStorageService;
@@ -20,6 +23,8 @@ public sealed class RipDiscUseCaseTests
     private readonly RipDiscUseCase _useCase;
     private readonly ICdDrive _drive;
     private readonly IEncoder _encoder;
+    private readonly IEncoderStream _encoderStream;
+    private readonly ConcurrentQueue<string> _streamPaths = new();
 
     public RipDiscUseCaseTests()
     {
@@ -33,7 +38,26 @@ public sealed class RipDiscUseCaseTests
         _drive = Substitute.For<ICdDrive>();
         _driveFactory.Create(Arg.Any<CdDriveInfo>()).Returns(_drive);
 
+        // A drive that returns exactly the requested number of silent sectors (MultiRead strategy).
+        _drive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+        _drive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(x => Result<byte[]>.Success(new byte[x.ArgAt<int>(1) * CdAudio.BytesPerRawSector]));
+
+        // An encoder whose streams accept everything; the temporary output paths are recorded.
+        _encoderStream = Substitute.For<IEncoderStream>();
+        _encoderStream.WriteAsync(Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<IProgress<EncodingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        _encoderStream.CompleteAsync(Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+
         _encoder = Substitute.For<IEncoder>();
+        _encoder.EncoderName.Returns("WAV");
+        _encoder.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(x =>
+            {
+                _streamPaths.Enqueue(x.ArgAt<string>(0));
+                return Result<IEncoderStream>.Success(_encoderStream);
+            });
         _encoderFactory.Create(Arg.Any<EncoderSettings>()).Returns(_encoder);
 
         _useCase = new RipDiscUseCase(
@@ -44,70 +68,77 @@ public sealed class RipDiscUseCaseTests
             _loggerFactory);
     }
 
+    private static List<Track> CreateTracks(int count) =>
+        Enumerable.Range(1, count)
+            .Select(n => Track.Create(n, (n - 1) * 100, n * 100, TrackType.Audio).Value)
+            .ToList();
+
+    private static List<EncoderSettings> WavSettings() => [new("WAV", ".wav")];
+
+    private static bool IsTemporaryOutput(string path, int trackNumber) =>
+        Path.GetDirectoryName(path) == Path.GetDirectoryName(Path.Combine(OutputDir, "x")) &&
+        Path.GetFileName(path).StartsWith($".{trackNumber:D2}-") &&
+        path.EndsWith(".wav");
+
     [Fact]
-    public async Task ExecuteAsync_ShouldSucceed_WhenEverythingWorks()
+    public async Task ExecuteAsync_ShouldCommitTemporaryOutputToTrackFile_WhenEverythingWorks()
     {
-        // Skip on Windows if needed, but here we mock everything so it should run anywhere.
-        // However, the prompt said: "If any existing tests try to run .exe files, mark them...".
-        // This test mocks everything so it shouldn't run .exe files.
-
         // Arrange
-        var driveInfo = new CdDriveInfo("D:", "Test Drive");
-        var tracks = new List<Track>
-        {
-            Track.Create(1, 0, 7500, TrackType.Audio).Value
-        };
-        var settings = new List<EncoderSettings>
-        {
-            new("WAV", ".wav")
-        };
-        var outputDir = "/tmp/output";
-        var progress = Substitute.For<IProgress<(int, PipelineProgress)>>();
-
-        // Setup Drive behavior
-        _drive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false); // Use MultiRead strategy
-
-        // 7500 frames * 2352 bytes/frame / 26 sectors/chunk approx...
-        // Actually, just ensuring ReadSectorsAsync returns success is enough for the loop.
-        // The loop in SecureRipperService reads in chunks.
-        // We need to make sure ReadSectorsAsync returns valid data for the range requested.
-        _drive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(x =>
-            {
-                int count = x.ArgAt<int>(1);
-                return Result<byte[]>.Success(new byte[count * 2352]);
-            });
-
-        // Setup Encoder behavior
-        var encoderStream = Substitute.For<IEncoderStream>();
-        encoderStream.WriteAsync(Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<IProgress<EncodingProgress>>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success());
-        encoderStream.CompleteAsync(Arg.Any<CancellationToken>())
-            .Returns(Result.Success());
-
-        _encoder.EncoderName.Returns("WAV");
-        _encoder.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
-            .Returns(Result<IEncoderStream>.Success(encoderStream));
+        var tracks = CreateTracks(1);
+        var settings = WavSettings();
 
         // Act
-        var result = await _useCase.ExecuteAsync(driveInfo, tracks, settings, outputDir, progress, CancellationToken.None);
+        var result = await _useCase.ExecuteAsync(DriveInfo, tracks, settings, OutputDir, null, CancellationToken.None);
 
         // Assert
-        result.IsSuccess.Should().BeTrue();
-        await _fileStorageService.Received(1).CreateDirectoryAsync(outputDir);
-        _driveFactory.Received(1).Create(driveInfo);
+        result.IsSuccess.Should().BeTrue(result.Error?.Message);
+        await _fileStorageService.Received(1).CreateDirectoryAsync(OutputDir);
+        _driveFactory.Received(1).Create(DriveInfo);
         _encoderFactory.Received(1).Create(settings[0]);
+
+        _streamPaths.Should().ContainSingle();
+        var temporaryPath = _streamPaths.Single();
+        IsTemporaryOutput(temporaryPath, 1).Should().BeTrue(temporaryPath);
+        await _fileStorageService.Received(1).MoveFileAsync(temporaryPath, Path.Combine(OutputDir, "Track01.wav"));
+        await _fileStorageService.Received(1).MoveFileAsync(Arg.Any<string>(), Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldRipEveryTrackAndReportCompletionInOrder()
+    {
+        // Arrange
+        var tracks = CreateTracks(3);
+        var completed = new ConcurrentQueue<int>();
+        var progress = new InlineProgress<(int TrackNumber, PipelineProgress Progress)>(p =>
+        {
+            if (p.Progress.CurrentStage == PipelineStage.Completed) completed.Enqueue(p.TrackNumber);
+        });
+
+        // Act
+        var result = await _useCase.ExecuteAsync(DriveInfo, tracks, WavSettings(), OutputDir, progress, CancellationToken.None);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue(result.Error?.Message);
+        completed.Should().Equal(1, 2, 3);
+        _encoderFactory.Received(3).Create(Arg.Any<EncoderSettings>());
+        var temporaryPaths = _streamPaths.ToArray();
+        temporaryPaths.Should().HaveCount(3);
+        for (var n = 1; n <= 3; n++)
+        {
+            IsTemporaryOutput(temporaryPaths[n - 1], n).Should().BeTrue(temporaryPaths[n - 1]);
+            await _fileStorageService.Received(1).MoveFileAsync(temporaryPaths[n - 1], Path.Combine(OutputDir, $"Track{n:D2}.wav"));
+        }
     }
 
     [Fact]
     public async Task ExecuteAsync_ShouldFail_WhenNoTracks()
     {
         var result = await _useCase.ExecuteAsync(
-            new CdDriveInfo("D:", "Drive"),
+            DriveInfo,
             Enumerable.Empty<Track>(),
-            new List<EncoderSettings> { new("WAV", ".wav") },
+            WavSettings(),
             "out",
-            null!,
+            null,
             CancellationToken.None);
 
         result.IsFailure.Should().BeTrue();
@@ -118,11 +149,11 @@ public sealed class RipDiscUseCaseTests
     public async Task ExecuteAsync_ShouldFail_WhenNoEncoders()
     {
         var result = await _useCase.ExecuteAsync(
-            new CdDriveInfo("D:", "Drive"),
-            new List<Track> { Track.Create(1, 0, 100).Value },
+            DriveInfo,
+            CreateTracks(1),
             Enumerable.Empty<EncoderSettings>(),
             "out",
-            null!,
+            null,
             CancellationToken.None);
 
         result.IsFailure.Should().BeTrue();
@@ -133,83 +164,104 @@ public sealed class RipDiscUseCaseTests
     public async Task ExecuteAsync_ShouldPreserveExistingOutput_WhenDestinationExists()
     {
         // Arrange
-        var driveInfo = new CdDriveInfo("D:", "Test Drive");
-        var tracks = new List<Track>
-        {
-            Track.Create(1, 0, 7500, TrackType.Audio).Value
-        };
-        var settings = new List<EncoderSettings>
-        {
-            new("WAV", ".wav")
-        };
-        var outputDir = "/tmp/output";
-        var expectedOutputFile = Path.Combine(outputDir, "Track01.wav");
-
-        _drive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
-        _drive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(Result<byte[]>.Success(new byte[2352])); // Just one sector to start
-
-        // Setup Encoder to fail at start
-        _encoder.EncoderName.Returns("WAV");
-        _encoder.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
-            .Returns(Result<IEncoderStream>.Failure(new Error("ENC_FAIL", "Encoder failed")));
-
+        var expectedOutputFile = Path.Combine(OutputDir, "Track01.wav");
         _fileStorageService.ExistsAsync(expectedOutputFile).Returns(true);
 
         // Act
-        var result = await _useCase.ExecuteAsync(driveInfo, tracks, settings, outputDir, null!, CancellationToken.None);
+        var result = await _useCase.ExecuteAsync(DriveInfo, CreateTracks(1), WavSettings(), OutputDir, null, CancellationToken.None);
+
+        // Assert: the use case refuses before any encoder is created or any sector read
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.InvalidOperation);
+        result.Error.Value.Message.Should().Contain("already exists").And.Contain(expectedOutputFile);
+        _encoderFactory.DidNotReceive().Create(Arg.Any<EncoderSettings>());
+        await _drive.DidNotReceive().ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+        await _fileStorageService.DidNotReceive().DeleteFileAsync(Arg.Any<string>());
+        await _fileStorageService.DidNotReceive().MoveFileAsync(Arg.Any<string>(), Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldFailWithEncoderInitializationFailed_WhenEncoderFactoryThrows()
+    {
+        // Arrange
+        _encoderFactory.Create(Arg.Any<EncoderSettings>())
+            .Returns(_ => throw new InvalidOperationException("lame.exe missing"));
+
+        // Act
+        var result = await _useCase.ExecuteAsync(
+            DriveInfo, CreateTracks(1), [new EncoderSettings("MP3", ".mp3")], OutputDir, null, CancellationToken.None);
 
         // Assert
         result.IsFailure.Should().BeTrue();
-        // The failure happens inside RippingPipeline -> InitializeEncoderStreamsAsync
-        // RippingPipeline catches and returns failure. UseCase receives failure.
-        // UseCase sees failure and calls DeleteIncompleteFilesAsync.
+        result.Error!.Value.Code.Should().Be(ErrorCodes.EncoderInitializationFailed);
+        result.Error.Value.Message.Should().Contain("MP3").And.Contain("lame.exe missing");
+        await _drive.DidNotReceive().ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
+        await _fileStorageService.DidNotReceive().MoveFileAsync(Arg.Any<string>(), Arg.Any<string>());
+    }
 
-        await _fileStorageService.DidNotReceive().DeleteFileAsync(Arg.Any<string>());
-        await _encoder.DidNotReceive().BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>());
+    [Fact]
+    public async Task ExecuteAsync_ShouldStopBeforeNextTrack_WhenCancelledBetweenTracks()
+    {
+        // Arrange: cancel as soon as track 1 reports completion
+        using var cts = new CancellationTokenSource();
+        var progress = new InlineProgress<(int TrackNumber, PipelineProgress Progress)>(p =>
+        {
+            if (p.TrackNumber == 1 && p.Progress.CurrentStage == PipelineStage.Completed) cts.Cancel();
+        });
+
+        // Act
+        var result = await _useCase.ExecuteAsync(DriveInfo, CreateTracks(2), WavSettings(), OutputDir, progress, cts.Token);
+
+        // Assert: track 1 stays committed, track 2 is never started
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.OperationCancelled);
+        await _fileStorageService.Received(1).MoveFileAsync(Arg.Any<string>(), Path.Combine(OutputDir, "Track01.wav"));
+        await _fileStorageService.DidNotReceive().MoveFileAsync(Arg.Any<string>(), Path.Combine(OutputDir, "Track02.wav"));
+        _encoderFactory.Received(1).Create(Arg.Any<EncoderSettings>());
+        _streamPaths.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldDeleteTemporaryOutput_WhenCancelledMidPipeline()
+    {
+        // Arrange: the user cancels while the first sectors are being read
+        using var cts = new CancellationTokenSource();
+        _drive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(x =>
+            {
+                cts.Cancel();
+                return Result<byte[]>.Success(new byte[x.ArgAt<int>(1) * CdAudio.BytesPerRawSector]);
+            });
+        _fileStorageService.ExistsAsync(Arg.Is<string>(p => IsTemporaryOutput(p, 1))).Returns(true);
+
+        // Act
+        var result = await _useCase.ExecuteAsync(DriveInfo, CreateTracks(1), WavSettings(), OutputDir, null, cts.Token);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.OperationCancelled);
+        var temporaryPath = _streamPaths.Single();
+        await _fileStorageService.Received().DeleteFileAsync(temporaryPath);
+        await _fileStorageService.DidNotReceive().MoveFileAsync(Arg.Any<string>(), Arg.Any<string>());
     }
 
     [Fact]
     public async Task ExecuteAsync_ShouldFailAndDeleteTemporaryOutput_WhenDriveReturnsShortBuffer()
     {
         // Arrange
-        var driveInfo = new CdDriveInfo("D:", "Test Drive");
-        var tracks = new List<Track>
-        {
-            Track.Create(1, 0, 100, TrackType.Audio).Value
-        };
-        var settings = new List<EncoderSettings>
-        {
-            new("WAV", ".wav")
-        };
-        var outputDir = "/tmp/output";
-
-        _drive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
         _drive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(Result<byte[]>.Success(new byte[2352])); // always one sector, regardless of request
-
-        var encoderStream = Substitute.For<IEncoderStream>();
-        encoderStream.WriteAsync(Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<IProgress<EncodingProgress>>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success());
-        encoderStream.CompleteAsync(Arg.Any<CancellationToken>())
-            .Returns(Result.Success());
-
-        _encoder.EncoderName.Returns("WAV");
-        _encoder.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
-            .Returns(Result<IEncoderStream>.Success(encoderStream));
+            .Returns(Result<byte[]>.Success(new byte[CdAudio.BytesPerRawSector])); // always one sector, regardless of request
 
         // Temporary outputs (".01-<guid>.wav") exist; the archive destination does not.
-        _fileStorageService.ExistsAsync(Arg.Is<string>(p => Path.GetFileName(p).StartsWith(".01-")))
-            .Returns(true);
+        _fileStorageService.ExistsAsync(Arg.Is<string>(p => IsTemporaryOutput(p, 1))).Returns(true);
 
         // Act
-        var result = await _useCase.ExecuteAsync(driveInfo, tracks, settings, outputDir, null, CancellationToken.None);
+        var result = await _useCase.ExecuteAsync(DriveInfo, CreateTracks(1), WavSettings(), OutputDir, null, CancellationToken.None);
 
         // Assert
         result.IsFailure.Should().BeTrue();
-        await encoderStream.DidNotReceive().CompleteAsync(Arg.Any<CancellationToken>());
-        await _fileStorageService.Received().DeleteFileAsync(
-            Arg.Is<string>(p => Path.GetFileName(p).StartsWith(".01-") && p.EndsWith(".wav")));
+        await _encoderStream.DidNotReceive().CompleteAsync(Arg.Any<CancellationToken>());
+        await _fileStorageService.Received().DeleteFileAsync(_streamPaths.Single());
         await _fileStorageService.DidNotReceive().MoveFileAsync(Arg.Any<string>(), Arg.Any<string>());
     }
 }

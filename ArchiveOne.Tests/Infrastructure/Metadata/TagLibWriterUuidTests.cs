@@ -14,13 +14,11 @@ namespace ArchiveOne.Tests.Infrastructure.Metadata;
 /// </summary>
 public class TagLibWriterUuidTests : IDisposable
 {
-    private readonly string _tempDirectory;
+    private readonly TempDirectory _tempDirectory = new();
     private readonly ILogger<TagLibWriter> _logger;
 
     public TagLibWriterUuidTests()
     {
-        _tempDirectory = Path.Combine(Path.GetTempPath(), $"ArchiveOne_Test_{Guid.NewGuid()}");
-        Directory.CreateDirectory(_tempDirectory);
         _logger = Substitute.For<ILogger<TagLibWriter>>();
     }
 
@@ -29,7 +27,7 @@ public class TagLibWriterUuidTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory.Path);
         var expectedUuid = Guid.NewGuid();
         var metadata = TagTestFiles.CreateSampleMetadata() with { ArchiveOneId = expectedUuid };
 
@@ -49,7 +47,7 @@ public class TagLibWriterUuidTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory.Path);
         var metadata = TagTestFiles.CreateSampleMetadata() with
         {
             MusicBrainzRecordingId = "rec-123-456-789"
@@ -68,7 +66,7 @@ public class TagLibWriterUuidTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory.Path);
         var expectedUuid = Guid.NewGuid();
         var metadata = new TrackMetadata
         {
@@ -98,7 +96,7 @@ public class TagLibWriterUuidTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory.Path);
         
         // Write file WITHOUT custom tags (only standard tags)
         using (var file = TagLib.File.Create(mp3Path))
@@ -120,7 +118,7 @@ public class TagLibWriterUuidTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory.Path);
         using (var file = TagLib.File.Create(mp3Path))
         {
             var id3 = (TagLib.Id3v2.Tag)file.GetTag(TagLib.TagTypes.Id3v2, true);
@@ -139,13 +137,12 @@ public class TagLibWriterUuidTests : IDisposable
     [Theory]
     [InlineData(".mp3")]
     [InlineData(".flac")]
+    [InlineData(".wav")]
     public void WriteMetadata_ShouldRoundTripReleaseIdentifiers(string extension)
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var path = extension == ".mp3"
-            ? TagTestFiles.CreateEmptyMp3File(_tempDirectory)
-            : TagTestFiles.CreateEmptyFlacFile(_tempDirectory);
+        var path = TagTestFiles.CreateEmptyAudioFile(_tempDirectory.Path, extension);
         var expectedUuid = Guid.NewGuid();
         var metadata = TagTestFiles.CreateSampleMetadata() with
         {
@@ -186,7 +183,7 @@ public class TagLibWriterUuidTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory.Path);
         var expectedUuid = Guid.NewGuid();
         var metadata = new TrackMetadata
         {
@@ -215,11 +212,5 @@ public class TagLibWriterUuidTests : IDisposable
         readResult.Value.MusicBrainzRecordingId.Should().Be("rec-123");
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_tempDirectory))
-        {
-            Directory.Delete(_tempDirectory, true);
-        }
-    }
+    public void Dispose() => _tempDirectory.Dispose();
 }

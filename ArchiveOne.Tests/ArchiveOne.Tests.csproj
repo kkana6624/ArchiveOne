@@ -40,7 +40,7 @@
     <EmbeddedResource Include="../ArchiveOne.Presentation/Strings/ja-JP/Resources.resw" LogicalName="ArchiveOne.Strings" />
   </ItemGroup>
 
-  <!-- Real lame/flac binaries for Integration/RealEncoderIntegrationTests (not tracked in git; skipped when absent). -->
+  <!-- Real lame/flac binaries (tracked in encoders/) for Integration/RealEncoderIntegrationTests; the tests are skipped when absent. -->
   <ItemGroup Condition="Exists('..\encoders')">
     <None Include="..\encoders\**\*">
       <Link>encoders\%(RecursiveDir)%(FileName)%(Extension)</Link>

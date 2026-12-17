@@ -15,7 +15,7 @@ namespace ArchiveOne.Tests.Application.UseCases;
 /// <summary>Uses the real WAV encoder, filesystem and tag writer, with only CD I/O simulated.</summary>
 public sealed class ArchiveOutputTests : IDisposable
 {
-    private readonly string _directory = Path.Combine(Path.GetTempPath(), "ArchiveOne-output-" + Guid.NewGuid().ToString("N"));
+    private readonly TempDirectory _directory = new("ArchiveOne-output");
     private readonly ICdDriveFactory _drives = Substitute.For<ICdDriveFactory>();
     private readonly IEncoderFactory _encoders = Substitute.For<IEncoderFactory>();
     private readonly byte[] _pcm = Enumerable.Range(0, 26 * 2352).Select(i => (byte)(i % 251)).ToArray();
@@ -28,7 +28,6 @@ public sealed class ArchiveOutputTests : IDisposable
 
     public ArchiveOutputTests()
     {
-        Directory.CreateDirectory(_directory);
         var drive = Substitute.For<ICdDrive>();
         drive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
         drive.ReadSectorsAsync(0, 26, Arg.Any<CancellationToken>()).Returns(Result<byte[]>.Success(_pcm));
@@ -39,7 +38,7 @@ public sealed class ArchiveOutputTests : IDisposable
     private Task<Result> ExecuteAsync(ITagWriter tags) => new RipDiscUseCase(_drives, _encoders,
         new LocalFileStorageService(), NullLogger<RipDiscUseCase>.Instance, NullLoggerFactory.Instance, tags)
         .ExecuteAsync(new CdDriveInfo("D:", "Fake drive"), [Track.Create(1, 0, 26).Value],
-            [new EncoderSettings("WAV", ".wav")], _directory, null, CancellationToken.None,
+            [new EncoderSettings("WAV", ".wav")], _directory.Path, null, CancellationToken.None,
             new Dictionary<int, TrackMetadata> { [1] = _metadata });
 
     [Fact]
@@ -47,8 +46,8 @@ public sealed class ArchiveOutputTests : IDisposable
     {
         var result = await ExecuteAsync(_tags);
         result.IsSuccess.Should().BeTrue(result.Error?.Message);
-        var path = Path.Combine(_directory, "Track01.wav");
-        Directory.GetFiles(_directory).Should().Equal(path);
+        var path = _directory.Combine("Track01.wav");
+        Directory.GetFiles(_directory.Path).Should().Equal(path);
         var readBack = _tags.ReadMetadata(path);
         readBack.IsSuccess.Should().BeTrue(readBack.Error?.Message);
         readBack.Value.Title.Should().Be(_metadata.Title);
@@ -67,13 +66,13 @@ public sealed class ArchiveOutputTests : IDisposable
             .Returns(Result.Failure(new Error(ErrorCodes.TagWriteError, "tag error")));
         var result = await ExecuteAsync(tags);
         result.Error!.Value.Code.Should().Be(ErrorCodes.TagWriteError);
-        Directory.GetFiles(_directory).Should().BeEmpty();
+        Directory.GetFiles(_directory.Path).Should().BeEmpty();
     }
 
     [Fact]
     public async Task FileCreatedByAnotherWriterBeforeCommitIsNeverReplacedOrDeleted()
     {
-        var destination = Path.Combine(_directory, "Track01.wav");
+        var destination = _directory.Combine("Track01.wav");
         var tags = Substitute.For<ITagWriter>();
         tags.WriteMetadata(Arg.Any<string>(), Arg.Any<TrackMetadata>()).Returns(_ =>
         {
@@ -83,7 +82,7 @@ public sealed class ArchiveOutputTests : IDisposable
         var result = await ExecuteAsync(tags);
         result.IsFailure.Should().BeTrue();
         File.ReadAllText(destination).Should().Be("existing archive");
-        Directory.GetFiles(_directory).Should().Equal(destination);
+        Directory.GetFiles(_directory.Path).Should().Equal(destination);
     }
 
     private static byte[] ReadPcm(string path)
@@ -100,5 +99,5 @@ public sealed class ArchiveOutputTests : IDisposable
         throw new InvalidDataException("No WAV data chunk");
     }
 
-    public void Dispose() => Directory.Delete(_directory, recursive: true);
+    public void Dispose() => _directory.Dispose();
 }

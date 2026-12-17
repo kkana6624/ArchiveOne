@@ -14,13 +14,11 @@ namespace ArchiveOne.Tests.Infrastructure.Metadata;
 /// </summary>
 public class TagLibWriterBasicTests : IDisposable
 {
-    private readonly string _tempDirectory;
+    private readonly TempDirectory _tempDirectory = new();
     private readonly ILogger<TagLibWriter> _logger;
 
     public TagLibWriterBasicTests()
     {
-        _tempDirectory = Path.Combine(Path.GetTempPath(), $"ArchiveOne_Test_{Guid.NewGuid()}");
-        Directory.CreateDirectory(_tempDirectory);
         _logger = Substitute.For<ILogger<TagLibWriter>>();
     }
 
@@ -29,7 +27,7 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory.Path);
         var metadata = TagTestFiles.CreateSampleMetadata();
 
         // Act
@@ -51,7 +49,7 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory.Path);
         var metadata = TagTestFiles.CreateSampleMetadata();
 
         // Act
@@ -67,7 +65,7 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory.Path);
         var metadata = TagTestFiles.CreateSampleMetadata();
 
         // Act
@@ -83,7 +81,7 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory.Path);
         var metadata = TagTestFiles.CreateSampleMetadata();
 
         // Act
@@ -99,7 +97,7 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory.Path);
         var metadata = TagTestFiles.CreateSampleMetadata();
 
         // Act
@@ -115,7 +113,7 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory.Path);
         var metadata = new TrackMetadata
         {
             Title = "Test Track",
@@ -146,7 +144,7 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory.Path);
         var metadata = TagTestFiles.CreateSampleMetadata();
 
         // Pre-populate with metadata
@@ -169,7 +167,7 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory.Path);
         var originalMetadata = TagTestFiles.CreateSampleMetadata();
         var newMetadata = new TrackMetadata
         {
@@ -196,7 +194,7 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var corruptedPath = Path.Combine(_tempDirectory, "corrupted.mp3");
+        var corruptedPath = _tempDirectory.Combine("corrupted.mp3");
         File.WriteAllText(corruptedPath, "This is not an MP3 file");
         var metadata = TagTestFiles.CreateSampleMetadata();
 
@@ -213,7 +211,7 @@ public class TagLibWriterBasicTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var corruptedPath = Path.Combine(_tempDirectory, "corrupted.mp3");
+        var corruptedPath = _tempDirectory.Combine("corrupted.mp3");
         File.WriteAllText(corruptedPath, "This is not an MP3 file");
 
         // Act
@@ -224,11 +222,5 @@ public class TagLibWriterBasicTests : IDisposable
         result.Error!.Value.Code.Should().Be(ErrorCodes.TagReadError);
     }
 
-    public void Dispose()
-    {
-        if (Directory.Exists(_tempDirectory))
-        {
-            Directory.Delete(_tempDirectory, true);
-        }
-    }
+    public void Dispose() => _tempDirectory.Dispose();
 }
