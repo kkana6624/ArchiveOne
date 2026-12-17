@@ -304,6 +304,33 @@ public sealed class SecureRipperServiceTests
         Assert.Throws<ArgumentNullException>(() => new SecureRipperService(_mockDrive, null!));
     }
     [Fact]
+    public async Task ReadTrackSecurelyAsync_ShouldFail_WhenDriveReturnsShortBuffer()
+    {
+        // Arrange
+        var track = new Track
+        {
+            Number = 1,
+            StartFrame = 150,
+            EndFrame = 176, // 26 sectors
+            Type = TrackType.Audio
+        };
+
+        _mockDrive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+        _mockDrive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Success(new byte[2352 * 10])); // fewer bytes than requested
+
+        // Act
+        var result = await _service.ReadTrackSecurelyAsync(track);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.ReadError);
+        result.Error.Value.Message.Should().Contain("sector 150");
+        result.Error.Value.Message.Should().Contain((2352 * 26).ToString());
+        result.Error.Value.Message.Should().Contain((2352 * 10).ToString());
+    }
+
+    [Fact]
     public async Task StreamingRejectsShortPcmInsteadOfCompletingWithMissingAudio()
     {
         _mockDrive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
