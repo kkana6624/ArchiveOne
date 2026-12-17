@@ -53,7 +53,6 @@ graph TD
 | **ArchiveOne.Application** | Application | ユースケースの実装。ドメインとインフラの仲介。インターフェース定義。 | Domain | ✅ 完成 |
 | **ArchiveOne.Infrastructure** | Infrastructure | 外部システム（CDドライブ、ファイルシステム、エンコーダー）への具体的なアクセス実装。 | Application, Domain | ✅ 完成 |
 | **ArchiveOne.Presentation** | UI | 画面表示、ユーザー入力。MVVMパターン。 | Application, Infrastructure, Domain | ✅ 完成 |
-| **ArchiveOne.ConsoleApp** | Console | PoC・デバッグ用コンソールアプリ（実機WAV取り込み確認。存続は判断待ち） | All | ⏸ |
 | **ArchiveOne.Tests** | Tests | xUnit単体テスト | All | ✅ 継続中 |
 
 ---

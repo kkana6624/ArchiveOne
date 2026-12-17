@@ -20,7 +20,6 @@
         * `ArchiveOne.Application` (Class Library / Domainを参照) - ユースケース
         * `ArchiveOne.Infrastructure` (Class Library / Applicationを参照) - 実装詳細
         * `ArchiveOne.Presentation` (WinUI 3 App / 全層を統合) - UI
-        * `ArchiveOne.ConsoleApp` (Console App / PoC・デバッグ用)
         * `ArchiveOne.Tests` (xUnit Test Project / 全層を参照) - テスト
 2.  **Result型の導入 (Functional Core)** ✅
     * Domain層に `Result<T>`, `Error` structを定義。
