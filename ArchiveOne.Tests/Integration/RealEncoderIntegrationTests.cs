@@ -11,15 +11,13 @@ namespace ArchiveOne.Tests.Integration;
 
 /// <summary>
 /// Integration tests that run the real lame.exe / flac.exe from the test output "encoders" directory.
-/// The binaries are not tracked in git (copied from the repository's encoders/ folder when present);
-/// without them, or on non-Windows, these tests return early.
+/// The binaries are tracked in the repository's encoders/ folder and copied to the test output;
+/// without them, or on non-Windows, these tests are reported as skipped.
 /// </summary>
 public sealed class RealEncoderIntegrationTests : IDisposable
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
-    private static readonly string EncodersDirectory = Path.Combine(AppContext.BaseDirectory, "encoders");
-    private static readonly string LamePath = Path.Combine(EncodersDirectory, "lame.exe");
-    private static readonly string FlacPath = Path.Combine(EncodersDirectory, "flac.exe");
+    private static readonly string FlacPath = EnvironmentRequirements.RealEncoderPath("flac.exe");
 
     private const int DurationSeconds = 3;
     private const int ChunkBytes = 64 * 1024;
@@ -49,11 +47,9 @@ public sealed class RealEncoderIntegrationTests : IDisposable
         }
     }
 
-    [Fact]
+    [RealEncoderFact("lame.exe")]
     public async Task Mp3_EncodeAsync_ShouldProduceMp3File()
     {
-        if (!IsAvailable(LamePath)) return;
-
         // Arrange
         var encoder = new Mp3Encoder(NullLogger<Mp3Encoder>.Instance);
         var pcm = CreateSinePcm();
@@ -69,11 +65,9 @@ public sealed class RealEncoderIntegrationTests : IDisposable
         progress.Reports.Should().Contain(p => p.IsComplete && p.ProcessedBytes == pcm.Length);
     }
 
-    [Fact]
+    [RealEncoderFact("lame.exe")]
     public async Task Mp3_Stream_ShouldProduceMp3File()
     {
-        if (!IsAvailable(LamePath)) return;
-
         // Arrange
         var encoder = new Mp3Encoder(NullLogger<Mp3Encoder>.Instance);
         var pcm = CreateSinePcm();
@@ -89,11 +83,9 @@ public sealed class RealEncoderIntegrationTests : IDisposable
         progress.Reports.Should().Contain(p => p.ProcessedBytes == pcm.Length);
     }
 
-    [Fact]
+    [RealEncoderFact("flac.exe")]
     public async Task Flac_EncodeAsync_ShouldProduceLosslessFlacFile()
     {
-        if (!IsAvailable(FlacPath)) return;
-
         // Arrange
         var encoder = new FlacEncoder(NullLogger<FlacEncoder>.Instance);
         var pcm = CreateSinePcm();
@@ -109,11 +101,9 @@ public sealed class RealEncoderIntegrationTests : IDisposable
         progress.Reports.Should().Contain(p => p.IsComplete && p.ProcessedBytes == pcm.Length);
     }
 
-    [Fact]
+    [RealEncoderFact("flac.exe")]
     public async Task Flac_Stream_ShouldProduceLosslessFlacFile()
     {
-        if (!IsAvailable(FlacPath)) return;
-
         // Arrange
         var encoder = new FlacEncoder(NullLogger<FlacEncoder>.Instance);
         var pcm = CreateSinePcm();
@@ -129,11 +119,9 @@ public sealed class RealEncoderIntegrationTests : IDisposable
         progress.Reports.Should().Contain(p => p.ProcessedBytes == pcm.Length);
     }
 
-    [Fact]
+    [RealEncoderFact("lame.exe")]
     public async Task Mp3_Stream_UnwritableOutput_ShouldReturnFailureWithStandardError()
     {
-        if (!IsAvailable(LamePath)) return;
-
         // Arrange: an existing directory cannot be opened as the output file
         var encoder = new Mp3Encoder(NullLogger<Mp3Encoder>.Instance);
         var outputPath = Path.Combine(_testOutputDirectory, "directory.mp3");
@@ -149,11 +137,9 @@ public sealed class RealEncoderIntegrationTests : IDisposable
         result.Error.Value.Message.Should().Contain("exit code").And.Contain("Can't init outfile");
     }
 
-    [Fact]
+    [RealEncoderFact("flac.exe")]
     public async Task Flac_Stream_UnwritableOutput_ShouldReturnFailureWithStandardError()
     {
-        if (!IsAvailable(FlacPath)) return;
-
         // Arrange: an existing directory cannot be opened as the output file
         var encoder = new FlacEncoder(NullLogger<FlacEncoder>.Instance);
         var outputPath = Path.Combine(_testOutputDirectory, "directory.flac");
@@ -167,18 +153,6 @@ public sealed class RealEncoderIntegrationTests : IDisposable
         result.IsFailure.Should().BeTrue();
         result.Error!.Value.Code.Should().Be(ErrorCodes.EncodingError);
         result.Error.Value.Message.Should().Contain("exit code").And.Contain("ERROR initializing encoder");
-    }
-
-    private bool IsAvailable(string executablePath)
-    {
-        if (!OperatingSystem.IsWindows() || !File.Exists(executablePath))
-        {
-            _output.WriteLine($"Skipped: {executablePath} not found");
-            return false;
-        }
-
-        _output.WriteLine($"Using {executablePath}");
-        return true;
     }
 
     private static async Task<Result> EncodeStreamingAsync(
