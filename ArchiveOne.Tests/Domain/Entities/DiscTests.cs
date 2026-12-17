@@ -36,7 +36,7 @@ public sealed class DiscTests
 
         // Assert
         result.IsFailure.Should().BeTrue();
-        result.Error!.Value.Code.Should().Be("INVALID_DISC");
+        result.Error!.Value.Code.Should().Be(ErrorCodes.InvalidDisc);
         result.Error.Value.Message.Should().Contain("at least one track");
     }
 
@@ -51,7 +51,7 @@ public sealed class DiscTests
 
         // Assert
         result.IsFailure.Should().BeTrue();
-        result.Error!.Value.Code.Should().Be("INVALID_DISC");
+        result.Error!.Value.Code.Should().Be(ErrorCodes.InvalidDisc);
     }
 
     [Fact]
