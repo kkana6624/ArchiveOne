@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
 
 namespace ArchiveOne.Domain.Services;
@@ -13,13 +14,6 @@ namespace ArchiveOne.Domain.Services;
 /// </remarks>
 public static class DiscIdCalculator
 {
-    private const int CD_FRAMES_PER_SECOND = 75;
-
-    /// <summary>
-    /// Number of frames (2 seconds) before LBA 0; absolute positions are LBA + 150.
-    /// </summary>
-    private const int LBA_OFFSET_FRAMES = 150;
-
     /// <summary>
     /// Number of track offset slots in the MusicBrainz TOC string.
     /// </summary>
@@ -55,7 +49,7 @@ public static class DiscIdCalculator
 
         var firstTrackNumber = tracks[0].Number;
         var lastTrackNumber = audioTracks[^1].Number;
-        var leadOutOffset = disc.AudioLeadOutFrame + LBA_OFFSET_FRAMES;
+        var leadOutOffset = disc.AudioLeadOutFrame + CdAudio.PregapFrames;
 
         var tocString = BuildTocString(tracks, firstTrackNumber, lastTrackNumber, leadOutOffset);
 
@@ -116,7 +110,7 @@ public static class DiscIdCalculator
             if (track.Number >= firstTrackNumber && track.Number <= lastTrackNumber
                 && track.Number <= MAX_TRACK_NUMBER)
             {
-                offsets[track.Number] = track.StartFrame + LBA_OFFSET_FRAMES;
+                offsets[track.Number] = track.StartFrame + CdAudio.PregapFrames;
             }
         }
 
@@ -138,7 +132,7 @@ public static class DiscIdCalculator
     /// </summary>
     private static int ToAbsoluteSeconds(int lba)
     {
-        return (lba + LBA_OFFSET_FRAMES) / CD_FRAMES_PER_SECOND;
+        return (lba + CdAudio.PregapFrames) / CdAudio.FramesPerSecond;
     }
 
     /// <summary>

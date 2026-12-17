@@ -15,8 +15,6 @@ public sealed class SecureRipperService : ISecureRipperService
     private readonly ILogger<SecureRipperService> _logger;
     private readonly RippingConfiguration _config;
 
-    private const int BytesPerSector = 2352; // CD-DA raw sector size
-
     public SecureRipperService(ICdDrive drive, ILogger<SecureRipperService> logger, RippingConfiguration? config = null)
     {
         _drive = drive ?? throw new ArgumentNullException(nameof(drive));
@@ -37,7 +35,7 @@ public sealed class SecureRipperService : ISecureRipperService
         }
 
         var statistics = new RipStatistics();
-        var audioData = new List<byte>(validation.Value * BytesPerSector);
+        var audioData = new List<byte>(validation.Value * CdAudio.BytesPerRawSector);
 
         await foreach (var chunk in ReadVerifiedChunksAsync(
             track, validation.Value, "secure ripping", progress, statistics, cancellationToken))
@@ -95,7 +93,7 @@ public sealed class SecureRipperService : ISecureRipperService
             statistics.ErrorCount, statistics.RetryCount);
 
         // Verify total bytes
-        var expectedTotalBytes = totalSectors * BytesPerSector;
+        var expectedTotalBytes = totalSectors * CdAudio.BytesPerRawSector;
         if (statistics.BytesRead != expectedTotalBytes)
         {
             _logger.LogError("Total bytes mismatch: expected {Expected}, got {Actual}",
@@ -152,7 +150,7 @@ public sealed class SecureRipperService : ISecureRipperService
         _logger.LogInformation("Bulk sector count: {BulkCount}", _config.BulkSectorCount);
         _logger.LogInformation("Track sectors: {StartSector} to {EndSector} ({TotalSectors} sectors)",
             startSector, endSector, totalSectors);
-        _logger.LogInformation("Expected total bytes: {TotalBytes} bytes", totalSectors * BytesPerSector);
+        _logger.LogInformation("Expected total bytes: {TotalBytes} bytes", totalSectors * CdAudio.BytesPerRawSector);
 
         // Report initial progress
         ReportProgress(progress, 0, totalSectors, 0, 0, supportsC2, strategy.Name);
@@ -183,7 +181,7 @@ public sealed class SecureRipperService : ISecureRipperService
             statistics.ErrorCount += result.Value.ErrorCount;
 
             // Verify chunk size: a short chunk would silently drop audio
-            var expectedChunkSize = remainingSectors * BytesPerSector;
+            var expectedChunkSize = remainingSectors * CdAudio.BytesPerRawSector;
             if (chunk.Length != expectedChunkSize)
             {
                 _logger.LogError("Incomplete audio read at sector {Sector}: expected {Expected} bytes, got {Actual}",

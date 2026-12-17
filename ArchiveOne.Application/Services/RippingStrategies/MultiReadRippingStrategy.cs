@@ -16,7 +16,6 @@ public class MultiReadRippingStrategy : IRippingStrategy
     private readonly ICdDrive _drive;
     private readonly ILogger _logger;
     private readonly RippingConfiguration _config;
-    private const int BytesPerSector = 2352;
 
     public MultiReadRippingStrategy(ICdDrive drive, ILogger logger, RippingConfiguration? config = null)
     {
@@ -44,7 +43,7 @@ public class MultiReadRippingStrategy : IRippingStrategy
                           "Falling back to smaller chunks of {FallbackCount} sectors.",
             count, sector, _config.FallbackSectorCount);
 
-        var audioData = new byte[count * BytesPerSector];
+        var audioData = new byte[count * CdAudio.BytesPerRawSector];
         int retryCount = 0;
         int errorCount = 1; // the failed bulk read
 
@@ -62,7 +61,7 @@ public class MultiReadRippingStrategy : IRippingStrategy
                 return chunkResult;
             }
 
-            Buffer.BlockCopy(chunkResult.Value.Data, 0, audioData, i * BytesPerSector, chunkResult.Value.Data.Length);
+            Buffer.BlockCopy(chunkResult.Value.Data, 0, audioData, i * CdAudio.BytesPerRawSector, chunkResult.Value.Data.Length);
             retryCount += chunkResult.Value.RetryCount;
             errorCount += chunkResult.Value.ErrorCount;
         }
@@ -82,7 +81,7 @@ public class MultiReadRippingStrategy : IRippingStrategy
         bool stopOnReadError,
         CancellationToken cancellationToken)
     {
-        int expectedLength = count * BytesPerSector;
+        int expectedLength = count * CdAudio.BytesPerRawSector;
         int maxReads = _config.RequiredMatches + _config.MaxRetries;
 
         // Distinct contents seen so far and how many reads returned each of them
