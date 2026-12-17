@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using ArchiveOne.Application.Interfaces;
@@ -15,22 +16,31 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
 {
     private readonly HttpClient _httpClient;
     private readonly ILogger<MusicBrainzClient> _logger;
+    private readonly TimeProvider _timeProvider;
     private readonly SemaphoreSlim _rateLimiter = new(1, 1);
-    private long _lastRequestTimestamp;
+    private long? _lastRequestTimestamp;
 
     private const string BaseUrl = "https://musicbrainz.org/ws/2/";
     private const string CoverArtBaseUrl = "https://coverartarchive.org/";
-    private const int MinRequestIntervalMs = 1000; // 1 second
+    private static readonly TimeSpan MinRequestInterval = TimeSpan.FromSeconds(1);
+    private static readonly string[] ReleaseDateFormats = ["yyyy-MM-dd", "yyyy-MM", "yyyy"];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MusicBrainzClient"/> class.
     /// </summary>
     /// <param name="httpClient">The HTTP client.</param>
     /// <param name="logger">The logger.</param>
-    public MusicBrainzClient(HttpClient httpClient, ILogger<MusicBrainzClient> logger)
+    /// <param name="timeProvider">
+    /// The time provider used for rate limiting. Defaults to <see cref="TimeProvider.System"/>.
+    /// </param>
+    public MusicBrainzClient(
+        HttpClient httpClient,
+        ILogger<MusicBrainzClient> logger,
+        TimeProvider? timeProvider = null)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _timeProvider = timeProvider ?? TimeProvider.System;
 
         // User-Agent is configured via DI (App.xaml.cs)
         // No need to set it here to avoid overwriting the DI configuration
@@ -45,7 +55,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
         {
             await EnforceRateLimitAsync(cancellationToken);
 
-            var url = $"{BaseUrl}discid/{discId}?inc=recordings+artist-credits+release-groups+discids&fmt=json";
+            var url = $"{BaseUrl}discid/{discId}?inc=recordings+artist-credits+release-groups+discids+isrcs&fmt=json";
 
             _logger.LogInformation("Querying MusicBrainz for DiscID: {DiscId}", discId);
             System.Diagnostics.Debug.WriteLine($"[MusicBrainzClient] Request URL: {url}");
@@ -204,13 +214,22 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
 
         try
         {
-            if (_lastRequestTimestamp != 0)
+            // The first request is never delayed.
+            if (_lastRequestTimestamp is long lastRequestTimestamp)
             {
-                double remaining;
-                while ((remaining = MinRequestIntervalMs - System.Diagnostics.Stopwatch.GetElapsedTime(_lastRequestTimestamp).TotalMilliseconds) > 0)
-                    await Task.Delay(TimeSpan.FromMilliseconds(Math.Ceiling(remaining)), cancellationToken);
+                // Monotonic timestamps are used so that wall-clock adjustments cannot affect the interval.
+                var remaining = MinRequestInterval - _timeProvider.GetElapsedTime(lastRequestTimestamp);
+
+                // Timers may fire slightly early, so re-check and keep waiting
+                // until the full interval has actually elapsed.
+                while (remaining > TimeSpan.Zero)
+                {
+                    await Task.Delay(remaining, _timeProvider, cancellationToken);
+                    remaining = MinRequestInterval - _timeProvider.GetElapsedTime(lastRequestTimestamp);
+                }
             }
-            _lastRequestTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
+
+            _lastRequestTimestamp = _timeProvider.GetTimestamp();
         }
         finally
         {
@@ -288,11 +307,7 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             DateTime? releaseDate = null;
             if (releaseElement.TryGetProperty("date", out var dateElement))
             {
-                var dateString = dateElement.GetString();
-                if (!string.IsNullOrEmpty(dateString) && DateTime.TryParse(dateString, out var parsedDate))
-                {
-                    releaseDate = parsedDate;
-                }
+                releaseDate = ParseReleaseDate(dateElement.GetString());
             }
 
             // Parse barcode
@@ -332,6 +347,27 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             _logger.LogWarning(ex, "Failed to parse individual release");
             return null;
         }
+    }
+
+    /// <summary>
+    /// Parses a MusicBrainz date string (YYYY, YYYY-MM, or YYYY-MM-DD).
+    /// Missing month and day components default to 1.
+    /// </summary>
+    private static DateTime? ParseReleaseDate(string? dateString)
+    {
+        if (string.IsNullOrWhiteSpace(dateString))
+        {
+            return null;
+        }
+
+        return DateTime.TryParseExact(
+            dateString.Trim(),
+            ReleaseDateFormats,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out var date)
+            ? date
+            : null;
     }
 
     /// <summary>
@@ -415,13 +451,25 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
             // Artist defaults to track artist or empty
             var artist = ReadArtistCredit(trackElement) ?? ReadArtistCredit(recordingElement) ?? string.Empty;
 
+            // ISRCs are returned on the recording when "isrcs" is included in the lookup.
+            string? isrc = null;
+            if (recordingElement.TryGetProperty("isrcs", out var isrcsElement)
+                && isrcsElement.ValueKind == JsonValueKind.Array)
+            {
+                isrc = isrcsElement.EnumerateArray()
+                    .Where(e => e.ValueKind == JsonValueKind.String)
+                    .Select(e => e.GetString())
+                    .FirstOrDefault(s => !string.IsNullOrWhiteSpace(s));
+            }
+
             return new Recording
             {
                 Id = id,
                 Title = title,
                 Artist = artist,
                 Position = position,
-                Duration = duration
+                Duration = duration,
+                Isrc = isrc
             };
         }
         catch (Exception ex)

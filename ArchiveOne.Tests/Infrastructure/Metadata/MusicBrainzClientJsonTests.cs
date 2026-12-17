@@ -199,6 +199,79 @@ public class MusicBrainzClientJsonTests
         result.Value.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task LookupDiscAsync_ShouldMapFirstIsrcToRecording()
+    {
+        const string json = """
+        { "releases": [{ "id": "release", "title": "With ISRCs", "media": [
+            {"tracks":[{"position":1,"title":"Track","recording":{"id":"rec1","isrcs":["GBAYE0601690","GBAYE0601691"]}}]}
+        ] }] }
+        """;
+        using var http = new HttpClient(new FakeJsonHttpMessageHandler(HttpStatusCode.OK, json));
+        var client = new MusicBrainzClient(http, Substitute.For<ILogger<MusicBrainzClient>>());
+
+        var result = await client.LookupDiscAsync("test-disc-id");
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Single().Recordings.Single().Isrc.Should().Be("GBAYE0601690");
+    }
+
+    [Theory]
+    [InlineData("""{"id":"rec1"}""")]
+    [InlineData("""{"id":"rec1","isrcs":[]}""")]
+    public async Task LookupDiscAsync_ShouldLeaveIsrcNull_WhenRecordingHasNoIsrc(string recordingJson)
+    {
+        var json = $$"""
+        { "releases": [{ "id": "release", "title": "Without ISRCs", "media": [
+            {"tracks":[{"position":1,"title":"Track","recording":{{recordingJson}}}]}
+        ] }] }
+        """;
+        using var http = new HttpClient(new FakeJsonHttpMessageHandler(HttpStatusCode.OK, json));
+        var client = new MusicBrainzClient(http, Substitute.For<ILogger<MusicBrainzClient>>());
+
+        var result = await client.LookupDiscAsync("test-disc-id");
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Single().Recordings.Single().Isrc.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("1969", 1969, 1, 1)]
+    [InlineData("1969-09", 1969, 9, 1)]
+    [InlineData("1969-09-26", 1969, 9, 26)]
+    public async Task LookupDiscAsync_ShouldParsePartialReleaseDates(
+        string date, int year, int month, int day)
+    {
+        var json = $$"""
+        { "releases": [{ "id": "release", "title": "Dated", "date": "{{date}}", "media": [{"tracks": []}] }] }
+        """;
+        using var http = new HttpClient(new FakeJsonHttpMessageHandler(HttpStatusCode.OK, json));
+        var client = new MusicBrainzClient(http, Substitute.For<ILogger<MusicBrainzClient>>());
+
+        var result = await client.LookupDiscAsync("test-disc-id");
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Single().ReleaseDate.Should().Be(new DateTime(year, month, day));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("unknown")]
+    [InlineData("1969-13")]
+    public async Task LookupDiscAsync_ShouldLeaveReleaseDateNull_WhenDateIsEmptyOrInvalid(string date)
+    {
+        var json = $$"""
+        { "releases": [{ "id": "release", "title": "Dated", "date": "{{date}}", "media": [{"tracks": []}] }] }
+        """;
+        using var http = new HttpClient(new FakeJsonHttpMessageHandler(HttpStatusCode.OK, json));
+        var client = new MusicBrainzClient(http, Substitute.For<ILogger<MusicBrainzClient>>());
+
+        var result = await client.LookupDiscAsync("test-disc-id");
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Single().ReleaseDate.Should().BeNull();
+    }
+
     // Sample JSON data
     private static string GetAbbeyRoadSampleJson()
     {
