@@ -19,6 +19,10 @@ internal sealed class WindowsCdRomInterop : IDisposable
     private const int RawSectorSize = 2352; // CD-DA raw sector size
     private const uint CDDA_TrackMode = 0x02;
 
+    // Constants for TOC parsing
+    private const byte LeadOutTrackNumber = 0xAA;
+    private const int PregapFrames = 150; // MSF addresses include the 2-second lead-in offset
+
     public void Open(string devicePath)
     {
         if (_handle != null && !_handle.IsInvalid)
@@ -70,8 +74,13 @@ internal sealed class WindowsCdRomInterop : IDisposable
             }
 
             var toc = Marshal.PtrToStructure<CDROM_TOC>(tocBuffer);
-            var tracks = ParseTracks(toc);
+            var tracksResult = ParseTracks(toc);
+            if (tracksResult.IsFailure)
+            {
+                return tracksResult.Error!.Value;
+            }
 
+            var tracks = tracksResult.Value;
             if (tracks.Count == 0)
             {
                 return new Error(ErrorCodes.NoAudioTracks, "No audio tracks found on disc");
@@ -193,42 +202,77 @@ internal sealed class WindowsCdRomInterop : IDisposable
             throw new InvalidOperationException("Drive is not open.");
     }
 
-    private List<Track> ParseTracks(CDROM_TOC toc)
+    /// <summary>
+    /// Parses the track entries of a TOC returned by IOCTL_CDROM_READ_TOC.
+    /// The end of each track is taken only from the entry of the next track,
+    /// or from the lead-out (0xAA) entry for the last track. Nothing is guessed:
+    /// if an end cannot be determined, or a track is invalid, a TOC error is returned.
+    /// </summary>
+    /// <param name="toc">The raw TOC structure.</param>
+    /// <returns>The parsed tracks, or an error with <see cref="ErrorCodes.ReadTocError"/>.</returns>
+    internal static Result<IReadOnlyList<Track>> ParseTracks(CDROM_TOC toc)
     {
-        var tracks = new List<Track>();
         int firstTrack = toc.FirstTrack;
         int lastTrack = toc.LastTrack;
 
-        for (int i = 0; i < toc.TrackData.Length; i++)
+        if (firstTrack < 1 || lastTrack > 99 || firstTrack > lastTrack)
         {
-            var trackData = toc.TrackData[i];
-            if (trackData.TrackNumber == 0xAA) break; // Lead-out
-            if (trackData.TrackNumber < firstTrack || trackData.TrackNumber > lastTrack) continue;
-
-            int startFrame = TocHelper.MsfToFrames(trackData.Address[1], trackData.Address[2], trackData.Address[3]) - 150;
-            bool isAudio = TocHelper.IsAudioTrack(trackData.Control);
-            var trackType = isAudio ? TrackType.Audio : TrackType.Data;
-
-            int endFrame;
-            if (i + 1 < toc.TrackData.Length && toc.TrackData[i + 1].TrackNumber != 0)
-            {
-                var nextTrack = toc.TrackData[i + 1];
-                endFrame = TocHelper.MsfToFrames(nextTrack.Address[1], nextTrack.Address[2], nextTrack.Address[3]) - 150;
-            }
-            else
-            {
-                endFrame = startFrame + 1000; // Fallback for last track duration (approx) if lead-out logic fails or is complex
-            }
-
-            // Use the factory method for validation
-            var trackResult = Track.Create(trackData.TrackNumber, startFrame, endFrame, trackType);
-            if (trackResult.IsSuccess)
-            {
-                tracks.Add(trackResult.Value);
-            }
+            return new Error(ErrorCodes.ReadTocError,
+                $"Invalid TOC header: FirstTrack={firstTrack}, LastTrack={lastTrack}");
         }
+
+        // Entries are laid out as FirstTrack..LastTrack followed by the lead-out entry.
+        int requiredEntries = lastTrack - firstTrack + 2;
+        if (toc.TrackData is null || toc.TrackData.Length < requiredEntries)
+        {
+            return new Error(ErrorCodes.ReadTocError,
+                $"TOC does not contain enough entries: required {requiredEntries}");
+        }
+
+        var tracks = new List<Track>(lastTrack - firstTrack + 1);
+
+        for (int number = firstTrack; number <= lastTrack; number++)
+        {
+            int index = number - firstTrack;
+            var trackData = toc.TrackData[index];
+            if (trackData.TrackNumber != number || !HasAddress(trackData))
+            {
+                return new Error(ErrorCodes.ReadTocError,
+                    $"TOC entry for track {number} is missing (found entry {trackData.TrackNumber})");
+            }
+
+            // The end is the start of the next track, or the lead-out for the last track.
+            int expectedNext = number == lastTrack ? LeadOutTrackNumber : number + 1;
+            var nextData = toc.TrackData[index + 1];
+            if (nextData.TrackNumber != expectedNext || !HasAddress(nextData))
+            {
+                string expectedName = expectedNext == LeadOutTrackNumber ? "lead-out (0xAA)" : $"track {expectedNext}";
+                return new Error(ErrorCodes.ReadTocError,
+                    $"Cannot determine end of track {number}: {expectedName} entry is missing");
+            }
+
+            int startFrame = ToLba(trackData);
+            int endFrame = ToLba(nextData);
+            var trackType = TocHelper.IsAudioTrack(trackData.Control) ? TrackType.Audio : TrackType.Data;
+
+            var trackResult = Track.Create(number, startFrame, endFrame, trackType);
+            if (trackResult.IsFailure)
+            {
+                return new Error(ErrorCodes.ReadTocError,
+                    $"Invalid track {number} in TOC (start={startFrame}, end={endFrame}): {trackResult.Error!.Value.Message}");
+            }
+
+            tracks.Add(trackResult.Value);
+        }
+
         return tracks;
     }
+
+    private static bool HasAddress(TRACK_DATA trackData) =>
+        trackData.Address is { Length: >= 4 };
+
+    private static int ToLba(TRACK_DATA trackData) =>
+        TocHelper.MsfToFrames(trackData.Address[1], trackData.Address[2], trackData.Address[3]) - PregapFrames;
 
     public void Dispose()
     {
