@@ -12,6 +12,5 @@ public record EncoderSettings(
     int CompressionLevel = 5,
     bool Verify = true,
     Mp3EncodingMode Mp3Mode = Mp3EncodingMode.CBR,
-    int Mp3VbrQuality = 2,
-    bool Mp3UsePreset = true
+    int Mp3VbrQuality = 2
 );

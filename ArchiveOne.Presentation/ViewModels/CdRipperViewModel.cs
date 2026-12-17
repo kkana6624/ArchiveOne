@@ -171,7 +171,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
                 OverallProgress = tracks.Average(t => t.Progress);
             });
             var settings = encoders.Select(c => new EncoderSettings(c.EncoderName, c.FileExtension, c.Mp3Bitrate,
-                c.FlacCompressionLevel, c.FlacVerifyEncoding, c.Mp3Mode, c.Mp3VbrQuality, c.Mp3UsePreset)).ToArray();
+                c.FlacCompressionLevel, c.FlacVerifyEncoding, c.Mp3Mode, c.Mp3VbrQuality)).ToArray();
             var metadata = tracks.Where(t => t.Metadata is not null).ToDictionary(t => t.TrackNumber, t => t.Metadata!);
             var result = await _rip.ExecuteAsync(SelectedDrive, tracks.Select(t => t.Track), settings, output,
                 progress, _operation!.Token, metadata);

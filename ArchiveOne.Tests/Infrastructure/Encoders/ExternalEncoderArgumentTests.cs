@@ -23,25 +23,24 @@ public sealed class ExternalEncoderArgumentTests : IDisposable
 
     public void Dispose() => _directory.Dispose();
 
-    public static TheoryData<string, Mp3EncodingMode, int, int, bool, string> Mp3Cases => new()
+    public static TheoryData<string, Mp3EncodingMode, int, int, string> Mp3Cases => new()
     {
-        { "cbr-preset", Mp3EncodingMode.CBR, 320, 2, true, "--preset standard -b 320 --cbr --silent - \"{0}\"" },
-        { "cbr", Mp3EncodingMode.CBR, 192, 2, false, "-b 192 --cbr --silent - \"{0}\"" },
-        { "vbr", Mp3EncodingMode.VBR, 320, 4, false, "-V 4 --silent - \"{0}\"" },
-        { "abr-preset", Mp3EncodingMode.ABR, 256, 2, true, "--preset standard --abr 256 --silent - \"{0}\"" }
+        { "cbr320", Mp3EncodingMode.CBR, 320, 2, "-b 320 --cbr --silent - \"{0}\"" },
+        { "cbr192", Mp3EncodingMode.CBR, 192, 2, "-b 192 --cbr --silent - \"{0}\"" },
+        { "vbr", Mp3EncodingMode.VBR, 320, 4, "-V 4 --silent - \"{0}\"" },
+        { "abr", Mp3EncodingMode.ABR, 256, 2, "--abr 256 --silent - \"{0}\"" }
     };
 
     [WindowsTheory]
     [MemberData(nameof(Mp3Cases))]
     public async Task Mp3_Stream_ShouldPassLameArguments(
-        string name, Mp3EncodingMode mode, int bitrate, int vbrQuality, bool usePreset, string expectedTail)
+        string name, Mp3EncodingMode mode, int bitrate, int vbrQuality, string expectedTail)
     {
         var options = new Mp3EncoderOptions
         {
             Mode = mode,
             Bitrate = bitrate,
-            VbrQuality = vbrQuality,
-            UsePreset = usePreset
+            VbrQuality = vbrQuality
         };
         var encoder = new Mp3Encoder(NullLogger<Mp3Encoder>.Instance, options, EncoderTestHelpers.FakeEncoderPath);
 
