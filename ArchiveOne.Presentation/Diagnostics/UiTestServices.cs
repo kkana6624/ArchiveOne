@@ -24,9 +24,8 @@ internal static class UiTestServices
 
     private sealed class TestDrives : IDriveDetectionService
     {
-        public IReadOnlyList<CdDriveInfo> GetAvailableDrives() => (CdDriveInfo[])[new("ui-test", "UI test disc")];
         public Task<Result<IReadOnlyList<CdDriveInfo>>> GetAvailableDrivesAsync(CancellationToken cancellationToken = default)
-            => Task.FromResult(Result<IReadOnlyList<CdDriveInfo>>.Success(GetAvailableDrives()));
+            => Task.FromResult(Result<IReadOnlyList<CdDriveInfo>>.Success((CdDriveInfo[])[new("ui-test", "UI test disc")]));
     }
 
     private sealed class TestDriveFactory : ICdDriveFactory
