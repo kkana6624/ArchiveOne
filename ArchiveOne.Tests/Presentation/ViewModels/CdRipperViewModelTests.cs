@@ -43,8 +43,12 @@ public sealed class CdRipperViewModelTests : IDisposable
     private static Release CreateRelease(string id) =>
         new() { Id = id, Title = $"Album {id}", Artist = "Artist", Recordings = [] };
 
-    private static TrackMetadata CreateTrackMetadata(int trackNumber, string title) =>
-        new() { Title = title, Artist = "Artist", Album = "Album", TrackNumber = trackNumber, ArchiveOneId = Guid.NewGuid() };
+    private static TrackMetadata CreateTrackMetadata(int trackNumber, string title, IReadOnlyDictionary<int, Guid>? ids = null) =>
+        new()
+        {
+            Title = title, Artist = "Artist", Album = "Album", TrackNumber = trackNumber,
+            ArchiveOneId = ids != null && ids.TryGetValue(trackNumber, out var id) ? id : Guid.NewGuid()
+        };
 
     /// <summary>Makes the disc hold two tracks and the search return the given releases.</summary>
     private void SetUpTwoTrackDiscWithReleases(params Release[] releases)
@@ -55,8 +59,13 @@ public sealed class CdRipperViewModelTests : IDisposable
             .Returns(Result<IReadOnlyList<Release>>.Success(releases));
         foreach (var release in releases)
         {
-            _metadata.CreateTrackMetadata(release, Arg.Any<IReadOnlyList<Track>>())
-                .Returns([CreateTrackMetadata(1, $"{release.Id} one"), CreateTrackMetadata(2, $"{release.Id} two")]);
+            // Like the real service, reuse the UUIDs the view model passes in.
+            _metadata.CreateTrackMetadata(release, Arg.Any<IReadOnlyList<Track>>(), Arg.Any<IReadOnlyDictionary<int, Guid>?>())
+                .Returns(call =>
+                {
+                    var ids = call.ArgAt<IReadOnlyDictionary<int, Guid>?>(2);
+                    return new[] { CreateTrackMetadata(1, $"{release.Id} one", ids), CreateTrackMetadata(2, $"{release.Id} two", ids) };
+                });
         }
     }
 
@@ -167,6 +176,25 @@ public sealed class CdRipperViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task SelectingAnotherReleasePassesEachTracksUuidToTheMetadataService()
+    {
+        // Arrange
+        var first = CreateRelease("r1");
+        var second = CreateRelease("r2");
+        SetUpTwoTrackDiscWithReleases(first, second);
+        await _session.LoadDiscCommand.ExecuteAsync(null);
+        var uuids = _session.Tracks.Select(t => t.Metadata!.ArchiveOneId).ToArray();
+
+        // Act
+        _session.SelectedRelease = _session.ReleaseCandidates[1];
+
+        // Assert: the UUID anchor rule lives in the service, not the view model
+        _metadata.Received(1).CreateTrackMetadata(second, Arg.Any<IReadOnlyList<Track>>(),
+            Arg.Is<IReadOnlyDictionary<int, Guid>?>(ids => ids != null && ids.Count == 2
+                && ids[1] == uuids[0] && ids[2] == uuids[1]));
+    }
+
+    [Fact]
     public async Task SelectingAnotherReleaseWhileRippingIsIgnored()
     {
         // Arrange
@@ -191,7 +219,7 @@ public sealed class CdRipperViewModelTests : IDisposable
 
         // Assert
         _session.Tracks.Select(t => t.Metadata!.Title).Should().Equal("r1 one", "r1 two");
-        _metadata.DidNotReceive().CreateTrackMetadata(second, Arg.Any<IReadOnlyList<Track>>());
+        _metadata.DidNotReceive().CreateTrackMetadata(second, Arg.Any<IReadOnlyList<Track>>(), Arg.Any<IReadOnlyDictionary<int, Guid>?>());
         _session.CancelRipCommand.Execute(null);
         await running.WaitAsync(TimeSpan.FromSeconds(5));
     }
