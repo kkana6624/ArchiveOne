@@ -27,6 +27,8 @@
     <ProjectReference Include="..\ArchiveOne.Domain\ArchiveOne.Domain.csproj" />
     <ProjectReference Include="..\ArchiveOne.Application\ArchiveOne.Application.csproj" />
     <ProjectReference Include="..\ArchiveOne.Infrastructure\ArchiveOne.Infrastructure.csproj" />
+    <!-- Fake lame/flac process: referencing the Exe project copies its apphost, dll and runtimeconfig to the test output. -->
+    <ProjectReference Include="..\ArchiveOne.Tests.FakeEncoder\ArchiveOne.Tests.FakeEncoder.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -38,5 +40,13 @@
     <Compile Include="../ArchiveOne.Presentation/ViewModels/*.cs" Link="PresentationSource/%(Filename)%(Extension)" />
     <Compile Include="../ArchiveOne.Presentation/Services/*.cs" Link="PresentationSource/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../ArchiveOne.Presentation/Strings/ja-JP/Resources.resw" LogicalName="ArchiveOne.Strings" />
+  </ItemGroup>
+
+  <!-- Real lame/flac binaries for Integration/RealEncoderIntegrationTests (not tracked in git; skipped when absent). -->
+  <ItemGroup Condition="Exists('..\encoders')">
+    <None Include="..\encoders\**\*">
+      <Link>encoders\%(RecursiveDir)%(FileName)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 </Project>
