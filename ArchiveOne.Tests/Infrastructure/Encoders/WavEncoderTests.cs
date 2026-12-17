@@ -275,6 +275,77 @@ public sealed class WavEncoderTests : IDisposable
         progressReports.All(p => p.EncoderName == "WAV").Should().BeTrue();
     }
 
+    // Canonical 44-byte PCM header for CD audio with a 500-byte data chunk.
+    private static readonly byte[] ExpectedCdAudioHeaderFor500Bytes =
+    [
+        0x52, 0x49, 0x46, 0x46, // "RIFF"
+        0x18, 0x02, 0x00, 0x00, // 536 = 500 + 36
+        0x57, 0x41, 0x56, 0x45, // "WAVE"
+        0x66, 0x6D, 0x74, 0x20, // "fmt "
+        0x10, 0x00, 0x00, 0x00, // fmt chunk size 16
+        0x01, 0x00,             // PCM
+        0x02, 0x00,             // 2 channels
+        0x44, 0xAC, 0x00, 0x00, // 44100 Hz
+        0x10, 0xB1, 0x02, 0x00, // 176400 bytes/s
+        0x04, 0x00,             // block align 4
+        0x10, 0x00,             // 16 bits per sample
+        0x64, 0x61, 0x74, 0x61, // "data"
+        0xF4, 0x01, 0x00, 0x00  // 500
+    ];
+
+    [Fact]
+    public async Task EncodeAsync_ShouldWriteExactCanonicalHeader()
+    {
+        // Arrange
+        var outputPath = Path.Combine(_testOutputDirectory, "exact_header_encode.wav");
+        var audioData = CreateTestAudioData(500);
+
+        // Act
+        var result = await _encoder.EncodeAsync(audioData, outputPath, AudioFormat.CdAudio);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue();
+        var fileBytes = await File.ReadAllBytesAsync(outputPath);
+        fileBytes.Take(44).Should().Equal(ExpectedCdAudioHeaderFor500Bytes);
+        fileBytes.Skip(44).Should().Equal(audioData);
+    }
+
+    [Fact]
+    public async Task StreamEncoding_ShouldWriteExactCanonicalHeader_WhenExpectedSizeDiffers()
+    {
+        // Arrange: announce a different size; the header is rewritten with the actual size
+        var outputPath = Path.Combine(_testOutputDirectory, "exact_header_stream.wav");
+        var audioData = CreateTestAudioData(500);
+
+        // Act
+        var streamResult = await _encoder.BeginStreamAsync(outputPath, AudioFormat.CdAudio, 1000);
+        await using (var stream = streamResult.Value)
+        {
+            await stream.WriteAsync(audioData);
+            (await stream.CompleteAsync()).IsSuccess.Should().BeTrue();
+        }
+
+        // Assert
+        var fileBytes = await File.ReadAllBytesAsync(outputPath);
+        fileBytes.Take(44).Should().Equal(ExpectedCdAudioHeaderFor500Bytes);
+        fileBytes.Skip(44).Should().Equal(audioData);
+    }
+
+    [Fact]
+    public async Task BeginStreamAsync_ShouldFail_WhenExpectedSizeExceedsWavLimit()
+    {
+        // Arrange
+        var outputPath = Path.Combine(_testOutputDirectory, "too_large.wav");
+
+        // Act
+        var result = await _encoder.BeginStreamAsync(outputPath, AudioFormat.CdAudio, (long)int.MaxValue + 1);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ArchiveOne.Domain.Common.ErrorCodes.EncoderInitializationFailed);
+        result.Error.Value.Message.Should().Contain("exceeds WAV format limit (2GB)");
+    }
+
     private static byte[] CreateTestAudioData(int size)
     {
         var data = new byte[size];

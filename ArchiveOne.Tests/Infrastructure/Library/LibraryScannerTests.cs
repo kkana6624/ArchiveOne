@@ -148,6 +148,66 @@ public sealed class LibraryScannerTests : IDisposable
     }
 
     [Fact]
+    public async Task ScanDirectoryAsync_ShouldCountFilesWithoutArchiveOneId_WhenTagWriterReportsIt()
+    {
+        // Arrange
+        var directory = CreateTempDirectory();
+        try
+        {
+            var path = Path.Combine(directory, "foreign.mp3");
+            File.WriteAllBytes(path, [0]);
+            _tagWriter.SupportedExtensions.Returns(new[] { ".mp3" });
+            _tagWriter.ReadMetadata(path).Returns(Result<TrackMetadata>.Failure(
+                new Error(ErrorCodes.NoArchiveOneId, "no id")));
+
+            // Act
+            var result = await _scanner.ScanDirectoryAsync(directory);
+
+            // Assert
+            result.IsSuccess.Should().BeTrue();
+            result.Value.FilesWithoutId.Should().Be(1);
+            result.Value.ErrorCount.Should().Be(0);
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
+    public async Task ScanDirectoryAsync_ShouldNotRegisterFileWithoutArchiveOneId_WithRealTagWriter()
+    {
+        // Arrange: an MP3 tagged by another application, without ARCHIVEONE_UUID
+        var directory = CreateTempDirectory();
+        try
+        {
+            var path = ArchiveOne.Tests.Infrastructure.Metadata.TagTestFiles.CreateEmptyMp3File(directory);
+            using (var file = TagLib.File.Create(path))
+            {
+                file.Tag.Title = "Foreign track";
+                file.Save();
+            }
+
+            var tagWriter = new ArchiveOne.Infrastructure.Metadata.TagLibWriter(
+                Substitute.For<ILogger<ArchiveOne.Infrastructure.Metadata.TagLibWriter>>());
+            var scanner = new LibraryScanner(_dbContext, tagWriter, _logger);
+
+            // Act
+            var result = await scanner.ScanDirectoryAsync(directory);
+
+            // Assert
+            result.IsSuccess.Should().BeTrue();
+            result.Value.FilesWithoutId.Should().Be(1);
+            result.Value.NewFilesAdded.Should().Be(0);
+            _dbContext.TrackRecords.Should().BeEmpty();
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Fact]
     public async Task FindByFilePathAsync_ShouldReturnFailure_WhenPathIsEmpty()
     {
         // Act
@@ -160,6 +220,13 @@ public sealed class LibraryScannerTests : IDisposable
     public void Dispose()
     {
         _dbContext?.Dispose();
+    }
+
+    private static string CreateTempDirectory()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"ArchiveOne_Scan_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        return directory;
     }
 
     private static TrackRecord CreateSampleTrackRecord(Guid id, string? filePath = null)

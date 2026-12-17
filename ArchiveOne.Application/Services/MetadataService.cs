@@ -69,27 +69,12 @@ public sealed class MetadataService : IMetadataService
                 continue;
             }
 
-            // Create TrackMetadata from Recording
-            var metadata = new TrackMetadata
-            {
-                Title = recording.Title,
-                Artist = string.IsNullOrWhiteSpace(recording.Artist) ? release.Artist : recording.Artist,
-                DiscNumber = recording.DiscNumber,
-                TotalDiscs = release.TotalDiscs,
-                Isrc = recording.Isrc,
-                Album = release.Title,
-                AlbumArtist = release.Artist,
-                TrackNumber = track.Number,
-                TotalTracks = tracks.Count,
-                Year = release.ReleaseDate?.Year,
-                Duration = recording.Duration,
-                ArchiveOneId = Guid.NewGuid(), // Generate unique UUID
-                MusicBrainzRecordingId = recording.Id,
-                MusicBrainzReleaseId = release.Id,
-                Barcode = release.Barcode
-            };
-
-            metadataList.Add(metadata);
+            metadataList.Add(TrackMetadata.FromRecording(
+                recording,
+                release,
+                Guid.NewGuid(), // Generate unique UUID
+                trackNumber: track.Number,
+                totalTracks: tracks.Count));
         }
 
         return metadataList.AsReadOnly();

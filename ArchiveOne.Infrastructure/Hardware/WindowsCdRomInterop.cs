@@ -18,12 +18,10 @@ internal sealed class WindowsCdRomInterop : IDisposable
 
     // Constants for RAW reading
     private const int LogicalSectorSize = 2048; // For DiskOffset
-    private const int RawSectorSize = 2352; // CD-DA raw sector size
     private const uint CDDA_TrackMode = 0x02;
 
     // Constants for TOC parsing
     private const byte LeadOutTrackNumber = 0xAA;
-    private const int PregapFrames = 150; // MSF addresses include the 2-second lead-in offset
 
     // Frames between the first session's lead-out and the first track of the second session
     // on a multisession disc (Blue Book / CD-Extra: 6,750 lead-out + 4,500 lead-in + 150 pregap).
@@ -143,7 +141,7 @@ internal sealed class WindowsCdRomInterop : IDisposable
     {
         EnsureOpen();
 
-        var expectedBytes = sectorCount * RawSectorSize;
+        var expectedBytes = sectorCount * CdAudio.BytesPerRawSector;
         var buffer = new byte[expectedBytes];
 
         var readInfo = new RAW_READ_INFO
@@ -306,10 +304,10 @@ internal sealed class WindowsCdRomInterop : IDisposable
             byte minute = descriptor[FullTocLayout.MsfOffset];
             byte second = descriptor[FullTocLayout.MsfOffset + 1];
             byte frame = descriptor[FullTocLayout.MsfOffset + 2];
-            if (second >= 60 || frame >= 75)
+            if (second >= 60 || frame >= CdAudio.FramesPerSecond)
                 continue;
 
-            int leadOut = TocHelper.MsfToFrames(minute, second, frame) - PregapFrames;
+            int leadOut = TocHelper.MsfToFrames(minute, second, frame) - CdAudio.PregapFrames;
             if (leadOut <= 0)
                 continue;
 
@@ -488,7 +486,7 @@ internal sealed class WindowsCdRomInterop : IDisposable
         trackData.Address is { Length: >= 4 };
 
     private static int ToLba(TRACK_DATA trackData) =>
-        TocHelper.MsfToFrames(trackData.Address[1], trackData.Address[2], trackData.Address[3]) - PregapFrames;
+        TocHelper.MsfToFrames(trackData.Address[1], trackData.Address[2], trackData.Address[3]) - CdAudio.PregapFrames;
 
     public void Dispose()
     {
