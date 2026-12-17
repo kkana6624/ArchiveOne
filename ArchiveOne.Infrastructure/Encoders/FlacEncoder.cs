@@ -62,24 +62,6 @@ public sealed class FlacEncoder : ExternalProcessEncoder
 
         return args.ToString();
     }
-
-    protected override void OnStandardErrorLine(string line, long totalBytes, IProgress<EncodingProgress>? progress)
-    {
-        if (progress == null) return;
-
-        ParseProgressLine(line, totalBytes, progress);
-    }
-
-    private void ParseProgressLine(string line, long totalBytes, IProgress<EncodingProgress> progress)
-    {
-         progress.Report(new EncodingProgress
-        {
-            EncoderName = EncoderName,
-            ProcessedBytes = totalBytes / 2, // Estimate
-            TotalBytes = totalBytes,
-            IsComplete = false
-        });
-    }
 }
 
 /// <summary>
@@ -89,5 +71,4 @@ public sealed class FlacEncoderOptions
 {
     public int CompressionLevel { get; init; } = 5;
     public bool VerifyEncoding { get; init; } = true;
-    public int BlockSize { get; init; } = 4096;
 }

@@ -1,8 +1,6 @@
 using ArchiveOne.Application.Interfaces;
 using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace ArchiveOne.Application.Services;
 
@@ -32,12 +30,7 @@ public sealed class MetadataService : IMetadataService
     public string CalculateDiscId(Disc disc)
     {
         // Delegate to Domain layer implementation
-        var discId = Domain.Services.DiscIdCalculator.Calculate(disc);
-        
-        // Debug logging
-        System.Diagnostics.Debug.WriteLine($"[MetadataService] Calculated DiscID: {discId}");
-        
-        return discId;
+        return Domain.Services.DiscIdCalculator.Calculate(disc);
     }
 
     /// <inheritdoc/>
@@ -64,8 +57,12 @@ public sealed class MetadataService : IMetadataService
             var recording = release.Recordings.ElementAtOrDefault(i);
             if (recording == null)
             {
-                // If no recording found, create minimal metadata
-                metadataList.Add(CreateMinimalMetadata(release, track));
+                // The release lists fewer recordings than the disc has tracks
+                metadataList.Add(TrackMetadata.ForMissingRecording(
+                    release,
+                    Guid.NewGuid(),
+                    trackNumber: track.Number,
+                    totalTracks: tracks.Count));
                 continue;
             }
 
@@ -95,24 +92,5 @@ public sealed class MetadataService : IMetadataService
 
         // Download cover art
         return await _musicBrainzClient.DownloadCoverArtAsync(urlResult.Value, cancellationToken);
-    }
-
-    /// <summary>
-    /// Creates minimal metadata when no recording information is available.
-    /// </summary>
-    private static TrackMetadata CreateMinimalMetadata(Release release, Track track)
-    {
-        return new TrackMetadata
-        {
-            Title = $"Track {track.Number}",
-            Artist = release.Artist,
-            Album = release.Title,
-            AlbumArtist = release.Artist,
-            TrackNumber = track.Number,
-            Year = release.ReleaseDate?.Year,
-            ArchiveOneId = Guid.NewGuid(),
-            MusicBrainzReleaseId = release.Id,
-            Barcode = release.Barcode
-        };
     }
 }

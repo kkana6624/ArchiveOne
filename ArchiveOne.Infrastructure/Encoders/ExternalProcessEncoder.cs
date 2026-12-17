@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text;
 using ArchiveOne.Application.Interfaces;
 using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
@@ -13,7 +12,7 @@ namespace ArchiveOne.Infrastructure.Encoders;
 public abstract class ExternalProcessEncoder : IEncoder
 {
     private readonly ILogger _logger;
-    protected readonly string _executablePath;
+    private readonly string _executablePath;
 
     protected ExternalProcessEncoder(ILogger logger, string executableName)
         : this(logger, executableName, executablePath: null)
@@ -52,6 +51,8 @@ public abstract class ExternalProcessEncoder : IEncoder
         IProgress<EncodingProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
+        Process? process = null;
+        ProcessOutputPump? outputPump = null;
         try
         {
             _logger.LogInformation("Starting {Encoder} encoding to: {OutputPath}", EncoderName, outputPath);
@@ -78,22 +79,30 @@ public abstract class ExternalProcessEncoder : IEncoder
                 WorkingDirectory = directory ?? Environment.CurrentDirectory
             };
 
-            using var process = new Process { StartInfo = startInfo };
+            process = new Process { StartInfo = startInfo };
 
             process.Start();
 
             // Drain stdout/stderr from the start so the encoder never blocks on a full pipe
-            long totalBytes = audioData.Length;
-            var outputPump = ProcessOutputPump.Start(
-                process,
-                line => OnStandardErrorLine(line, totalBytes, progress),
-                logger: _logger);
+            outputPump = ProcessOutputPump.Start(process, logger: _logger);
 
             // Write PCM data to stdin
-            await using (var stdin = process.StandardInput.BaseStream)
+            try
             {
+                await using var stdin = process.StandardInput.BaseStream;
                 await stdin.WriteAsync(audioData, cancellationToken);
                 await stdin.FlushAsync(cancellationToken);
+            }
+            catch (IOException ex)
+            {
+                // The encoder closed its end of the pipe, usually because it exited early.
+                var earlyExit = await EncoderProcess.DescribeEarlyExitAsync(process, outputPump);
+                _logger.LogError(ex, "{Encoder} encoding failed while writing input: {Error}",
+                    EncoderName, earlyExit ?? ex.Message);
+                await AbortAsync(process, outputPump, outputPath);
+                return Result.Failure(new Error(
+                    ErrorCodes.EncodingError,
+                    $"{EncoderName} encoding failed: {earlyExit ?? ex.Message}"));
             }
 
             // Wait for completion
@@ -129,13 +138,53 @@ public abstract class ExternalProcessEncoder : IEncoder
 
             return Result.Success();
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogInformation("{Encoder} encoding cancelled: {OutputPath}", EncoderName, outputPath);
+            if (process != null)
+            {
+                await AbortAsync(process, outputPump, outputPath);
+            }
+            return Result.Failure(new Error(
+                ErrorCodes.OperationCancelled,
+                $"{EncoderName} encoding cancelled"));
+        }
         catch (Exception ex)
         {
              _logger.LogError(ex, "{Encoder} encoding failed: {OutputPath}", EncoderName, outputPath);
+            if (process != null)
+            {
+                await AbortAsync(process, outputPump, outputPath);
+            }
             return Result.Failure(new Error(
                 ErrorCodes.EncodingError,
                 $"{EncoderName} encoding failed: {ex.Message}"));
         }
+        finally
+        {
+            process?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Stops a started encoder that will not complete: kills its process tree, lets the
+    /// output pump finish and deletes the partial output file.
+    /// </summary>
+    private async Task AbortAsync(Process process, ProcessOutputPump? outputPump, string outputPath)
+    {
+        await EncoderProcess.KillAsync(process, _logger, EncoderName);
+        if (outputPump != null)
+        {
+            try
+            {
+                await outputPump.Completion.WaitAsync(TimeSpan.FromSeconds(2));
+            }
+            catch (TimeoutException)
+            {
+                _logger.LogDebug("{Encoder} encoder output pump did not finish", EncoderName);
+            }
+        }
+        EncoderProcess.DeletePartialOutput(outputPath, _logger);
     }
 
     public async Task<Result<IEncoderStream>> BeginStreamAsync(
@@ -144,11 +193,12 @@ public abstract class ExternalProcessEncoder : IEncoder
         long totalBytes,
         CancellationToken cancellationToken = default)
     {
+        ExternalProcessEncoderStream? stream = null;
         try
         {
             _logger.LogDebug("Initializing {Encoder} encoder stream: {OutputPath}", EncoderName, outputPath);
 
-            var stream = new ExternalProcessEncoderStream(
+            stream = new ExternalProcessEncoderStream(
                 EncoderName,
                 _executablePath,
                 BuildArguments(format, outputPath),
@@ -160,9 +210,24 @@ public abstract class ExternalProcessEncoder : IEncoder
 
             return Result<IEncoderStream>.Success(stream);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            if (stream != null)
+            {
+                await stream.DisposeAsync();
+            }
+            return Result<IEncoderStream>.Failure(new Error(
+                ErrorCodes.OperationCancelled,
+                $"{EncoderName} encoder initialization cancelled"));
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to initialize {Encoder} encoder stream: {OutputPath}", EncoderName, outputPath);
+            if (stream != null)
+            {
+                // Releases the process if it was started before the failure.
+                await stream.DisposeAsync();
+            }
             return Result<IEncoderStream>.Failure(new Error(
                 ErrorCodes.EncoderInitializationFailed,
                 $"Failed to initialize {EncoderName} encoder: {ex.Message}"));
@@ -174,18 +239,6 @@ public abstract class ExternalProcessEncoder : IEncoder
     /// The default is false (data is flushed when the stream is completed).
     /// </summary>
     protected virtual bool FlushStreamAfterEachWrite => false;
-
-    /// <summary>
-    /// Called for each line the encoder writes to standard error (lines end at '\r' or '\n').
-    /// Standard error is always drained, whether or not this is overridden.
-    /// Subclasses can override to parse progress; the default implementation does nothing.
-    /// </summary>
-    /// <param name="line">The standard error line (without line terminator).</param>
-    /// <param name="totalBytes">Total number of PCM bytes being encoded.</param>
-    /// <param name="progress">Progress reporter, or null when progress is not requested.</param>
-    protected virtual void OnStandardErrorLine(string line, long totalBytes, IProgress<EncodingProgress>? progress)
-    {
-    }
 
     private static string FindExecutable(string executableName)
     {

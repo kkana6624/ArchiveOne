@@ -9,12 +9,6 @@ namespace ArchiveOne.Application.Interfaces;
 public interface IDriveDetectionService
 {
     /// <summary>
-    /// Gets a list of available CD-ROM drives on the system (synchronous).
-    /// </summary>
-    /// <returns>A list of available CD drives.</returns>
-    IReadOnlyList<CdDriveInfo> GetAvailableDrives();
-
-    /// <summary>
     /// Gets a list of available CD-ROM drives on the system (asynchronous).
     /// </summary>
     /// <param name="cancellationToken">Cancellation token.</param>

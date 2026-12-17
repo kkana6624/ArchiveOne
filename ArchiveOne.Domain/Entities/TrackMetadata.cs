@@ -149,4 +149,40 @@ public record TrackMetadata
             Label = release.Label
         };
     }
+
+    /// <summary>
+    /// Creates TrackMetadata for a disc track that has no corresponding recording on the
+    /// release (the release lists fewer recordings than the disc has tracks).
+    /// Release-level fields are taken from <paramref name="release"/> as in
+    /// <see cref="FromRecording"/>; the title is a "Track n" placeholder and the
+    /// recording-level fields (recording ID, ISRC, duration) are left empty.
+    /// </summary>
+    /// <param name="release">The release the disc belongs to.</param>
+    /// <param name="archiveOneId">The ArchiveOne UUID to embed in the file.</param>
+    /// <param name="trackNumber">The track number on the physical disc.</param>
+    /// <param name="totalTracks">The number of tracks on the physical disc.</param>
+    public static TrackMetadata ForMissingRecording(
+        Release release,
+        Guid archiveOneId,
+        int trackNumber,
+        int totalTracks)
+    {
+        return new TrackMetadata
+        {
+            Title = $"Track {trackNumber}",
+            Artist = release.Artist,
+            Album = release.Title,
+            AlbumArtist = release.Artist,
+            TrackNumber = trackNumber,
+            TotalTracks = totalTracks,
+            DiscNumber = release.DiscNumber,
+            TotalDiscs = release.TotalDiscs,
+            Year = release.ReleaseDate?.Year,
+            ArchiveOneId = archiveOneId,
+            MusicBrainzReleaseId = release.Id,
+            Barcode = release.Barcode,
+            CatalogNumber = release.CatalogNumber,
+            Label = release.Label
+        };
+    }
 }

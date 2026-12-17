@@ -26,7 +26,7 @@ public readonly record struct Disc
     /// <summary>
     /// Gets the exclusive end LBA (without the 150-frame offset) of the audio part:
     /// the EndFrame of the last audio track. For a CD-Extra (Enhanced CD) this is the
-    /// first session's lead-out, not the start of the data track. 0 when there are no audio tracks.
+    /// first session's lead-out, not the start of the data track.
     /// </summary>
     public int AudioLeadOutFrame { get; init; }
 
@@ -42,8 +42,7 @@ public readonly record struct Disc
     /// <param name="barcode">The optional barcode.</param>
     /// <param name="audioLeadOutFrame">
     /// The exclusive end LBA of the audio part. When null, the EndFrame of the last audio track
-    /// is used (0 if there are no audio tracks). When given and the disc has audio tracks,
-    /// it must be greater than the StartFrame of the last audio track.
+    /// is used. When given, it must be greater than the StartFrame of the last audio track.
     /// </param>
     /// <returns>A Result containing the Disc or an error.</returns>
     public static Result<Disc> Create(IEnumerable<Track> tracks, string? barcode = null, int? audioLeadOutFrame = null)
@@ -51,7 +50,7 @@ public readonly record struct Disc
         if (tracks is null)
         {
             return Result<Disc>.Failure(
-                new Error("INVALID_DISC", "Tracks collection cannot be null")
+                new Error(ErrorCodes.InvalidDisc, "Tracks collection cannot be null")
             );
         }
 
@@ -60,7 +59,15 @@ public readonly record struct Disc
         if (trackList.Count == 0)
         {
             return Result<Disc>.Failure(
-                new Error("INVALID_DISC", "Disc must contain at least one track")
+                new Error(ErrorCodes.InvalidDisc, "Disc must contain at least one track")
+            );
+        }
+
+        // A disc without audio cannot be ripped and has no MusicBrainz Disc ID
+        if (!trackList.Any(t => t.IsAudioTrack))
+        {
+            return Result<Disc>.Failure(
+                new Error(ErrorCodes.NoAudioTracks, "Disc must contain at least one audio track")
             );
         }
 
@@ -71,22 +78,14 @@ public readonly record struct Disc
             totalDuration += track.Duration;
         }
 
-        int resolvedAudioLeadOut = audioLeadOutFrame ?? 0;
-        int lastAudioIndex = trackList.FindLastIndex(t => t.IsAudioTrack);
-        if (lastAudioIndex >= 0)
+        var lastAudio = trackList.Last(t => t.IsAudioTrack);
+        int resolvedAudioLeadOut = audioLeadOutFrame ?? lastAudio.EndFrame;
+        if (audioLeadOutFrame is not null && audioLeadOutFrame.Value <= lastAudio.StartFrame)
         {
-            var lastAudio = trackList[lastAudioIndex];
-            if (audioLeadOutFrame is null)
-            {
-                resolvedAudioLeadOut = lastAudio.EndFrame;
-            }
-            else if (audioLeadOutFrame.Value <= lastAudio.StartFrame)
-            {
-                return Result<Disc>.Failure(
-                    new Error(ErrorCodes.InvalidDisc,
-                        $"Audio lead-out ({audioLeadOutFrame.Value}) must be after the start of the last audio track ({lastAudio.StartFrame})")
-                );
-            }
+            return Result<Disc>.Failure(
+                new Error(ErrorCodes.InvalidDisc,
+                    $"Audio lead-out ({audioLeadOutFrame.Value}) must be after the start of the last audio track ({lastAudio.StartFrame})")
+            );
         }
 
         var disc = new Disc
