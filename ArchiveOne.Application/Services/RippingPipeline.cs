@@ -16,9 +16,7 @@ public sealed class RippingPipeline : IRippingPipeline
 
     // Pipeline configuration
     private const int ChannelCapacity = 10; // Buffer 10 chunks
-    private const int ChunkSizeInSectors = 26; // EAC-compatible chunk size
     private const int BytesPerSector = 2352; // CD-DA sector size
-    private const int ChunkSizeInBytes = ChunkSizeInSectors * BytesPerSector; // 61,152 bytes
 
     public RippingPipeline(
         ISecureRipperService ripper,
@@ -90,43 +88,60 @@ public sealed class RippingPipeline : IRippingPipeline
 
             try
             {
+                var failure = new FirstFailure();
+
+                // Any stage that stops without success records its error (only the first real
+                // failure is kept) and cancels the whole pipeline so no stage can block forever.
+                async Task<Result> RunStageAsync(Task<Result> stage)
+                {
+                    var result = await stage;
+                    if (result.IsFailure)
+                    {
+                        if (!IsInternalStop(result, pipelineCancellation.Token))
+                        {
+                            failure.TryRecord(result.Error!.Value);
+                        }
+                        pipelineCancellation.Cancel();
+                    }
+                    return result;
+                }
+
                 // Start producer task (ripping) - writes to ALL channels
-                var producerTask = ProduceBroadcastAsync(
+                var producerTask = RunStageAsync(ProduceBroadcastAsync(
                     track,
                     channels.Select(c => c.Writer).ToList(),
                     progressAggregator,
-                    pipelineCancellation.Token);
+                    pipelineCancellation.Token));
 
                 // Start consumer tasks (encoding) - each reads from its own channel
                 var consumerTasks = encoderStreams
-                    .Select(async (es, index) =>
-                    {
-                        var result = await ConsumeAsync(es.Stream, es.EncoderName, channels[index].Reader,
-                            progressAggregator, pipelineCancellation.Token);
-                        if (result.IsFailure) pipelineCancellation.Cancel();
-                        return result;
-                    }).ToArray();
+                    .Select((es, index) => RunStageAsync(ConsumeAsync(es.Stream, es.EncoderName,
+                        channels[index].Reader, progressAggregator, pipelineCancellation.Token)))
+                    .ToArray();
 
-                // Join all tasks before disposing streams, also after a producer error.
-                try { await Task.WhenAll(consumerTasks.Cast<Task>().Append(producerTask)); }
-                catch when (!cancellationToken.IsCancellationRequested)
-                {
-                    var failure = consumerTasks.Where(t => t.IsCompletedSuccessfully)
-                        .Select(t => t.Result).FirstOrDefault(r => r.IsFailure && r.Error?.Code != ErrorCodes.OperationCancelled);
-                    if (failure.IsFailure && failure.Error is not null) return failure;
-                    throw;
-                }
+                // Join producer and all consumers before disposing streams.
+                var stageResults = await Task.WhenAll(consumerTasks.Append(producerTask));
+
+                // User cancellation wins over any failure caused by it.
                 cancellationToken.ThrowIfCancellationRequested();
 
-                // Check for consumer errors
-                foreach (var task in consumerTasks)
+                if (failure.TryGet(out var firstError))
                 {
-                    var result = await task;
-                    if (result.IsFailure)
+                    _logger.LogError("Pipeline failed for Track {TrackNumber}: {Error}", track.Number, firstError.Message);
+                    progress?.Report(new PipelineProgress
                     {
-                        _logger.LogError("Encoder failed: {Error}", result.Error!.Value.Message);
-                        return result;
-                    }
+                        CurrentStage = PipelineStage.Failed,
+                        RippingProgress = default,
+                        EncodingProgress = Array.Empty<EncodingProgress>(),
+                        ErrorMessage = firstError.Message
+                    });
+                    return Result.Failure(firstError);
+                }
+
+                if (stageResults.Any(r => r.IsFailure))
+                {
+                    // Defensive: the pipeline was cancelled without a recorded cause.
+                    return Result.Failure(new Error(ErrorCodes.UnknownError, "Pipeline stopped without a recorded failure"));
                 }
 
                 // Complete all encoder streams
@@ -178,7 +193,7 @@ public sealed class RippingPipeline : IRippingPipeline
     /// Producer: Reads audio data from CD and broadcasts to ALL encoder channels.
     /// This ensures each encoder receives the complete data stream.
     /// </summary>
-    private async Task ProduceBroadcastAsync(
+    private async Task<Result> ProduceBroadcastAsync(
         Track track,
         List<ChannelWriter<ReadOnlyMemory<byte>>> writers,
         ProgressAggregator progressAggregator,
@@ -189,24 +204,23 @@ public sealed class RippingPipeline : IRippingPipeline
             _logger.LogDebug("Producer started for Track {TrackNumber} with {EncoderCount} channel(s)",
                 track.Number, writers.Count);
 
+            // Created once: no per-chunk allocation and no posting to a SynchronizationContext.
+            var rippingProgress = new SynchronousProgress<RippingProgress>(progressAggregator.UpdateRippingProgress);
+
             // Stream audio data from CD
             await foreach (var chunk in _ripper.StreamTrackSecurelyAsync(
                 track,
-                progress: new Progress<RippingProgress>(rippingProgress =>
-                {
-                    progressAggregator.UpdateRippingProgress(rippingProgress);
-                }),
+                rippingProgress,
                 cancellationToken))
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                // Broadcast chunk to ALL encoder channels
-                // Each encoder gets a COPY of the data
+                // Broadcast the same chunk to ALL encoder channels.
+                // ReadOnlyMemory cannot be modified by consumers and the ripper yields a
+                // fresh buffer per chunk, so sharing it without copying is safe.
                 foreach (var writer in writers)
                 {
-                    // Create a copy for each encoder (prevents data sharing issues)
-                    var chunkCopy = chunk.ToArray().AsMemory();
-                    await writer.WriteAsync(chunkCopy, cancellationToken);
+                    await writer.WriteAsync(chunk, cancellationToken);
                 }
 
                 _logger.LogTrace("Broadcasted chunk: {Size} bytes to {Count} encoder(s)",
@@ -214,11 +228,23 @@ public sealed class RippingPipeline : IRippingPipeline
             }
 
             _logger.LogDebug("Producer completed for Track {TrackNumber}", track.Number);
+            return Result.Success();
+        }
+        catch (SecureRipException ex)
+        {
+            _logger.LogError(ex, "Producer failed: {Error}", ex.Error.Message);
+            return Result.Failure(ex.Error);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // Stopped by user cancellation or by another stage's failure; the caller decides.
+            _logger.LogDebug("Producer stopped by pipeline cancellation for Track {TrackNumber}", track.Number);
+            return InternalStop("Ripping stopped");
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Producer failed");
-            throw;
+            return Result.Failure(new Error(ErrorCodes.UnknownError, $"Ripping failed: {ex.Message}"));
         }
         finally
         {
@@ -244,14 +270,15 @@ public sealed class RippingPipeline : IRippingPipeline
         {
             _logger.LogDebug("Consumer started for encoder: {EncoderName}", encoderName);
 
+            // Created once per consumer instead of once per chunk.
+            var encodingProgress = new SynchronousProgress<EncodingProgress>(
+                p => progressAggregator.UpdateEncodingProgress(encoderName, p));
+
             await foreach (var chunk in reader.ReadAllAsync(cancellationToken))
             {
                 var writeResult = await encoderStream.WriteAsync(
                     chunk,
-                    progress: new Progress<EncodingProgress>(encodingProgress =>
-                    {
-                        progressAggregator.UpdateEncodingProgress(encoderName, encodingProgress);
-                    }),
+                    encodingProgress,
                     cancellationToken);
 
                 if (writeResult.IsFailure)
@@ -267,9 +294,10 @@ public sealed class RippingPipeline : IRippingPipeline
             _logger.LogDebug("Consumer completed for encoder: {EncoderName}", encoderName);
             return Result.Success();
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            return Result.Failure(new Error(ErrorCodes.OperationCancelled, "Encoding cancelled"));
+            // Stopped by user cancellation or by another stage's failure; the caller decides.
+            return InternalStop("Encoding cancelled");
         }
         catch (Exception ex)
         {
@@ -379,6 +407,61 @@ public sealed class RippingPipeline : IRippingPipeline
                 _logger.LogWarning(ex, "Failed to dispose encoder stream: {EncoderName}", context.EncoderName);
             }
         }
+    }
+
+    /// <summary>
+    /// Result used by a stage that stopped only because the pipeline token was cancelled
+    /// (user cancellation or another stage's failure). It is never recorded as the failure.
+    /// </summary>
+    private static Result InternalStop(string message) =>
+        Result.Failure(new Error(ErrorCodes.OperationCancelled, message));
+
+    private static bool IsInternalStop(Result result, CancellationToken pipelineToken) =>
+        pipelineToken.IsCancellationRequested
+        && result.Error?.Code == ErrorCodes.OperationCancelled;
+
+    /// <summary>
+    /// Holds the first real failure reported by any pipeline stage (thread-safe).
+    /// </summary>
+    private sealed class FirstFailure
+    {
+        private readonly object _gate = new();
+        private Error? _error;
+
+        public bool TryRecord(Error error)
+        {
+            lock (_gate)
+            {
+                if (_error is not null) return false;
+                _error = error;
+                return true;
+            }
+        }
+
+        public bool TryGet(out Error error)
+        {
+            lock (_gate)
+            {
+                error = _error.GetValueOrDefault();
+                return _error is not null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// IProgress implementation that invokes the callback synchronously on the reporting thread.
+    /// Unlike <see cref="Progress{T}"/>, it does not capture a SynchronizationContext.
+    /// </summary>
+    private sealed class SynchronousProgress<T> : IProgress<T>
+    {
+        private readonly Action<T> _callback;
+
+        public SynchronousProgress(Action<T> callback)
+        {
+            _callback = callback;
+        }
+
+        public void Report(T value) => _callback(value);
     }
 
     /// <summary>

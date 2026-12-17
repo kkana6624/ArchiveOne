@@ -400,6 +400,141 @@ public sealed class RippingPipelineTests
         await stream.Received(1).DisposeAsync();
     }
 
+    [Fact]
+    public async Task RipAndEncodeTrackAsync_ShouldReturnEncoderFailure_WhenSecondOfTwoEncodersFailsMidStream()
+    {
+        // Arrange: more chunks (50) than the channel capacity (10)
+        _mockRipper.StreamTrackSecurelyAsync(Arg.Any<Track>(), Arg.Any<IProgress<RippingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(StreamChunks(new byte[26 * 2352 * 50]));
+
+        var encoder1 = Substitute.For<IEncoder>();
+        encoder1.EncoderName.Returns("WAV");
+        var stream1 = Substitute.For<IEncoderStream>();
+        stream1.WriteAsync(Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<IProgress<EncodingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        encoder1.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(Result<IEncoderStream>.Success(stream1));
+
+        var encoder2 = Substitute.For<IEncoder>();
+        encoder2.EncoderName.Returns("FLAC");
+        var stream2 = Substitute.For<IEncoderStream>();
+        var writeCalls = 0;
+        stream2.WriteAsync(Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<IProgress<EncodingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Interlocked.Increment(ref writeCalls) >= 3
+                ? Result.Failure(new Error(ErrorCodes.EncodingWriteFailed, "flac pipe broken"))
+                : Result.Success());
+        encoder2.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(Result<IEncoderStream>.Success(stream2));
+
+        var outputPaths = new Dictionary<IEncoder, string>
+        {
+            [encoder1] = "output.wav",
+            [encoder2] = "output.flac"
+        };
+
+        // Act
+        var result = await _pipeline.RipAndEncodeTrackAsync(Track.Create(1, 0, 1300).Value, outputPaths)
+            .WaitAsync(TimeSpan.FromSeconds(5));
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.EncodingWriteFailed);
+        result.Error.Value.Message.Should().Be("flac pipe broken");
+        await stream1.Received(1).DisposeAsync();
+        await stream2.Received(1).DisposeAsync();
+        await stream1.DidNotReceive().CompleteAsync(Arg.Any<CancellationToken>());
+        await stream2.DidNotReceive().CompleteAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RipAndEncodeTrackAsync_ShouldReturnReadError_WhenProducerFailsWhileEncoderIsBlocked()
+    {
+        // Arrange: the ripper yields one chunk, then fails with ReadError
+        var readError = new Error(ErrorCodes.ReadError, "Short read: StartSector=26");
+        _mockRipper.StreamTrackSecurelyAsync(Arg.Any<Track>(), Arg.Any<IProgress<RippingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(FailingStream(new SecureRipException(readError)));
+
+        var encoder1 = Substitute.For<IEncoder>();
+        encoder1.EncoderName.Returns("WAV");
+        var stream1 = Substitute.For<IEncoderStream>();
+        stream1.WriteAsync(Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<IProgress<EncodingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success());
+        encoder1.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(Result<IEncoderStream>.Success(stream1));
+
+        // This encoder blocks until the pipeline cancels it
+        var encoder2 = Substitute.For<IEncoder>();
+        encoder2.EncoderName.Returns("FLAC");
+        var stream2 = Substitute.For<IEncoderStream>();
+        stream2.WriteAsync(Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<IProgress<EncodingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(async callInfo =>
+            {
+                await Task.Delay(Timeout.Infinite, callInfo.ArgAt<CancellationToken>(2));
+                return Result.Success();
+            });
+        encoder2.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(Result<IEncoderStream>.Success(stream2));
+
+        var outputPaths = new Dictionary<IEncoder, string>
+        {
+            [encoder1] = "output.wav",
+            [encoder2] = "output.flac"
+        };
+
+        // Act
+        var result = await _pipeline.RipAndEncodeTrackAsync(Track.Create(1, 0, 1300).Value, outputPaths)
+            .WaitAsync(TimeSpan.FromSeconds(5));
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.ReadError);
+        result.Error.Value.Message.Should().Be(readError.Message);
+        await stream1.Received(1).DisposeAsync();
+        await stream2.Received(1).DisposeAsync();
+        await stream1.DidNotReceive().CompleteAsync(Arg.Any<CancellationToken>());
+        await stream2.DidNotReceive().CompleteAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task RipAndEncodeTrackAsync_ShouldReturnOperationCancelled_WhenUserCancelsWhileEncoderIsBlocked()
+    {
+        // Arrange
+        _mockRipper.StreamTrackSecurelyAsync(Arg.Any<Track>(), Arg.Any<IProgress<RippingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(StreamChunks(new byte[26 * 2352 * 50]));
+
+        using var cts = new CancellationTokenSource();
+        var encoder = Substitute.For<IEncoder>();
+        encoder.EncoderName.Returns("WAV");
+        var stream = Substitute.For<IEncoderStream>();
+        stream.WriteAsync(Arg.Any<ReadOnlyMemory<byte>>(), Arg.Any<IProgress<EncodingProgress>>(), Arg.Any<CancellationToken>())
+            .Returns(async callInfo =>
+            {
+                cts.Cancel();
+                await Task.Delay(Timeout.Infinite, callInfo.ArgAt<CancellationToken>(2));
+                return Result.Success();
+            });
+        encoder.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(Result<IEncoderStream>.Success(stream));
+
+        // Act
+        var result = await _pipeline.RipAndEncodeTrackAsync(Track.Create(1, 0, 1300).Value,
+                new Dictionary<IEncoder, string> { [encoder] = "test.wav" }, cancellationToken: cts.Token)
+            .WaitAsync(TimeSpan.FromSeconds(5));
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.OperationCancelled);
+        await stream.Received(1).DisposeAsync();
+        await stream.DidNotReceive().CompleteAsync(Arg.Any<CancellationToken>());
+    }
+
+    private static async IAsyncEnumerable<ReadOnlyMemory<byte>> FailingStream(Exception exception)
+    {
+        await Task.Yield();
+        yield return new byte[26 * 2352];
+        throw exception;
+    }
+
     private static async IAsyncEnumerable<ReadOnlyMemory<byte>> StreamChunks(byte[] data)
     {
         for (var offset = 0; offset < data.Length; offset += 26 * 2352)

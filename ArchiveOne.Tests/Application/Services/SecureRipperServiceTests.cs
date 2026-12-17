@@ -342,4 +342,20 @@ public sealed class SecureRipperServiceTests
         };
         await read.Should().ThrowAsync<IOException>().WithMessage("Incomplete audio read*");
     }
+
+    [Fact]
+    public async Task StreamTrackSecurelyAsync_ShouldThrowSecureRipExceptionWithOriginalError_WhenReadFails()
+    {
+        _mockDrive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+        _mockDrive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(Result<byte[]>.Failure(new Error(ErrorCodes.ReadError, "Read failed at sector 0")));
+        Func<Task> read = async () =>
+        {
+            await foreach (var _ in _service.StreamTrackSecurelyAsync(Track.Create(1, 0, 26).Value)) { }
+        };
+
+        var exception = await read.Should().ThrowAsync<SecureRipException>();
+        exception.Which.Error.Code.Should().Be(ErrorCodes.ReadError);
+        exception.Which.Error.Message.Should().Be("Read failed at sector 0");
+    }
 }
