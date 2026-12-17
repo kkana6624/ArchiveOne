@@ -27,6 +27,8 @@
     <ProjectReference Include="..\ArchiveOne.Domain\ArchiveOne.Domain.csproj" />
     <ProjectReference Include="..\ArchiveOne.Application\ArchiveOne.Application.csproj" />
     <ProjectReference Include="..\ArchiveOne.Infrastructure\ArchiveOne.Infrastructure.csproj" />
+    <!-- Fake lame/flac process: referencing the Exe project copies its apphost, dll and runtimeconfig to the test output. -->
+    <ProjectReference Include="..\ArchiveOne.Tests.FakeEncoder\ArchiveOne.Tests.FakeEncoder.csproj" />
   </ItemGroup>
 
   <ItemGroup>

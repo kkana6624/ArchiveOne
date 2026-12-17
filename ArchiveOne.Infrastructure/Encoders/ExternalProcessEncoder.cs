@@ -16,9 +16,17 @@ public abstract class ExternalProcessEncoder : IEncoder
     protected readonly string _executablePath;
 
     protected ExternalProcessEncoder(ILogger logger, string executableName)
+        : this(logger, executableName, executablePath: null)
+    {
+    }
+
+    /// <summary>
+    /// Creates the encoder with an explicit executable path (null searches for <paramref name="executableName"/>).
+    /// </summary>
+    private protected ExternalProcessEncoder(ILogger logger, string executableName, string? executablePath)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _executablePath = FindExecutable(executableName);
+        _executablePath = executablePath ?? FindExecutable(executableName);
 
         if (string.IsNullOrEmpty(_executablePath))
         {

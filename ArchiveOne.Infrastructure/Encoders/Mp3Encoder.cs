@@ -23,12 +23,20 @@ public sealed class Mp3Encoder : IEncoder
     private readonly string _lameExePath;
 
     public Mp3Encoder(ILogger<Mp3Encoder> logger, Mp3EncoderOptions? options = null)
+        : this(logger, options, lameExePath: null)
+    {
+    }
+
+    /// <summary>
+    /// Creates the encoder with an explicit lame.exe path (null searches the default locations).
+    /// </summary>
+    internal Mp3Encoder(ILogger<Mp3Encoder> logger, Mp3EncoderOptions? options, string? lameExePath)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _options = options ?? new Mp3EncoderOptions();
         
         // Determine lame.exe path
-        _lameExePath = FindLameExecutable();
+        _lameExePath = lameExePath ?? FindLameExecutable();
         
         if (string.IsNullOrEmpty(_lameExePath) || !File.Exists(_lameExePath))
         {
