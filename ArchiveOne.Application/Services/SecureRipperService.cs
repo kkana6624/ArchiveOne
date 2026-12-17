@@ -23,40 +23,6 @@ public sealed class SecureRipperService : ISecureRipperService
     }
 
     /// <inheritdoc/>
-    public async Task<Result<byte[]>> ReadTrackSecurelyAsync(
-        Track track,
-        IProgress<RippingProgress>? progress = null,
-        CancellationToken cancellationToken = default)
-    {
-        var validation = ValidateTrack(track);
-        if (validation.IsFailure)
-        {
-            return Result<byte[]>.Failure(validation.Error!.Value);
-        }
-
-        var statistics = new RipStatistics();
-        var audioData = new List<byte>(validation.Value * CdAudio.BytesPerRawSector);
-
-        await foreach (var chunk in ReadVerifiedChunksAsync(
-            track, validation.Value, "secure ripping", progress, statistics, cancellationToken))
-        {
-            if (chunk.IsFailure)
-            {
-                return Result<byte[]>.Failure(chunk.Error!.Value);
-            }
-
-            audioData.AddRange(chunk.Value);
-        }
-
-        // Log completion
-        _logger.LogInformation("Ripping completed for Track {TrackNumber}. " +
-                              "Total errors: {ErrorCount}, Total retries: {RetryCount}",
-            track.Number, statistics.ErrorCount, statistics.RetryCount);
-
-        return Result<byte[]>.Success(audioData.ToArray());
-    }
-
-    /// <inheritdoc/>
     public async IAsyncEnumerable<ReadOnlyMemory<byte>> StreamTrackSecurelyAsync(
         Track track,
         IProgress<RippingProgress>? progress = null,
@@ -73,7 +39,7 @@ public sealed class SecureRipperService : ISecureRipperService
         var statistics = new RipStatistics();
 
         await foreach (var chunk in ReadVerifiedChunksAsync(
-            track, totalSectors, "streaming rip", progress, statistics, cancellationToken))
+            track, totalSectors, progress, statistics, cancellationToken))
         {
             if (chunk.IsFailure)
             {
@@ -134,7 +100,6 @@ public sealed class SecureRipperService : ISecureRipperService
     private async IAsyncEnumerable<Result<byte[]>> ReadVerifiedChunksAsync(
         Track track,
         int totalSectors,
-        string ripKind,
         IProgress<RippingProgress>? progress,
         RipStatistics statistics,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
@@ -145,7 +110,7 @@ public sealed class SecureRipperService : ISecureRipperService
         var (strategy, supportsC2) = await SelectStrategyAsync(cancellationToken);
 
         // Log ripping start
-        _logger.LogInformation("Starting {RipKind} for Track {TrackNumber}", ripKind, track.Number);
+        _logger.LogInformation("Starting streaming rip for Track {TrackNumber}", track.Number);
         _logger.LogInformation("Ripping strategy: {Strategy}", strategy.Name);
         _logger.LogInformation("Bulk sector count: {BulkCount}", _config.BulkSectorCount);
         _logger.LogInformation("Track sectors: {StartSector} to {EndSector} ({TotalSectors} sectors)",
