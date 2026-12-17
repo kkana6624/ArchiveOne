@@ -36,24 +36,13 @@ public sealed class EncoderFactory : IEncoderFactory
                 _loggerFactory.CreateLogger<Mp3Encoder>(),
                 new Mp3EncoderOptions
                 {
-                    Mode = MapMp3Mode(settings.Mp3Mode),
+                    Mode = settings.Mp3Mode,
                     Bitrate = settings.Bitrate,
                     VbrQuality = settings.Mp3VbrQuality,
                     UsePreset = settings.Mp3UsePreset
                 }),
 
             _ => throw new InvalidOperationException($"Unknown encoder: {settings.EncoderName}")
-        };
-    }
-
-    private static Encoders.Mp3EncodingMode MapMp3Mode(Application.Enums.Mp3EncodingMode mode)
-    {
-        return mode switch
-        {
-            Application.Enums.Mp3EncodingMode.CBR => Encoders.Mp3EncodingMode.CBR,
-            Application.Enums.Mp3EncodingMode.VBR => Encoders.Mp3EncodingMode.VBR,
-            Application.Enums.Mp3EncodingMode.ABR => Encoders.Mp3EncodingMode.ABR,
-            _ => Encoders.Mp3EncodingMode.CBR
         };
     }
 }

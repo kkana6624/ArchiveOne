@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
+using ArchiveOne.Application.Enums;
 using ArchiveOne.Application.Interfaces;
 using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
@@ -285,27 +286,6 @@ public sealed class Mp3Encoder : IEncoder
             });
         }
     }
-}
-
-/// <summary>
-/// MP3 encoding mode.
-/// </summary>
-public enum Mp3EncodingMode
-{
-    /// <summary>
-    /// Constant Bit Rate - fixed bitrate throughout the file.
-    /// </summary>
-    CBR,
-
-    /// <summary>
-    /// Variable Bit Rate - bitrate varies based on complexity.
-    /// </summary>
-    VBR,
-
-    /// <summary>
-    /// Average Bit Rate - targets an average bitrate.
-    /// </summary>
-    ABR
 }
 
 /// <summary>
