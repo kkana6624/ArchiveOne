@@ -18,8 +18,7 @@ public sealed class Step32IntegrationTests
         _output = output;
     }
 
-    [Fact]
-    // [Fact(Skip = "Manual test - requires physical CD drive")]
+    [ManualFact]
     public async Task SupportsC2Async_ShouldReturnFalse_ConservativeImplementation()
     {
         _output.WriteLine("=== Step 3.2 Integration Test: C2 Support Detection ===");
@@ -29,11 +28,8 @@ public sealed class Step32IntegrationTests
         var detectionService = new WindowsDriveDetectionService();
         var drivesResult = await detectionService.GetAvailableDrivesAsync();
 
-        if (drivesResult.IsFailure || drivesResult.Value.Count == 0)
-        {
-            _output.WriteLine("? No CD-ROM drives found");
-            return;
-        }
+        drivesResult.IsSuccess.Should().BeTrue(drivesResult.Error?.Message);
+        drivesResult.Value.Should().NotBeEmpty("a CD drive is required");
 
         var firstDrive = drivesResult.Value.First();
         _output.WriteLine($"Testing drive: {firstDrive}");
@@ -57,8 +53,7 @@ public sealed class Step32IntegrationTests
         _output.WriteLine("   Step 3.3 will use multiple-read verification strategy.");
     }
 
-    [Fact]
-    // [Fact(Skip = "Manual test - requires physical CD drive")]
+    [ManualFact]
     public async Task SupportsC2Async_ShouldWorkWithoutDisc()
     {
         _output.WriteLine("=== Step 3.2 Integration Test: C2 Support Without Disc ===");
@@ -68,11 +63,8 @@ public sealed class Step32IntegrationTests
         var detectionService = new WindowsDriveDetectionService();
         var drivesResult = await detectionService.GetAvailableDrivesAsync();
 
-        if (drivesResult.IsFailure || drivesResult.Value.Count == 0)
-        {
-            _output.WriteLine("? No CD-ROM drives found");
-            return;
-        }
+        drivesResult.IsSuccess.Should().BeTrue(drivesResult.Error?.Message);
+        drivesResult.Value.Should().NotBeEmpty("a CD drive is required");
 
         var firstDrive = drivesResult.Value.First();
         _output.WriteLine($"Testing drive: {firstDrive}");
@@ -94,8 +86,7 @@ public sealed class Step32IntegrationTests
         _output.WriteLine("? C2 support check works regardless of disc presence");
     }
 
-    [Fact]
-    // [Fact(Skip = "Manual test - requires physical CD drive")]
+    [ManualFact]
     public async Task SupportsC2Async_ShouldBeConsistent()
     {
         _output.WriteLine("=== Step 3.2 Integration Test: C2 Support Consistency ===");
@@ -105,11 +96,8 @@ public sealed class Step32IntegrationTests
         var detectionService = new WindowsDriveDetectionService();
         var drivesResult = await detectionService.GetAvailableDrivesAsync();
 
-        if (drivesResult.IsFailure || drivesResult.Value.Count == 0)
-        {
-            _output.WriteLine("? No CD-ROM drives found");
-            return;
-        }
+        drivesResult.IsSuccess.Should().BeTrue(drivesResult.Error?.Message);
+        drivesResult.Value.Should().NotBeEmpty("a CD drive is required");
 
         var firstDrive = drivesResult.Value.First();
         using var adapter = new WindowsCdDriveAdapter(firstDrive);
