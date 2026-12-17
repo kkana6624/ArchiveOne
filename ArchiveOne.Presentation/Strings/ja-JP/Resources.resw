@@ -258,5 +258,26 @@
   <data xml:space="preserve" name="SettingsViewText16.Content">
     <value>設定を保存</value>
   </data>
+  <data xml:space="preserve" name="SettingsViewText17.Text">
+    <value>レベルを高くするとファイルは小さくなりますが、エンコードに時間がかかります。低くするとエンコードは速くなりますが、ファイルは大きくなります。FLACは可逆圧縮なので、どのレベルでも音質は変わりません。</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText18.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip">
+    <value>CBR（固定ビットレート）：曲全体を同じビットレートでエンコードします。ファイルサイズを予測しやすく、古い機器でも再生しやすい方式です。同じファイルサイズなら、VBRより音質が劣ることがあります。</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText18.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name">
+    <value>CBRの説明</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText19.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip">
+    <value>VBR（可変ビットレート）：音の複雑さに合わせてビットレートを変えます。複雑な部分には多く、静かな部分には少なく割り当てるため、同じ音質ならファイルを小さくできます。品質は「VBR品質」で指定し、ファイルサイズは事前には決まりません。</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText19.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name">
+    <value>VBRの説明</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText20.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip">
+    <value>ABR（平均ビットレート）：指定したビットレートを平均として、部分ごとにビットレートを変えます。CBRとVBRの中間の方式で、ファイルサイズを予測しやすく、音質はCBRより良くなりやすい方式です。</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText20.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name">
+    <value>ABRの説明</value>
+  </data>
   <data name="PendingMetadata.Message" xml:space="preserve"><value>未適用の編集があります。メタデータ画面で適用または破棄すると、取り込みを開始できます。</value></data>
 </root>
