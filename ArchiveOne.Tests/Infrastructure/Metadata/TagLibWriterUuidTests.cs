@@ -139,13 +139,12 @@ public class TagLibWriterUuidTests : IDisposable
     [Theory]
     [InlineData(".mp3")]
     [InlineData(".flac")]
+    [InlineData(".wav")]
     public void WriteMetadata_ShouldRoundTripReleaseIdentifiers(string extension)
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var path = extension == ".mp3"
-            ? TagTestFiles.CreateEmptyMp3File(_tempDirectory)
-            : TagTestFiles.CreateEmptyFlacFile(_tempDirectory);
+        var path = TagTestFiles.CreateEmptyAudioFile(_tempDirectory, extension);
         var expectedUuid = Guid.NewGuid();
         var metadata = TagTestFiles.CreateSampleMetadata() with
         {
