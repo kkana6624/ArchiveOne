@@ -38,8 +38,7 @@ public sealed class EncoderFactory : IEncoderFactory
                 {
                     Mode = settings.Mp3Mode,
                     Bitrate = settings.Bitrate,
-                    VbrQuality = settings.Mp3VbrQuality,
-                    UsePreset = settings.Mp3UsePreset
+                    VbrQuality = settings.Mp3VbrQuality
                 }),
 
             _ => throw new InvalidOperationException($"Unknown encoder: {settings.EncoderName}")

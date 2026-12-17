@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ArchiveOne.Application.Enums;
 using ArchiveOne.Presentation.Services;
 using ArchiveOne.Presentation.ViewModels;
 using FluentAssertions;
@@ -13,8 +14,8 @@ public sealed class PreferencesStoreTests : IDisposable
 
     private static AppPreferences CreatePreferences(string outputDirectory) => new(outputDirectory, 2,
     [
-        new EncoderPreference("FLAC", true, 8, false, 0, 320, 2, true),
-        new EncoderPreference("MP3", true, 5, true, 2, 256, 4, false)
+        new EncoderPreference("FLAC", true, 8, false, 0, 320, 2),
+        new EncoderPreference("MP3", true, 5, true, 2, 256, 4)
     ]);
 
     [Fact]
@@ -43,6 +44,41 @@ public sealed class PreferencesStoreTests : IDisposable
 
         (await store.LoadAsync())!.OutputDirectory.Should().Be(@"C:\New");
         Directory.GetFiles(_directory.Path).Should().Equal(path);
+    }
+
+    [Fact]
+    public async Task PreferencesSavedWithTheRemovedLamePresetOptionStillLoad()
+    {
+        // Arrange: settings.json written by a version that had the "Use LAME preset" option
+        var path = _directory.Combine("settings.json");
+        await File.WriteAllTextAsync(path, """
+            {
+              "OutputDirectory": "C:\\Music\\Archive",
+              "ThemeIndex": 1,
+              "Encoders": [
+                { "Name": "FLAC", "Enabled": true, "FlacLevel": 8, "Verify": false, "Mp3Mode": 0, "Bitrate": 320, "Quality": 2, "UsePreset": true },
+                { "Name": "MP3", "Enabled": true, "FlacLevel": 5, "Verify": true, "Mp3Mode": 2, "Bitrate": 256, "Quality": 4, "UsePreset": false }
+              ]
+            }
+            """);
+        var settings = new SettingsViewModel(new PreferencesStore(path));
+
+        // Act
+        await settings.InitializeAsync();
+
+        // Assert
+        settings.StatusMessage.Should().NotBe(UiText.Get("SettingsLoadError"));
+        settings.OutputDirectory.Should().Be(@"C:\Music\Archive");
+        settings.ThemeIndex.Should().Be(1);
+        var flac = settings.EncoderConfigs.Single(e => e.EncoderName == "FLAC");
+        flac.IsEnabled.Should().BeTrue();
+        flac.FlacCompressionLevel.Should().Be(8);
+        flac.FlacVerifyEncoding.Should().BeFalse();
+        var mp3 = settings.EncoderConfigs.Single(e => e.EncoderName == "MP3");
+        mp3.IsEnabled.Should().BeTrue();
+        mp3.Mp3Mode.Should().Be((Mp3EncodingMode)2);
+        mp3.Mp3Bitrate.Should().Be(256);
+        mp3.Mp3VbrQuality.Should().Be(4);
     }
 
     [Fact]

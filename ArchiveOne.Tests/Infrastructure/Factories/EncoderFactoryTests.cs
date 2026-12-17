@@ -88,7 +88,7 @@ public sealed class EncoderFactoryTests : IDisposable
     public async Task Create_ShouldPassTheMp3CbrBitrate()
     {
         var bytes = await EncodeStreamingAsync(
-            new EncoderSettings("MP3", ".mp3", Bitrate: 192, Mp3Mode: Mp3EncodingMode.CBR, Mp3UsePreset: false), "cbr192");
+            new EncoderSettings("MP3", ".mp3", Bitrate: 192, Mp3Mode: Mp3EncodingMode.CBR), "cbr192");
 
         ReadFirstFrameBitrate(bytes).Should().Be(192);
         FirstFrameContains(bytes, "Info").Should().BeTrue("lame marks a constant bitrate stream with an Info tag");
@@ -98,7 +98,7 @@ public sealed class EncoderFactoryTests : IDisposable
     public async Task Create_ShouldPassTheMp3AbrMode()
     {
         var bytes = await EncodeStreamingAsync(
-            new EncoderSettings("MP3", ".mp3", Bitrate: 128, Mp3Mode: Mp3EncodingMode.ABR, Mp3UsePreset: false), "abr128");
+            new EncoderSettings("MP3", ".mp3", Bitrate: 128, Mp3Mode: Mp3EncodingMode.ABR), "abr128");
 
         FirstFrameContains(bytes, "Xing").Should().BeTrue("lame marks a variable bitrate stream with a Xing tag");
     }

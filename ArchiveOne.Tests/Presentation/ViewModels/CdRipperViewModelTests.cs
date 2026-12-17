@@ -327,7 +327,6 @@ public sealed class CdRipperViewModelTests : IDisposable
         mp3.IsEnabled = true;
         mp3.Mp3Mode = Mp3EncodingMode.ABR;
         mp3.Mp3Bitrate = 256;
-        mp3.Mp3UsePreset = false;
         _settings.EncoderConfigs.Single(e => e.EncoderName == "WAV").IsEnabled = false;
         EncoderSettings[]? passed = null;
         _rip.ExecuteAsync(Arg.Any<CdDriveInfo>(), Arg.Any<IEnumerable<Track>>(),
@@ -341,9 +340,9 @@ public sealed class CdRipperViewModelTests : IDisposable
         // Assert
         passed.Should().Equal(
             new EncoderSettings("FLAC", ".flac", Bitrate: 320, CompressionLevel: 8, Verify: false,
-                Mp3Mode: Mp3EncodingMode.CBR, Mp3VbrQuality: 2, Mp3UsePreset: true),
+                Mp3Mode: Mp3EncodingMode.CBR, Mp3VbrQuality: 2),
             new EncoderSettings("MP3", ".mp3", Bitrate: 256, CompressionLevel: 5, Verify: true,
-                Mp3Mode: Mp3EncodingMode.ABR, Mp3VbrQuality: 2, Mp3UsePreset: false));
+                Mp3Mode: Mp3EncodingMode.ABR, Mp3VbrQuality: 2));
         await _rip.Received(1).ExecuteAsync(new CdDriveInfo("D:", "Test"),
             Arg.Is<IEnumerable<Track>>(t => t.Select(x => x.Number).SequenceEqual(new[] { 1 })),
             Arg.Any<IEnumerable<EncoderSettings>>(), Arg.Any<string>(),
