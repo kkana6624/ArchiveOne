@@ -119,6 +119,8 @@ Infrastructure/
 <PackageReference Include="System.Management" Version="10.0.0" />
 ```
 
+> **追記（2026-12）**: System.Managementはその後どこからも使われなくなり、コミット`126cf91`で参照を削除した。現在のInfrastructureはこのパッケージに依存しない。本ADRの判断内容は記録としてそのまま残す。
+
 ### 非機能要件への影響
 - ? **保守性**: 外部ライブラリ依存なしで長期保守可能
 - ? **パフォーマンス**: ネイティブ直接呼び出しでオーバーヘッド最小
