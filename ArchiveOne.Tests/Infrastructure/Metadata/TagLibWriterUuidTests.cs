@@ -2,6 +2,7 @@ using System.IO;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
+using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
 using ArchiveOne.Infrastructure.Metadata;
 
@@ -28,9 +29,9 @@ public class TagLibWriterUuidTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = CreateEmptyMp3File();
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
         var expectedUuid = Guid.NewGuid();
-        var metadata = CreateSampleMetadata() with { ArchiveOneId = expectedUuid };
+        var metadata = TagTestFiles.CreateSampleMetadata() with { ArchiveOneId = expectedUuid };
 
         // Act
         var writeResult = writer.WriteMetadata(mp3Path, metadata);
@@ -48,8 +49,8 @@ public class TagLibWriterUuidTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = CreateEmptyMp3File();
-        var metadata = CreateSampleMetadata() with
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        var metadata = TagTestFiles.CreateSampleMetadata() with
         {
             MusicBrainzRecordingId = "rec-123-456-789"
         };
@@ -67,7 +68,7 @@ public class TagLibWriterUuidTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = CreateEmptyMp3File();
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
         var expectedUuid = Guid.NewGuid();
         var metadata = new TrackMetadata
         {
@@ -93,11 +94,11 @@ public class TagLibWriterUuidTests : IDisposable
     }
 
     [Fact]
-    public void ReadMetadata_ShouldHandleMissingArchiveOneUuid()
+    public void ReadMetadata_ShouldFailWithNoArchiveOneId_WhenUuidIsMissing()
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = CreateEmptyMp3File();
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
         
         // Write file WITHOUT custom tags (only standard tags)
         using (var file = TagLib.File.Create(mp3Path))
@@ -110,10 +111,74 @@ public class TagLibWriterUuidTests : IDisposable
         var result = writer.ReadMetadata(mp3Path);
 
         // Assert
-        result.IsSuccess.Should().BeTrue();
-        result.Value.ArchiveOneId.Should().Be(Guid.Empty, 
-            "Missing ArchiveOneId should return Guid.Empty");
-        result.Value.Title.Should().Be("Test Track");
+        result.IsFailure.Should().BeTrue("a file without an ArchiveOne UUID is not an ArchiveOne rip");
+        result.Error!.Value.Code.Should().Be(ErrorCodes.NoArchiveOneId);
+    }
+
+    [Fact]
+    public void ReadMetadata_ShouldFailWithNoArchiveOneId_WhenUuidIsNotAGuid()
+    {
+        // Arrange
+        var writer = new TagLibWriter(_logger);
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
+        using (var file = TagLib.File.Create(mp3Path))
+        {
+            var id3 = (TagLib.Id3v2.Tag)file.GetTag(TagLib.TagTypes.Id3v2, true);
+            TagLib.Id3v2.UserTextInformationFrame.Get(id3, "ARCHIVEONE_UUID", true).Text = ["not-a-guid"];
+            file.Save();
+        }
+
+        // Act
+        var result = writer.ReadMetadata(mp3Path);
+
+        // Assert
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.NoArchiveOneId);
+    }
+
+    [Theory]
+    [InlineData(".mp3")]
+    [InlineData(".flac")]
+    public void WriteMetadata_ShouldRoundTripReleaseIdentifiers(string extension)
+    {
+        // Arrange
+        var writer = new TagLibWriter(_logger);
+        var path = extension == ".mp3"
+            ? TagTestFiles.CreateEmptyMp3File(_tempDirectory)
+            : TagTestFiles.CreateEmptyFlacFile(_tempDirectory);
+        var expectedUuid = Guid.NewGuid();
+        var metadata = TagTestFiles.CreateSampleMetadata() with
+        {
+            ArchiveOneId = expectedUuid,
+            MusicBrainzRecordingId = "rec-abc-123",
+            MusicBrainzReleaseId = "release-xyz-789",
+            MusicBrainzArtistId = "artist-b10bbbfc",
+            Isrc = "GBAYE0601680",
+            Barcode = "5099969945250",
+            CatalogNumber = "PCS 7088",
+            Label = "Apple Records"
+        };
+
+        // Act
+        var writeResult = writer.WriteMetadata(path, metadata);
+
+        // Assert
+        writeResult.IsSuccess.Should().BeTrue(writeResult.Error?.Message);
+        var readResult = writer.ReadMetadata(path);
+        readResult.IsSuccess.Should().BeTrue(readResult.Error?.Message);
+        var read = readResult.Value;
+        read.Title.Should().Be("Come Together");
+        read.Artist.Should().Be("The Beatles");
+        read.Album.Should().Be("Abbey Road");
+        read.TrackNumber.Should().Be(1);
+        read.ArchiveOneId.Should().Be(expectedUuid);
+        read.MusicBrainzRecordingId.Should().Be("rec-abc-123");
+        read.MusicBrainzReleaseId.Should().Be("release-xyz-789");
+        read.MusicBrainzArtistId.Should().Be("artist-b10bbbfc");
+        read.Isrc.Should().Be("GBAYE0601680");
+        read.Barcode.Should().Be("5099969945250");
+        read.CatalogNumber.Should().Be("PCS 7088");
+        read.Label.Should().Be("Apple Records");
     }
 
     [Fact]
@@ -121,7 +186,7 @@ public class TagLibWriterUuidTests : IDisposable
     {
         // Arrange
         var writer = new TagLibWriter(_logger);
-        var mp3Path = CreateEmptyMp3File();
+        var mp3Path = TagTestFiles.CreateEmptyMp3File(_tempDirectory);
         var expectedUuid = Guid.NewGuid();
         var metadata = new TrackMetadata
         {
@@ -148,40 +213,6 @@ public class TagLibWriterUuidTests : IDisposable
         // Verify custom tags are embedded
         readResult.Value.ArchiveOneId.Should().Be(expectedUuid);
         readResult.Value.MusicBrainzRecordingId.Should().Be("rec-123");
-    }
-
-    // Helper methods
-    private TrackMetadata CreateSampleMetadata()
-    {
-        return new TrackMetadata
-        {
-            Title = "Come Together",
-            Artist = "The Beatles",
-            Album = "Abbey Road",
-            TrackNumber = 1,
-            ArchiveOneId = Guid.NewGuid()
-        };
-    }
-
-    private string CreateEmptyMp3File()
-    {
-        var fileName = $"test_{Guid.NewGuid()}.mp3";
-        var filePath = Path.Combine(_tempDirectory, fileName);
-
-        // Create a minimal valid MP3 file
-        var mp3Data = new byte[]
-        {
-            // ID3v2.4 header
-            0x49, 0x44, 0x33, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-            // Minimal MP3 frame header
-            0xFF, 0xFB, 0x90, 0x00,
-            // Padding
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-        };
-
-        File.WriteAllBytes(filePath, mp3Data);
-        return filePath;
     }
 
     public void Dispose()

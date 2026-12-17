@@ -38,10 +38,10 @@ CdRipperViewModel
     → SecureRipperService → MultiReadRippingStrategy
       → WindowsCdDriveAdapter → WindowsCdRomInterop → Windows IOCTL
     → RippingPipeline → エンコーダ別Channel → IEncoderStream
-      → WavEncoderStream / FlacEncoderStream / Mp3EncoderStream
+      → WavEncoderStream / ExternalProcessEncoderStream（FLAC・MP3共通）
 ```
 
-MusicBrainz検索とTrackViewModelへのmetadata反映は別経路で存在するが、そのmetadataは上記UseCaseに渡らない。TagLibWriterはDI登録のみで、取り込み後のタグ書き込みに接続されていない。LibraryScanner/DbContextもGUI・Consoleの通常経路に接続されていない。
+MusicBrainz検索とTrackViewModelへのmetadata反映は別経路で存在するが、そのmetadataは上記UseCaseに渡らない。タグの読み書きはMetadata.TagLibWriter（唯一のITagWriter実装）に一本化した。LibraryScanner/DbContextもGUI・Consoleの通常経路に接続されていない。
 
 ## 3. 機能の実態
 
@@ -101,17 +101,17 @@ MultiReadRippingStrategyは正常なreadを1回で返す。比較・多数決・
 
 ### E. metadata・UUID・DBの統合が未完了（高）
 
-GUIはmetadataをTrackViewModelへ設定するが、取り込み時にはTrackだけを取り出して渡す。RipDiscUseCaseの入力・依存先にmetadataやITagWriterはない。LibraryScanner/DbContextのDI登録や利用経路もない。UUIDによる移動ファイル探索は常にnullを返す。
+GUIはmetadataをTrackViewModelへ設定するが、取り込み時にはTrackだけを取り出して渡す。RipDiscUseCaseは任意のITagWriterとトラック別metadataを受け取れる（`ArchiveOne.Application/UseCases/RipDiscUseCase.cs:25`）。LibraryScanner/DbContextのDI登録や利用経路もない。UUIDによる移動ファイル探索は常にnullを返す。
 
 根拠: `ArchiveOne.Presentation/ViewModels/CdRipperViewModel.cs:334`、`:517`、`ArchiveOne.Application/UseCases/RipDiscUseCase.cs:12`、`:32`、`ArchiveOne.Presentation/App.xaml.cs:66`、`ArchiveOne.Infrastructure/Library/LibraryScanner.cs:360`。
 
 ### F. 同じ役割の実装が重複し、契約が不一致（高）
 
-（解消済み）MusicBrainzClientはInfrastructure.MetadataとInfrastructure.MusicBrainzにあったが、未使用のInfrastructure.MusicBrainz側を削除し、レート制限・ISRC・部分日付の処理をMetadata側に移して一本化した。タグはMetadata.TagLibWriterとTagging.TagLibTagWriterに分かれたまま。GUI登録はMetadata側。
+（解消済み）MusicBrainzClientはInfrastructure.MetadataとInfrastructure.MusicBrainzにあったが、未使用のInfrastructure.MusicBrainz側を削除し、レート制限・ISRC・部分日付の処理をMetadata側に移して一本化した。（解消済み）タグもMetadata.TagLibWriterとTagging.TagLibTagWriterに分かれていたが、未登録のTagging.TagLibTagWriterを削除し、バーコード・カタログ番号・レーベル・MusicBrainzアーティストIDの書き込みをTagLibWriterへ移した。
 
-タグのUUIDキーは前者がARCHIVEONE_UUID、後者がArchiveOneId。UUID欠落時も前者はGuid.Emptyで成功し、後者はNO_ARCHIVEONE_IDで失敗する。Scannerは後者の契約を期待する。未整理のままGUI側実装に接続すると、UUIDなしファイルのID衝突・誤更新などが起こりうる。
+UUIDキーはARCHIVEONE_UUIDに統一した。UUIDがない（または解釈できない）ファイルの読み取りは、Guid.Emptyで成功せず`ErrorCodes.NoArchiveOneId`で失敗する（ITagWriterのXMLドキュメントに契約を明記）。LibraryScannerはこの定数でUUIDなしファイルを数え、Guid.Emptyでの登録・ID衝突は起こらない。
 
-根拠: `ArchiveOne.Presentation/App.xaml.cs:102`、`:146`、`ArchiveOne.Infrastructure/Metadata/TagLibWriter.cs:81`、`:155`、`ArchiveOne.Infrastructure/Tagging/TagLibTagWriter.cs:14`、`:151`、`ArchiveOne.Infrastructure/Library/LibraryScanner.cs:284`。
+根拠: `ArchiveOne.Presentation/App.xaml.cs:32`、`ArchiveOne.Application/Interfaces/ITagWriter.cs:20`、`ArchiveOne.Infrastructure/Metadata/TagLibWriter.cs:154`、`ArchiveOne.Infrastructure/Library/LibraryScanner.cs:286`。
 
 ### G. 複数枚組と読み込み失敗後の画面状態（高）
 

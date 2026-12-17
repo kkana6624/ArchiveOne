@@ -86,7 +86,7 @@ public class TagLibWriterSetupTests
         // Arrange
         var logger = Substitute.For<ILogger<TagLibWriter>>();
         var writer = new TagLibWriter(logger);
-        var metadata = CreateSampleMetadata();
+        var metadata = TagTestFiles.CreateSampleMetadata();
         var nonExistentPath = "C:\\NonExistent\\file.mp3";
 
         // Act
@@ -103,7 +103,7 @@ public class TagLibWriterSetupTests
         // Arrange
         var logger = Substitute.For<ILogger<TagLibWriter>>();
         var writer = new TagLibWriter(logger);
-        var metadata = CreateSampleMetadata();
+        var metadata = TagTestFiles.CreateSampleMetadata();
         
         // Create temporary unsupported file
         var tempPath = Path.Combine(Path.GetTempPath(), "test.txt");
@@ -164,18 +164,5 @@ public class TagLibWriterSetupTests
 
         // Assert
         isSupported.Should().BeTrue($"{extension} should be supported (case-insensitive)");
-    }
-
-    // Helper method
-    private static TrackMetadata CreateSampleMetadata()
-    {
-        return new TrackMetadata
-        {
-            Title = "Come Together",
-            Artist = "The Beatles",
-            Album = "Abbey Road",
-            TrackNumber = 1,
-            ArchiveOneId = Guid.NewGuid()
-        };
     }
 }

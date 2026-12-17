@@ -50,4 +50,7 @@ public static class ErrorCodes
     public const string NetworkError = "NETWORK_ERROR";
     public const string FileNotFound = "FILE_NOT_FOUND";
     public const string UnexpectedError = "UNEXPECTED_ERROR";
+
+    // Tag errors: the file carries no ArchiveOne UUID (not an ArchiveOne rip)
+    public const string NoArchiveOneId = "NO_ARCHIVEONE_ID";
 }

@@ -28,7 +28,7 @@ public abstract class ExternalProcessEncoder : IEncoder
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _executablePath = executablePath ?? FindExecutable(executableName);
 
-        if (string.IsNullOrEmpty(_executablePath))
+        if (string.IsNullOrEmpty(_executablePath) || !File.Exists(_executablePath))
         {
              throw new FileNotFoundException(
                 $"{executableName} not found. Please ensure it is in the 'encoders' directory or system PATH.");
@@ -40,7 +40,8 @@ public abstract class ExternalProcessEncoder : IEncoder
     public abstract string FileExtension { get; }
 
     /// <summary>
-    /// Builds the arguments for the encoder process.
+    /// Builds the arguments for the encoder process. Used by both the one-shot
+    /// and the streaming path, so they always invoke the encoder identically.
     /// </summary>
     protected abstract string BuildArguments(AudioFormat format, string outputPath);
 
@@ -137,7 +138,42 @@ public abstract class ExternalProcessEncoder : IEncoder
         }
     }
 
-    public abstract Task<Result<IEncoderStream>> BeginStreamAsync(string outputPath, AudioFormat format, long totalBytes, CancellationToken cancellationToken = default);
+    public async Task<Result<IEncoderStream>> BeginStreamAsync(
+        string outputPath,
+        AudioFormat format,
+        long totalBytes,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            _logger.LogDebug("Initializing {Encoder} encoder stream: {OutputPath}", EncoderName, outputPath);
+
+            var stream = new ExternalProcessEncoderStream(
+                EncoderName,
+                _executablePath,
+                BuildArguments(format, outputPath),
+                outputPath,
+                totalBytes,
+                FlushStreamAfterEachWrite,
+                _logger);
+            await stream.InitializeAsync(cancellationToken);
+
+            return Result<IEncoderStream>.Success(stream);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to initialize {Encoder} encoder stream: {OutputPath}", EncoderName, outputPath);
+            return Result<IEncoderStream>.Failure(new Error(
+                ErrorCodes.EncoderInitializationFailed,
+                $"Failed to initialize {EncoderName} encoder: {ex.Message}"));
+        }
+    }
+
+    /// <summary>
+    /// Whether the streaming path flushes the encoder's standard input after every chunk.
+    /// The default is false (data is flushed when the stream is completed).
+    /// </summary>
+    protected virtual bool FlushStreamAfterEachWrite => false;
 
     /// <summary>
     /// Called for each line the encoder writes to standard error (lines end at '\r' or '\n').

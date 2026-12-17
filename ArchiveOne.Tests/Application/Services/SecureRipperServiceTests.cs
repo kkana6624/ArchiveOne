@@ -440,4 +440,89 @@ public sealed class SecureRipperServiceTests
         var exception = await read.Should().ThrowAsync<SecureRipException>();
         exception.Which.Error.Code.Should().Be(ErrorCodes.UnverifiableSector);
     }
+
+    [Fact]
+    public async Task StreamTrackSecurelyAsync_ShouldThrowInvalidOperation_WithDataTrack()
+    {
+        var track = new Track { Number = 1, StartFrame = 150, EndFrame = 176, Type = TrackType.Data };
+
+        Func<Task> read = async () =>
+        {
+            await foreach (var _ in _service.StreamTrackSecurelyAsync(track)) { }
+        };
+
+        await read.Should().ThrowAsync<InvalidOperationException>().WithMessage("Cannot rip non-audio track");
+    }
+
+    [Fact]
+    public async Task StreamTrackSecurelyAsync_ShouldThrowInvalidOperation_WithInvalidTrackRange()
+    {
+        var track = new Track { Number = 1, StartFrame = 176, EndFrame = 176, Type = TrackType.Audio };
+
+        Func<Task> read = async () =>
+        {
+            await foreach (var _ in _service.StreamTrackSecurelyAsync(track)) { }
+        };
+
+        await read.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("Invalid track: end sector must be greater than start sector");
+    }
+
+    [Fact]
+    public async Task StreamTrackSecurelyAsync_ShouldRespectCancellationToken()
+    {
+        var cts = new CancellationTokenSource();
+        cts.Cancel();
+        _mockDrive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+
+        Func<Task> read = async () =>
+        {
+            await foreach (var _ in _service.StreamTrackSecurelyAsync(Track.Create(1, 150, 200).Value, null, cts.Token)) { }
+        };
+
+        await read.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Fact]
+    public async Task ReadAndStream_ShouldReturnTheSameAudioAndProgressSequence()
+    {
+        // Arrange: 60 sectors = chunks of 26, 26 and 8; data encodes the sector number
+        var track = Track.Create(1, 150, 210).Value;
+        _mockDrive.SupportsC2Async(Arg.Any<CancellationToken>()).Returns(false);
+        _mockDrive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(callInfo =>
+            {
+                int sector = callInfo.ArgAt<int>(0);
+                int count = callInfo.ArgAt<int>(1);
+                var data = new byte[2352 * count];
+                for (int i = 0; i < count; i++)
+                {
+                    Array.Fill(data, (byte)(sector + i), i * 2352, 2352);
+                }
+                return Result<byte[]>.Success(data);
+            });
+
+        var readReports = new List<RippingProgress>();
+        var streamReports = new List<RippingProgress>();
+
+        // Act
+        var read = await _service.ReadTrackSecurelyAsync(track, new InlineProgress<RippingProgress>(readReports.Add));
+        var chunks = new List<byte[]>();
+        await foreach (var chunk in _service.StreamTrackSecurelyAsync(track, new InlineProgress<RippingProgress>(streamReports.Add)))
+        {
+            chunks.Add(chunk.ToArray());
+        }
+
+        // Assert
+        read.IsSuccess.Should().BeTrue();
+        chunks.Select(c => c.Length).Should().Equal(2352 * 26, 2352 * 26, 2352 * 8);
+        chunks.SelectMany(c => c).Should().Equal(read.Value);
+        read.Value[0].Should().Be(150);
+        read.Value[^1].Should().Be(209);
+
+        readReports.Select(p => p.CurrentSector).Should().Equal(0, 26, 52, 60);
+        readReports.Should().OnlyContain(p => p.TotalSectors == 60
+            && p.RippingStrategy == "Multiple-Read Verification" && !p.C2Supported);
+        streamReports.Should().BeEquivalentTo(readReports, o => o.WithStrictOrdering());
+    }
 }

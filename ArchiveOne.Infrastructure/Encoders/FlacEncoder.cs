@@ -1,7 +1,5 @@
 using System.Text;
 using Microsoft.Extensions.Logging;
-using ArchiveOne.Application.Interfaces;
-using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
 
 namespace ArchiveOne.Infrastructure.Encoders;
@@ -12,7 +10,6 @@ namespace ArchiveOne.Infrastructure.Encoders;
 public sealed class FlacEncoder : ExternalProcessEncoder
 {
     private readonly FlacEncoderOptions _options;
-    private readonly ILogger<FlacEncoder> _logger;
 
     public FlacEncoder(ILogger<FlacEncoder> logger, FlacEncoderOptions? options = null)
         : this(logger, options, flacExePath: null)
@@ -25,7 +22,6 @@ public sealed class FlacEncoder : ExternalProcessEncoder
     internal FlacEncoder(ILogger<FlacEncoder> logger, FlacEncoderOptions? options, string? flacExePath)
         : base(logger, "flac.exe", flacExePath)
     {
-        _logger = logger;
         _options = options ?? new FlacEncoderOptions();
     }
 
@@ -83,28 +79,6 @@ public sealed class FlacEncoder : ExternalProcessEncoder
             TotalBytes = totalBytes,
             IsComplete = false
         });
-    }
-
-    public override async Task<Result<IEncoderStream>> BeginStreamAsync(
-        string outputPath,
-        AudioFormat format,
-        long totalBytes,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            _logger.LogDebug("Initializing FLAC encoder stream: {OutputPath}", outputPath);
-            var stream = new FlacEncoderStream(_executablePath, outputPath, format, totalBytes, _options, _logger);
-            await stream.InitializeAsync(cancellationToken);
-            return Result<IEncoderStream>.Success(stream);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to initialize FLAC encoder stream: {OutputPath}", outputPath);
-            return Result<IEncoderStream>.Failure(new Error(
-                ErrorCodes.EncoderInitializationFailed,
-                $"Failed to initialize FLAC encoder: {ex.Message}"));
-        }
     }
 }
 
