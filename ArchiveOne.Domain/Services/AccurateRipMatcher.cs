@@ -41,10 +41,7 @@ public static class AccurateRipMatcher
                 $"Expected {discId.AudioTrackCount} track checksums, but got {trackChecksums.Count}.");
         }
 
-        var chunks = response.Chunks
-            .Select((chunk, index) => (Chunk: chunk, Index: index))
-            .Where(c => c.Chunk.Identifies(discId))
-            .ToList();
+        var chunks = IdentifyingChunks(discId, response);
 
         var verdicts = new AccurateRipTrackVerdict[trackChecksums.Count];
         for (int track = 0; track < trackChecksums.Count; track++)
@@ -54,6 +51,38 @@ public static class AccurateRipMatcher
 
         return verdicts;
     }
+
+    /// <summary>
+    /// Matches one audio track, for a rip of only some of the disc's tracks. The verdict is the
+    /// same as that track's entry in <see cref="Match"/>.
+    /// </summary>
+    /// <param name="discId">The disc's AccurateRip identity.</param>
+    /// <param name="audioTrackIndex">The zero-based position of the track among the disc's audio
+    /// tracks in TOC order (not the TOC track number).</param>
+    /// <param name="computed">The checksums computed for the track.</param>
+    /// <param name="response">The parsed dBAR file.</param>
+    /// <returns>The verdict, or an InvalidOperation error when the index is outside the disc.</returns>
+    public static Result<AccurateRipTrackVerdict> MatchTrack(
+        AccurateRipDiscId discId,
+        int audioTrackIndex,
+        AccurateRipTrackChecksum computed,
+        AccurateRipResponse response)
+    {
+        if (audioTrackIndex < 0 || audioTrackIndex >= discId.AudioTrackCount)
+        {
+            return new Error(ErrorCodes.InvalidOperation,
+                $"Audio track index {audioTrackIndex} is outside the disc's {discId.AudioTrackCount} audio tracks.");
+        }
+
+        return MatchTrack(audioTrackIndex, computed, IdentifyingChunks(discId, response));
+    }
+
+    private static List<(AccurateRipChunk Chunk, int Index)> IdentifyingChunks(
+        AccurateRipDiscId discId, AccurateRipResponse response) =>
+        response.Chunks
+            .Select((chunk, index) => (Chunk: chunk, Index: index))
+            .Where(c => c.Chunk.Identifies(discId))
+            .ToList();
 
     private static AccurateRipTrackVerdict MatchTrack(
         int track,

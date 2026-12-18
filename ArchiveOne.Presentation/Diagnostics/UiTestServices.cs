@@ -1,4 +1,5 @@
 #if DEBUG
+using ArchiveOne.Application.DTOs;
 using ArchiveOne.Application.Interfaces;
 using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
@@ -20,6 +21,8 @@ internal static class UiTestServices
         services.AddSingleton<IDriveDetectionService, TestDrives>();
         services.AddSingleton<ICdDriveFactory, TestDriveFactory>();
         services.AddSingleton<IMusicBrainzClient, TestMetadata>();
+        // Never the network: AccurateRip lookups always report "disabled" in UI tests.
+        services.AddSingleton<IAccurateRipClient, TestAccurateRip>();
     }
 
     private sealed class TestDrives : IDriveDetectionService
@@ -47,6 +50,12 @@ internal static class UiTestServices
             return Result<byte[]>.Success(new byte[sectorCount * 2352]);
         }
         public void Dispose() { }
+    }
+
+    private sealed class TestAccurateRip : IAccurateRipClient
+    {
+        public Task<Result<AccurateRipLookup>> LookupAsync(AccurateRipDiscId id, CancellationToken cancellationToken)
+            => Task.FromResult(Result<AccurateRipLookup>.Success(AccurateRipLookup.Disabled));
     }
 
     private sealed class TestMetadata : IMusicBrainzClient

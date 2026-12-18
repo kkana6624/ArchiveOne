@@ -18,13 +18,30 @@ public interface IRipDiscUseCase
     /// <param name="outputDirectory">Output directory path.</param>
     /// <param name="progress">Progress reporter.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>Result of the operation.</returns>
-    Task<Result> ExecuteAsync(
+    /// <param name="metadata">Tags to write, by track number.</param>
+    /// <param name="disc">
+    /// The whole disc the tracks belong to. It gives the readable bounds of offset-corrected
+    /// reads (ADR 003 section 3.3). When null, the tracks are read exactly over their TOC
+    /// ranges with offset 0 (<see cref="OffsetReadContext.None"/>).
+    /// </param>
+    /// <param name="readOffset">
+    /// The drive read offset, or null when it is not set for the drive. Not set is read with
+    /// offset 0, but stays distinct from 0: such a rip is not verified with AccurateRip
+    /// (ADR 003 section 2.3). A non-zero offset requires <paramref name="disc"/>.
+    /// </param>
+    /// <returns>
+    /// One AccurateRip verification report per ripped track, or the first failure. Every
+    /// verdict, mismatch included, still saves the files (ADR 003 decision 4). Without
+    /// <paramref name="disc"/>, no checksum is computed.
+    /// </returns>
+    Task<Result<RipDiscReport>> ExecuteAsync(
         CdDriveInfo driveInfo,
         IEnumerable<Track> tracks,
         IEnumerable<EncoderSettings> encoderSettings,
         string outputDirectory,
         IProgress<(int TrackNumber, PipelineProgress Progress)>? progress,
         CancellationToken ct,
-        IReadOnlyDictionary<int, TrackMetadata>? metadata = null);
+        IReadOnlyDictionary<int, TrackMetadata>? metadata = null,
+        Disc? disc = null,
+        ReadOffset? readOffset = null);
 }

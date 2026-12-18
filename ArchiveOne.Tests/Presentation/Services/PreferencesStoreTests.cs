@@ -1,8 +1,11 @@
 using System.Text.Json;
 using ArchiveOne.Application.Enums;
+using ArchiveOne.Application.Interfaces;
+using ArchiveOne.Domain.Entities;
 using ArchiveOne.Presentation.Services;
 using ArchiveOne.Presentation.ViewModels;
 using FluentAssertions;
+using NSubstitute;
 
 namespace ArchiveOne.Tests.Presentation.Services;
 
@@ -61,7 +64,7 @@ public sealed class PreferencesStoreTests : IDisposable
               ]
             }
             """);
-        var settings = new SettingsViewModel(new PreferencesStore(path));
+        var settings = new SettingsViewModel(new PreferencesStore(path), Substitute.For<IDriveDetectionService>());
 
         // Act
         await settings.InitializeAsync();
@@ -79,6 +82,71 @@ public sealed class PreferencesStoreTests : IDisposable
         mp3.Mp3Mode.Should().Be((Mp3EncodingMode)2);
         mp3.Mp3Bitrate.Should().Be(256);
         mp3.Mp3VbrQuality.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task DriveOffsetsAndTheAccurateRipFlagLoadBackUnchanged()
+    {
+        var store = new PreferencesStore(_directory.Combine("settings.json"));
+        var preferences = CreatePreferences(@"C:\Music\Archive") with
+        {
+            DriveOffsets = [new DriveOffsetPreference("PLEXTOR DVDR   PX-716A", 30), new DriveOffsetPreference("ASUS DRW-24D5MT", 0)],
+            AccurateRipEnabled = true
+        };
+
+        await store.SaveAsync(preferences);
+        var loaded = await store.LoadAsync();
+
+        loaded.Should().BeEquivalentTo(preferences);
+    }
+
+    [Fact]
+    public async Task PreferencesSavedBeforeDriveOffsetsExistedStillLoad()
+    {
+        // Arrange: settings.json written before the DriveOffsets and AccurateRipEnabled keys were added
+        var path = _directory.Combine("settings.json");
+        await File.WriteAllTextAsync(path, """
+            {
+              "OutputDirectory": "C:\\Music\\Archive",
+              "ThemeIndex": 1,
+              "Encoders": [
+                { "Name": "FLAC", "Enabled": true, "FlacLevel": 8, "Verify": false, "Mp3Mode": 0, "Bitrate": 320, "Quality": 2 }
+              ]
+            }
+            """);
+        var store = new PreferencesStore(path);
+        var settings = new SettingsViewModel(store, Substitute.For<IDriveDetectionService>());
+
+        // Act
+        var loaded = await store.LoadAsync();
+        await settings.InitializeAsync();
+
+        // Assert: no offset is set for any drive, and the AccurateRip server stays off
+        loaded!.DriveOffsets.Should().BeNull();
+        loaded.AccurateRipEnabled.Should().BeFalse();
+        settings.StatusMessage.Should().NotBe(UiText.Get("SettingsLoadError"));
+        settings.OutputDirectory.Should().Be(@"C:\Music\Archive");
+        settings.AccurateRipEnabled.Should().BeFalse();
+        var drive = new CdDriveInfo(@"\\.\E:", "E:") { Model = DriveModel.TryCreate("ASUS", "DRW-24D5MT", "1.00") };
+        settings.GetReadOffset(drive).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TheAccurateRipFlagIsReadFromTheFileAndWrittenBackUnchanged()
+    {
+        // The flag has no UI: it is turned on by editing settings.json
+        var path = _directory.Combine("settings.json");
+        await File.WriteAllTextAsync(path, """
+            { "OutputDirectory": "C:\\Music\\Archive", "ThemeIndex": 0, "Encoders": [], "AccurateRipEnabled": true }
+            """);
+        var store = new PreferencesStore(path);
+        var settings = new SettingsViewModel(store, Substitute.For<IDriveDetectionService>());
+        await settings.InitializeAsync();
+
+        await settings.SaveCommand.ExecuteAsync(null);
+
+        settings.AccurateRipEnabled.Should().BeTrue();
+        (await store.LoadAsync())!.AccurateRipEnabled.Should().BeTrue();
     }
 
     [Fact]
@@ -106,7 +174,7 @@ public sealed class PreferencesStoreTests : IDisposable
     {
         var path = _directory.Combine("settings.json");
         await File.WriteAllTextAsync(path, "not json");
-        var settings = new SettingsViewModel(new PreferencesStore(path));
+        var settings = new SettingsViewModel(new PreferencesStore(path), Substitute.For<IDriveDetectionService>());
         var defaultDirectory = settings.OutputDirectory;
 
         await settings.InitializeAsync();

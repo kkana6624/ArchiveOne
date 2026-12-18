@@ -31,6 +31,8 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] public partial string StatusMessage { get; set; } = UiText.Get("Ready");
     [ObservableProperty] public partial bool HasError { get; set; }
+    /// <summary>Whether the last rip had AccurateRip mismatches (files saved anyway, ADR 003 decision 4).</summary>
+    [ObservableProperty] public partial bool HasVerificationWarning { get; set; }
     [ObservableProperty] public partial bool IsLoading { get; set; }
     [ObservableProperty] public partial bool IsRipping { get; set; }
     [ObservableProperty] public partial CdDriveInfo? SelectedDrive { get; set; }
@@ -176,13 +178,24 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             var settings = encoders.Select(c => new EncoderSettings(c.EncoderName, c.FileExtension, c.Mp3Bitrate,
                 c.FlacCompressionLevel, c.FlacVerifyEncoding, c.Mp3Mode, c.Mp3VbrQuality)).ToArray();
             var metadata = tracks.Where(t => t.Metadata is not null).ToDictionary(t => t.TrackNumber, t => t.Metadata!);
+            // Null (not set) is read as 0 by the use case but kept distinct from 0 (ADR 003 section 2.3).
+            ReadOffset? readOffset = Settings.GetReadOffset(SelectedDrive) is { } samples ? ReadOffset.Create(samples).Value : null;
             var result = await _rip.ExecuteAsync(SelectedDrive, tracks.Select(t => t.Track), settings, output,
-                progress, _operation!.Token, metadata);
+                progress, _operation!.Token, metadata, LoadedDisc, readOffset);
             if (result.IsSuccess)
             {
                 foreach (var track in tracks) track.MarkCompleted();
                 OverallProgress = 100;
-                StatusMessage = UiText.Get("RipCompleted", tracks.Length, output);
+                var report = result.Value;
+                foreach (var item in report.Tracks)
+                    tracks.FirstOrDefault(t => t.TrackNumber == item.TrackNumber)?.SetVerification(item);
+                // A mismatch is a warning only: the files are saved (ADR 003 decision 4).
+                HasVerificationWarning = report.MismatchCount > 0;
+                StatusMessage = report.Tracks.Count == 0
+                    ? UiText.Get("RipCompleted", tracks.Length, output)
+                    : HasVerificationWarning
+                        ? UiText.Get("RipCompletedWithMismatch", tracks.Length, report.MismatchCount, report.MatchCount, report.NotVerifiedCount, output)
+                        : UiText.Get("RipCompletedVerified", tracks.Length, report.MatchCount, report.NotVerifiedCount, output);
             }
             else
             {
@@ -224,7 +237,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     }
 
     private void BeginOperation()
-    { _operation = new CancellationTokenSource(); HasError = false; IsLoading = true; }
+    { _operation = new CancellationTokenSource(); HasError = false; HasVerificationWarning = false; IsLoading = true; }
     private void EndOperation()
     { _operation?.Dispose(); _operation = null; IsLoading = false; }
     private void Fail(string message)
@@ -233,7 +246,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     {
         foreach (var track in Tracks) track.PropertyChanged -= TrackChanged;
         LoadedDisc = null; Tracks.Clear(); ReleaseCandidates.Clear(); SelectedRelease = null;
-        DiscId = string.Empty; OverallProgress = 0; NotifyTracks();
+        DiscId = string.Empty; OverallProgress = 0; HasVerificationWarning = false; NotifyTracks();
     }
     private void NotifyTracks()
     {

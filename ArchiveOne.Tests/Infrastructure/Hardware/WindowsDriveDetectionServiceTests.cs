@@ -1,4 +1,5 @@
 using FluentAssertions;
+using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
 using ArchiveOne.Infrastructure.Hardware;
 using static ArchiveOne.Infrastructure.Hardware.WindowsDriveDetectionService;
@@ -41,5 +42,47 @@ public class WindowsDriveDetectionServiceTests
         var drives = SelectCdDrives([new DriveDescriptor(@"C:\", DriveType.Fixed)]);
 
         drives.Should().BeEmpty();
+    }
+}
+
+/// <summary>
+/// Tests for the drive model lookup of <see cref="WindowsDriveDetectionService"/>.
+/// </summary>
+public class WindowsDriveDetectionServiceModelTests
+{
+    private static readonly CdDriveInfo Drive = new(@"\\.\E:", "E: - CD-ROM Drive");
+
+    [Fact]
+    public void AddModels_NamesTheDriveAfterItsModel()
+    {
+        var model = DriveModel.TryCreate("PLEXTOR", "DVDR   PX-716A", "1.11")!;
+        var service = new WindowsDriveDetectionService(_ => Result<DriveModel>.Success(model), null);
+
+        var drives = service.AddModels([Drive]);
+
+        drives.Should().Equal(Drive with { DisplayName = "E: - PLEXTOR DVDR   PX-716A", Model = model });
+    }
+
+    [Fact]
+    public void AddModels_KeepsTheDriveWithoutAModel_AndLogs_WhenTheQueryFails()
+    {
+        var logger = new RecordingLogger();
+        var service = new WindowsDriveDetectionService(
+            _ => Result<DriveModel>.Failure(new Error(ErrorCodes.ReadError, "Win32 error: 5")), logger);
+
+        var drives = service.AddModels([Drive]);
+
+        drives.Should().Equal(Drive);
+        drives[0].Model.Should().BeNull();
+        logger.Entries.Should().ContainSingle(e => e.Level == Microsoft.Extensions.Logging.LogLevel.Warning
+            && e.Message.Contains(@"\\.\E:") && e.Message.Contains("Win32 error: 5"));
+    }
+
+    [Fact]
+    public void AddModels_KeepsTheDriveWithoutAModel_WhenTheQueryThrows()
+    {
+        var service = new WindowsDriveDetectionService(_ => throw new IOException("device gone"), new RecordingLogger());
+
+        service.AddModels([Drive]).Should().Equal(Drive);
     }
 }

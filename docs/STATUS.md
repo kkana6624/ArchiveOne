@@ -1,6 +1,6 @@
 # ArchiveOne 現在の状況
 
-最終確認: 2026-12-18（`origin/main` `a0b733f`（PR #64・#65のマージ後）と、その上のWAVサイズ検証の変更）
+最終確認: 2026-12-19（`origin/main` `d3d1d24`（PR #66のマージ後）と、その上のADR 003手順2〜4・手動テストの変更）
 
 この文書は現在のコードを根拠にした状況一覧で、問題が解決・追加されるたびに更新する。2026-11-18時点の調査記録は[archive/CURRENT_STATE_ASSESSMENT.md](archive/CURRENT_STATE_ASSESSMENT.md)に凍結して残している（解決済みの問題や削除済みファイルへの参照を含むため、現状の判断には使わない）。
 
@@ -38,7 +38,9 @@ DIの構成は`ArchiveOne.Presentation/App.xaml.cs`。
 | セキュア読み取り（比較読み・再試行・cache回避） | 解決済み | 同一内容が`RequiredMatches`回得られるまで読み、cache回避の空読み・`MaxRetries`・`RetryDelayMs`を使い、合わなければ`UnverifiableSector`で失敗する（`ArchiveOne.Application/Services/RippingStrategies/MultiReadRippingStrategy.cs`、`ArchiveOne.Domain/Common/RippingConfiguration.cs`）。テスト: `ArchiveOne.Tests/Application/Services/RippingStrategies/MultiReadRippingStrategyTests.cs` |
 | 読み取り設定の不正値（0以下のチャンク数など） | 解決済み | `MultiReadRippingStrategy.ValidateConfiguration`が範囲外の値を拒否する |
 | C2エラー検出 | 未解決 | ドライブは常に非対応を返し（`ArchiveOne.Infrastructure/Hardware/WindowsCdDriveAdapter.cs`の`SupportsC2Async`）、C2対応時もMultiReadを使う（`SecureRipperService.cs`）。未実装のC2戦略は削除済み |
-| AccurateRip・読み取りoffset・gap検出・CUE | 未解決 | 該当コードなし。詳細要件ではMustを含む（`docs/DETAILEDREQUIREMENTSSPECIFICATION.md`） |
+| 読み取りoffset補正 | 解決済み（実機未確認） | ドライブごとに手入力したoffset（±2939、未設定と0を区別）を、セキュア読み取りの前に物理セクタ範囲へ反映する。隣接トラックは通常どおり2回一致で読み、音声領域外（下限は先頭が音声ならLBA 0、上限は`Disc.AudioLeadOutFrame`）はゼロで埋める（`ArchiveOne.Domain/Entities/OffsetReadContext.cs`、`TrackReadPlan.cs`、`ReadOffset.cs`、`ArchiveOne.Application/Services/SecureRipperService.cs`）。ドライブの機種は`IOCTL_STORAGE_QUERY_PROPERTY`で取得する（`ArchiveOne.Infrastructure/Hardware/StorageDeviceQuery.cs`）。設定画面にAccurateRipのドライブ一覧への案内がある。テスト: `ArchiveOne.Tests/Application/Services/SecureRipperServiceOffsetTests.cs`ほか。方針は[ADR 003](adr/003-read-offset-and-accuraterip.md) |
+| AccurateRip照合 | 解決済み（実サーバー未接続） | v1/v2のCRCをパイプラインの消費者として計算し、トラックごとに一致・不一致・未照合（理由付き）と信頼度を`Result<RipDiscReport>`で返す（`ArchiveOne.Domain/Services/AccurateRip*.cs`、`ArchiveOne.Application/Services/RippingPipeline.cs`、`RipDiscUseCase.cs`）。照合結果にかかわらずファイルは確定し、不一致は画面で警告表示する。実サーバーへの接続はIllustrateの許可が出るまで既定でオフ（settings.jsonの`AccurateRipEnabled`、UIなし）。先頭がデータトラックのディスクとoffset未設定は未照合。EACの値との照合は手動テスト（[MANUAL_ACCURATERIP_TEST.md](MANUAL_ACCURATERIP_TEST.md)） |
+| gap検出・CUE | 未解決 | 該当コードなし。詳細要件ではMustを含む（`docs/DETAILEDREQUIREMENTSSPECIFICATION.md`） |
 | metadata・UUIDを取り込みへ渡す | 解決済み | 画面のmetadataをトラック番号別に`RipDiscUseCase.ExecuteAsync`へ渡し、一時ファイルにタグを書いてから確定する（`CdRipperViewModel.cs`、`RipDiscUseCase.cs`）。UUIDは`ARCHIVEONE_UUID`に統一（`ArchiveOne.Infrastructure/Metadata/TagLibWriter.cs`）。release変更時のUUID引き継ぎは`MetadataService.CreateTrackMetadata`が既存IDをトラック番号で受け取って行う（`ArchiveOne.Application/Services/MetadataService.cs`）。テスト: `ArchiveOne.Tests/Application/Services/MetadataServiceTests.cs` |
 | UUIDなしファイルの扱い | 解決済み | 読み取りは`ErrorCodes.NoArchiveOneId`で失敗し、Guid.Emptyで成功しない（`ArchiveOne.Application/Interfaces/ITagWriter.cs`、`TagLibWriter.cs`）。テスト: `ArchiveOne.Tests/Infrastructure/Metadata/TagLibWriterUuidTests.cs` |
 | MusicBrainzClient・タグライターの重複 | 解決済み | `ArchiveOne.Infrastructure/Metadata/MusicBrainzClient.cs`と`TagLibWriter.cs`に一本化 |
@@ -67,7 +69,8 @@ DIの構成は`ArchiveOne.Presentation/App.xaml.cs`。
 | カバーアートAPI | 判断待ち | `IMetadataService.GetCoverArtAsync`（`ArchiveOne.Application/Services/IMetadataService.cs`）と`IMusicBrainzClient.GetCoverArtUrlAsync`・`DownloadCoverArtAsync`（`ArchiveOne.Application/Interfaces/IMusicBrainzClient.cs`）はあるが、画面・取り込みから呼ばれない。タグへの埋め込みもない |
 | Presentation/Assets | 判断待ち | アプリはunpackaged（`ArchiveOne.Presentation/ArchiveOne.Presentation.csproj`の`WindowsPackageType=None`）で、XAML・コードから`Assets`の画像を参照していない。`ArchiveOne.Presentation/Assets/README.md`は仮画像と説明している。パッケージ化の方針と合わせて決める |
 | ViewModelにあるドメイン規則 | 判断待ち | 出力フォルダ名の規則（日時+GUID）と出力先の検証は`CdRipperViewModel.cs`に、metadata必須項目の検証は`MetadataViewModel.cs`の`ApplyEdits`にある。Domain/Applicationへ移すかを決める |
-| C2・AccurateRip・offsetの技術選定 | 判断待ち | ADR 001はC2/AccurateRipの自作を前提にしている（`docs/adr/001-cd-ripping-library-selection.md`）。未実装の現状を踏まえた再評価を新しいADRに残す余地がある |
+| C2の技術選定 | 判断待ち | AccurateRip・offsetは[ADR 003](adr/003-read-offset-and-accuraterip.md)で自作に決定し実装済み。C2は対象外とした。`IOCTL_CDROM_RAW_READ`は文書上`RawWithC2`を定義しているが実機で有効なC2が返るかは未確認で、オーバーリード・FUA読みにはSPTIが要る。別のADRで決める |
+| AccurateRipデータベースの利用許可 | 判断待ち | 第三者アプリからの利用には事前の合意が必要（ADR 003 1.7）。Illustrateへ申請し、許可が出るまで実サーバーへの接続は既定でオフ |
 
 ## 4. ビルドとテスト
 
@@ -76,4 +79,4 @@ dotnet build ArchiveOne.sln
 dotnet test ArchiveOne.Tests/ArchiveOne.Tests.csproj --filter "FullyQualifiedName!~ArchiveOne.Tests.Manual&FullyQualifiedName!~ArchiveOne.Tests.Integration"
 ```
 
-2026-12-18時点: ビルド0エラー・0警告、実機・通信を除くテストは447件すべて成功。実CD・傷ディスクでの検証は手動テスト（`ArchiveOne.Tests/Manual`）に依存し、自動では実行していない。
+2026-12-19時点: ビルド0エラー・0警告、実機・通信を除くテストは672件すべて成功。実CD・傷ディスクでの検証は手動テスト（`ArchiveOne.Tests/Manual`）に依存し、自動では実行していない。

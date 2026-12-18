@@ -23,6 +23,8 @@ public class ErrorCodesTests
     [InlineData(ErrorCodes.NoArchiveOneId, "NO_ARCHIVEONE_ID")]
     [InlineData(ErrorCodes.AccurateRipUnsupportedDisc, "ACCURATERIP_UNSUPPORTED_DISC")]
     [InlineData(ErrorCodes.AccurateRipInvalidResponse, "ACCURATERIP_INVALID_RESPONSE")]
+    [InlineData(ErrorCodes.InvalidReadOffset, "INVALID_READ_OFFSET")]
+    [InlineData(ErrorCodes.AccurateRipServiceError, "ACCURATERIP_SERVICE_ERROR")]
     public void ErrorCodes_ShouldHaveExpectedValue(string errorCode, string expected)
     {
         errorCode.Should().Be(expected);

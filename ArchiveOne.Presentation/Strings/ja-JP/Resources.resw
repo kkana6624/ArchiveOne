@@ -268,4 +268,76 @@
     <value>ABRの説明</value>
   </data>
   <data name="PendingMetadata.Message" xml:space="preserve"><value>未適用の編集があります。メタデータ画面で適用または破棄すると、取り込みを開始できます。</value></data>
+  <data xml:space="preserve" name="ReadOffsetNoDrive">
+    <value>ドライブが選択されていません。「ドライブを検出」を押してください。</value>
+  </data>
+  <data xml:space="preserve" name="ReadOffsetNoModel">
+    <value>このドライブは機種名を取得できないため、オフセットを保存できません。</value>
+  </data>
+  <data xml:space="preserve" name="ReadOffsetNotSet">
+    <value>未設定（オフセット 0 として読み取り、AccurateRip では照合しません）</value>
+  </data>
+  <data xml:space="preserve" name="ReadOffsetSet">
+    <value>設定済み：{0} サンプル</value>
+  </data>
+  <data xml:space="preserve" name="ReadOffsetRangeError">
+    <value>オフセットは {0} から +{1} までの整数で入力してください。</value>
+  </data>
+  <data xml:space="preserve" name="ReadOffsetDetectError">
+    <value>ドライブを検出できませんでした: {0}</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText21.Text">
+    <value>ドライブオフセット</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText22.Text">
+    <value>読み取りオフセットはドライブの機種ごとに決まっています。AccurateRip のドライブ一覧でお使いの機種を探し、「Correction Offset」の値を符号ごと入力してください。</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText23.Content">
+    <value>AccurateRip のドライブ一覧を開く</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText24.Header">
+    <value>ドライブ</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText25.Content">
+    <value>ドライブを検出</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText26.Header">
+    <value>読み取りオフセット（サンプル）</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText26.PlaceholderText">
+    <value>未設定</value>
+  </data>
+  <data xml:space="preserve" name="SettingsViewText27.Content">
+    <value>未設定に戻す</value>
+  </data>
+  <data xml:space="preserve" name="AccurateRipMatch">
+    <value>AccurateRip 一致（信頼度 {0}, {1}）</value>
+  </data>
+  <data xml:space="preserve" name="AccurateRipMismatch">
+    <value>AccurateRip 不一致（登録件数 {0}）</value>
+  </data>
+  <data xml:space="preserve" name="AccurateRipNotVerifiedOffsetNotSet">
+    <value>未照合（オフセット未設定）</value>
+  </data>
+  <data xml:space="preserve" name="AccurateRipNotVerifiedLookupDisabled">
+    <value>未照合（照合無効）</value>
+  </data>
+  <data xml:space="preserve" name="AccurateRipNotVerifiedNotInDatabase">
+    <value>未照合（データベース未登録）</value>
+  </data>
+  <data xml:space="preserve" name="AccurateRipNotVerifiedLookupFailed">
+    <value>未照合（取得失敗）</value>
+  </data>
+  <data xml:space="preserve" name="AccurateRipNotVerifiedUnsupportedDisc">
+    <value>未照合（未対応のディスク）</value>
+  </data>
+  <data xml:space="preserve" name="AccurateRipNotVerifiedNoDiscInfo">
+    <value>未照合（ディスク情報なし）</value>
+  </data>
+  <data xml:space="preserve" name="RipCompletedVerified">
+    <value>{0}曲の取り込みが完了しました。AccurateRip: 一致 {1} 曲、未照合 {2} 曲。保存先: {3}</value>
+  </data>
+  <data xml:space="preserve" name="RipCompletedWithMismatch">
+    <value>{0}曲の取り込みが完了しました。{1} 曲が AccurateRip と一致しませんでした（ファイルは保存済み）。一致 {2} 曲、未照合 {3} 曲。保存先: {4}</value>
+  </data>
 </root>

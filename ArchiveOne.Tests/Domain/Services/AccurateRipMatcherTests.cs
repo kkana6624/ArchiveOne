@@ -138,6 +138,36 @@ public sealed class AccurateRipMatcherTests
         result.Error!.Value.Code.Should().Be(ErrorCodes.InvalidOperation);
     }
 
+    [Fact]
+    public void MatchTrack_ShouldEqualTheWholeDiscVerdictOfThatTrack()
+    {
+        var response = Parse(
+            Chunk((2, 0xA1u), (1, 0xEEu)),
+            Chunk((9, 0xB1u), (7, 0xEFu)));
+        var whole = Match(response);
+
+        var first = AccurateRipMatcher.MatchTrack(DiscId, 0, Track1, response);
+        var second = AccurateRipMatcher.MatchTrack(DiscId, 1, Track2, response);
+
+        first.Value.Should().Be(whole[0]);
+        second.Value.Should().Be(whole[1]);
+        second.Value.Status.Should().Be(AccurateRipTrackStatus.Mismatch);
+        second.Value.Confidence.Should().Be(7);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(2)]
+    public void MatchTrack_ShouldFail_WhenIndexIsOutsideTheDisc(int index)
+    {
+        var response = Parse(Chunk((1, 0xA1u), (1, 0xA2u)));
+
+        var result = AccurateRipMatcher.MatchTrack(DiscId, index, Track1, response);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.InvalidOperation);
+    }
+
     private static IReadOnlyList<AccurateRipTrackVerdict> Match(AccurateRipResponse response)
     {
         var result = AccurateRipMatcher.Match(DiscId, [Track1, Track2], response);

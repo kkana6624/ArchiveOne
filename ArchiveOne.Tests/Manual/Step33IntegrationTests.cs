@@ -250,7 +250,7 @@ public sealed class Step33IntegrationTests
         SecureRipperService service, Track track, IProgress<RippingProgress> progress)
     {
         var audio = new List<byte>();
-        await foreach (var chunk in service.StreamTrackSecurelyAsync(track, progress))
+        await foreach (var chunk in service.StreamTrackSecurelyAsync(track, OffsetReadContext.None, progress))
         {
             audio.AddRange(chunk.ToArray());
         }

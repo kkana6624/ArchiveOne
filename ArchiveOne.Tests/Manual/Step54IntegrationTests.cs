@@ -58,7 +58,7 @@ public sealed class Step54IntegrationTests
             IReadOnlyDictionary<IEncoder, string> outputPaths = new Dictionary<IEncoder, string> { [encoder] = outputPath };
 
             // Execute
-            var result = await pipeline.RipAndEncodeTrackAsync(firstTrack, outputPaths);
+            var result = await pipeline.RipAndEncodeTrackAsync(firstTrack, outputPaths, OffsetReadContext.None, null);
 
             // Verify
             result.IsSuccess.Should().BeTrue("ripping should succeed");
@@ -105,7 +105,7 @@ public sealed class Step54IntegrationTests
             {
                 var outputPath = Path.Combine(outputDir, $"Track{track.Number:D2}.wav");
                 IReadOnlyDictionary<IEncoder, string> outputPaths = new Dictionary<IEncoder, string> { [encoder] = outputPath };
-                var result = await pipeline.RipAndEncodeTrackAsync(track, outputPaths);
+                var result = await pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None, null);
                 result.IsSuccess.Should().BeTrue($"Track {track.Number} should rip successfully");
             }
 
@@ -161,7 +161,7 @@ public sealed class Step54IntegrationTests
             var progress = new Progress<PipelineProgress>(p => progressReports.Add(p));
 
             // Execute
-            var result = await pipeline.RipAndEncodeTrackAsync(smallTrack, outputPaths, progress);
+            var result = await pipeline.RipAndEncodeTrackAsync(smallTrack, outputPaths, OffsetReadContext.None, null, progress);
 
             // Verify
             result.IsSuccess.Should().BeTrue();
