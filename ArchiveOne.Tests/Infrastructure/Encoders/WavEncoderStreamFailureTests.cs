@@ -8,7 +8,8 @@ namespace ArchiveOne.Tests.Infrastructure.Encoders;
 
 /// <summary>
 /// Failure paths of the WAV encoder stream: initialization failures must release the
-/// output file, and cancellation is reported as <see cref="ErrorCodes.OperationCancelled"/>.
+/// output file, cancellation is reported as <see cref="ErrorCodes.OperationCancelled"/>,
+/// and a data size that differs from the expected size fails completion.
 /// </summary>
 public sealed class WavEncoderStreamFailureTests : IDisposable
 {
@@ -83,6 +84,23 @@ public sealed class WavEncoderStreamFailureTests : IDisposable
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Value.Code.Should().Be(ErrorCodes.OperationCancelled);
+    }
+
+    [Theory]
+    [InlineData(500)]
+    [InlineData(1500)]
+    public async Task CompleteAsync_WhenWrittenBytesDifferFromExpected_ShouldReturnEncodingError(int writtenBytes)
+    {
+        var begin = await _encoder.BeginStreamAsync(Path.Combine(_directory, "mismatch.wav"), AudioFormat.CdAudio, 1000);
+        begin.IsSuccess.Should().BeTrue(begin.Error?.Message);
+        await using var stream = begin.Value;
+        (await stream.WriteAsync(new byte[writtenBytes])).IsSuccess.Should().BeTrue();
+
+        var result = await stream.CompleteAsync();
+
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.EncodingError);
+        result.Error!.Value.Message.Should().Contain(writtenBytes.ToString()).And.Contain("1000");
     }
 
     private static void AssertNotLocked(string path)
