@@ -109,7 +109,7 @@ internal struct RAW_READ_INFO
     /// Formula: DiskOffset = LBA * 2048
     /// 
     /// The TrackMode parameter determines how many bytes are returned per sector:
-    /// - TrackMode 0x00/0x01 (Data modes): Returns 2048 bytes per sector
+    /// - TrackMode 0x00/0x01 (YellowMode2 / XAForm2): data modes, see TrackMode below
     /// - TrackMode 0x02 (CD-DA/Audio): Returns 2352 bytes per sector (full raw sector)
     /// 
     /// Example: To read audio sector 100:
@@ -126,10 +126,14 @@ internal struct RAW_READ_INFO
     public uint SectorCount;
 
     /// <summary>
-    /// Track mode:
-    /// - 0x00 = Yellow Mode 1 (Data) - Returns 2048 bytes/sector
-    /// - 0x01 = Yellow Mode 2 (Data) - Returns 2048 bytes/sector  
+    /// Track mode, a TRACK_MODE_TYPE value:
+    /// - 0x00 = YellowMode2 (CD-ROM data, ISO/IEC 10149)
+    /// - 0x01 = XAForm2 (CD-ROM XA data)
     /// - 0x02 = CDDA (Audio) - Returns 2352 bytes/sector (RAW)
+    /// - 0x03 = RawWithC2AndSubCode
+    /// - 0x04 = RawWithC2
+    /// - 0x05 = RawWithSubCode
+    /// Source: https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntddcdrm/ne-ntddcdrm-_track_mode_type
     /// </summary>
     public uint TrackMode;
 }

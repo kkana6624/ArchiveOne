@@ -161,14 +161,14 @@ public sealed class WavEncoderTests : IDisposable
     ];
 
     [Fact]
-    public async Task StreamEncoding_ShouldWriteExactCanonicalHeader_WhenExpectedSizeDiffers()
+    public async Task StreamEncoding_ShouldWriteExactCanonicalHeader()
     {
-        // Arrange: announce a different size; the header is rewritten with the actual size
+        // Arrange (a size mismatch fails completion; see WavEncoderStreamFailureTests)
         var outputPath = _testOutputDirectory.Combine("exact_header_stream.wav");
         var audioData = CreateTestAudioData(500);
 
         // Act
-        var streamResult = await _encoder.BeginStreamAsync(outputPath, AudioFormat.CdAudio, 1000);
+        var streamResult = await _encoder.BeginStreamAsync(outputPath, AudioFormat.CdAudio, audioData.Length);
         await using (var stream = streamResult.Value)
         {
             await stream.WriteAsync(audioData);
