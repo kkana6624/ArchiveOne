@@ -141,7 +141,8 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
         if (value is null || LoadedDisc is null || IsRipping) return;
         var existingIds = Tracks.Where(t => t.Metadata is not null)
             .ToDictionary(t => t.TrackNumber, t => t.Metadata!.ArchiveOneId);
-        var metadata = _metadata.CreateTrackMetadata(value.Release, Tracks.Select(t => t.Track).ToArray(), existingIds);
+        var metadata = _metadata.CreateTrackMetadata(value.Release, Tracks.Select(t => t.Track).ToArray(), existingIds,
+            firstTrackNumber: LoadedDisc.Value.Tracks[0].Number);
         for (var i = 0; i < Math.Min(metadata.Count, Tracks.Count); i++)
             Tracks[i].Metadata = metadata[i];
         NotifyTracks();
