@@ -199,6 +199,160 @@ public class MetadataServiceTests
     }
 
     [Fact]
+    public void CreateTrackMetadata_ShouldMatchRecordingsByPosition_WhenARecordingIsMissing()
+    {
+        // Arrange: the release lacks the recording at position 2
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var sample = CreateSampleRelease();
+        var release = sample with
+        {
+            Recordings = new[]
+            {
+                sample.Recordings[0],
+                sample.Recordings[1] with { Id = "rec-3", Title = "Maxwell's Silver Hammer", Position = 3 }
+            }
+        };
+        var tracks = CreateSampleTracks(3);
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks);
+
+        // Assert
+        result.Select(m => m.Title).Should().Equal("Come Together", "Track 2", "Maxwell's Silver Hammer");
+        result[1].MusicBrainzRecordingId.Should().BeNull();
+        result[2].MusicBrainzRecordingId.Should().Be("rec-3");
+        result[2].TrackNumber.Should().Be(3);
+    }
+
+    [Fact]
+    public void CreateTrackMetadata_ShouldMatchRecordingsByPosition_WhenRecordingsAreOutOfOrder()
+    {
+        // Arrange
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var sample = CreateSampleRelease();
+        var release = sample with { Recordings = sample.Recordings.Reverse().ToArray() };
+        var tracks = CreateSampleTracks(2);
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks);
+
+        // Assert
+        result.Select(m => m.MusicBrainzRecordingId).Should().Equal("rec-1", "rec-2");
+    }
+
+    [Fact]
+    public void CreateTrackMetadata_ShouldMapTheFirstTocTrackToPositionOne_WhenTheDiscStartsAtTrack3()
+    {
+        // Arrange: MusicBrainz medium positions start at 1 whatever the TOC numbering
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var release = CreateSampleRelease();
+        var tracks = new[]
+        {
+            new Track { Number = 3, StartFrame = 0, EndFrame = 7500, Type = TrackType.Audio },
+            new Track { Number = 4, StartFrame = 7500, EndFrame = 15000, Type = TrackType.Audio }
+        };
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks, firstTrackNumber: 3);
+
+        // Assert
+        result.Select(m => m.Title).Should().Equal("Come Together", "Something");
+        result.Select(m => m.TrackNumber).Should().Equal(3, 4);
+    }
+
+    [Fact]
+    public void CreateTrackMetadata_ShouldCountALeadingDataTrack_ForMixedModeDiscs()
+    {
+        // Arrange: track 1 is data, so audio track 2 is medium position 2
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var sample = CreateSampleRelease();
+        var release = sample with
+        {
+            Recordings = new[]
+            {
+                sample.Recordings[0] with { Id = "rec-data", Title = "Data", Position = 1 },
+                sample.Recordings[0] with { Position = 2 },
+                sample.Recordings[1] with { Position = 3 }
+            }
+        };
+        var audioTracks = new[]
+        {
+            new Track { Number = 2, StartFrame = 7500, EndFrame = 15000, Type = TrackType.Audio },
+            new Track { Number = 3, StartFrame = 15000, EndFrame = 22500, Type = TrackType.Audio }
+        };
+
+        // Act
+        var result = service.CreateTrackMetadata(release, audioTracks, firstTrackNumber: 1);
+
+        // Assert
+        result.Select(m => m.Title).Should().Equal("Come Together", "Something");
+        result.Select(m => m.TrackNumber).Should().Equal(2, 3);
+    }
+
+    [Fact]
+    public void CreateTrackMetadata_ShouldMapTrackNumberToPosition_WhenTheDiscStartsAtTrack1()
+    {
+        // Arrange
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var release = CreateSampleRelease();
+        var tracks = CreateSampleTracks(2);
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks, firstTrackNumber: 1);
+
+        // Assert
+        result.Select(m => m.MusicBrainzRecordingId).Should().Equal("rec-1", "rec-2");
+        result.Select(m => m.TrackNumber).Should().Equal(1, 2);
+    }
+
+    [Fact]
+    public void CreateTrackMetadata_ShouldReuseExistingUuids_ForMatchedAndMissingRecordings()
+    {
+        // Arrange: track 3 has no recording; the ids anchor tracks across release changes
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var release = CreateSampleRelease();
+        var tracks = CreateSampleTracks(3);
+        var existing = new Dictionary<int, Guid>
+        {
+            [1] = Guid.NewGuid(),
+            [2] = Guid.NewGuid(),
+            [3] = Guid.NewGuid()
+        };
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks, existing);
+
+        // Assert
+        result.Select(m => m.ArchiveOneId).Should().Equal(existing[1], existing[2], existing[3]);
+    }
+
+    [Fact]
+    public void CreateTrackMetadata_ShouldGenerateUuid_OnlyForTracksWithoutAnExistingOne()
+    {
+        // Arrange
+        var musicBrainzClient = Substitute.For<IMusicBrainzClient>();
+        var service = new MetadataService(musicBrainzClient);
+        var release = CreateSampleRelease();
+        var tracks = CreateSampleTracks(2);
+        var kept = Guid.NewGuid();
+        var existing = new Dictionary<int, Guid> { [2] = kept, [9] = Guid.NewGuid() };
+
+        // Act
+        var result = service.CreateTrackMetadata(release, tracks, existing);
+
+        // Assert
+        result[1].ArchiveOneId.Should().Be(kept);
+        result[0].ArchiveOneId.Should().NotBeEmpty().And.NotBe(kept);
+        result[0].ArchiveOneId.Should().NotBe(existing[9]);
+    }
+
+    [Fact]
     public void CreateTrackMetadata_ShouldFillReleaseFields_WhenThereAreFewerRecordingsThanTracks()
     {
         // Arrange: the release has 2 recordings, the disc has 3 tracks

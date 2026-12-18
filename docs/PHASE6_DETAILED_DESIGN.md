@@ -550,11 +550,20 @@ public sealed class MusicBrainzClient : IMusicBrainzClient
 
 #### カスタムタグ (UUID Anchor)
 
-| 目的 | ID3v2 | Vorbis Comment | RIFF INFO |
-|-----|-------|----------------|-----------|
-| ArchiveOne UUID | TXXX:ARCHIVEONE_UUID | ARCHIVEONE_UUID | - |
-| MusicBrainz Recording ID | TXXX:MUSICBRAINZ_RECORDINGID | MUSICBRAINZ_RECORDINGID | - |
-| MusicBrainz Release ID | TXXX:MUSICBRAINZ_RELEASEID | MUSICBRAINZ_RELEASEID | - |
+MusicBrainz由来のキーは[MusicBrainz Picardのタグ対応表](https://picard-docs.musicbrainz.org/en/appendices/tag_mapping.html)に合わせる。WAVはID3v2チャンクに書く。
+
+| 目的 | ID3v2 | Vorbis Comment | RIFF INFO | 旧キー（読み取りのみ） |
+|-----|-------|----------------|-----------|------------------------|
+| ArchiveOne UUID | TXXX:ARCHIVEONE_UUID | ARCHIVEONE_UUID | - | - |
+| MusicBrainz Recording ID | UFID:http://musicbrainz.org | MUSICBRAINZ_TRACKID | - | MUSICBRAINZ_RECORDINGID |
+| MusicBrainz Release ID | TXXX:MusicBrainz Album Id | MUSICBRAINZ_ALBUMID | - | MUSICBRAINZ_RELEASEID |
+| MusicBrainz Artist ID | TXXX:MusicBrainz Artist Id | MUSICBRAINZ_ARTISTID | - | TXXX:MUSICBRAINZ_ARTISTID |
+| ISRC | TSRC | ISRC | - | TXXX:ISRC |
+| Label | TPUB | LABEL | - | TXXX:LABEL |
+| Catalog Number | TXXX:CATALOGNUMBER | CATALOGNUMBER | - | - |
+| Barcode | TXXX:BARCODE | BARCODE | - | - |
+
+読み取りは標準キーを優先し、なければ旧キーを読む。書き込み時は旧キーを削除する（新しい値がなければ既存の値を標準キーへ移す）。
 
 ### Implementation: TagLibWriter
 
