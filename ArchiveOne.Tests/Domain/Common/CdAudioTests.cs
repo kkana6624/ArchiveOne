@@ -28,6 +28,14 @@ public class CdAudioTests
     }
 
     [Fact]
+    public void SamplesPerSector_ShouldBe588StereoSamples()
+    {
+        CdAudio.BytesPerSample.Should().Be(4);
+        CdAudio.SamplesPerSector.Should().Be(588);
+        (CdAudio.SamplesPerSector * CdAudio.BytesPerSample).Should().Be(CdAudio.BytesPerRawSector);
+    }
+
+    [Fact]
     public void BytesPerRawSector_ShouldHoldOneFrameOfCdQualityAudio()
     {
         // 44.1 kHz * 16-bit * stereo / 75 frames per second

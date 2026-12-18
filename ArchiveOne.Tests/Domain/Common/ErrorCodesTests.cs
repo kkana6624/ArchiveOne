@@ -21,6 +21,8 @@ public class ErrorCodesTests
     [InlineData(ErrorCodes.NetworkError, "NETWORK_ERROR")]
     [InlineData(ErrorCodes.UnverifiableSector, "UNVERIFIABLE_SECTOR")]
     [InlineData(ErrorCodes.NoArchiveOneId, "NO_ARCHIVEONE_ID")]
+    [InlineData(ErrorCodes.AccurateRipUnsupportedDisc, "ACCURATERIP_UNSUPPORTED_DISC")]
+    [InlineData(ErrorCodes.AccurateRipInvalidResponse, "ACCURATERIP_INVALID_RESPONSE")]
     public void ErrorCodes_ShouldHaveExpectedValue(string errorCode, string expected)
     {
         errorCode.Should().Be(expected);
