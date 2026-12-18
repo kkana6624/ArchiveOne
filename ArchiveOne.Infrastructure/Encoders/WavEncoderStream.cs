@@ -156,12 +156,15 @@ internal sealed class WavEncoderStream : IEncoderStream
             _logger.LogDebug("WAV encoder: Data written = {ProcessedBytes} bytes, Expected = {TotalBytes} bytes",
                 _writtenBytes, _totalBytes);
 
-            // Verify data size matches expectation
+            // A size mismatch means audio is missing or extra; the file must not be finalized.
             if (_writtenBytes != _totalBytes)
             {
-                _logger.LogWarning(
+                _logger.LogError(
                     "WAV encoder: Written bytes ({Written}) does not match expected ({Expected})",
                     _writtenBytes, _totalBytes);
+                return Result.Failure(new Error(
+                    ErrorCodes.EncodingError,
+                    $"Written bytes ({_writtenBytes}) do not match expected ({_totalBytes})"));
             }
 
             // Update header with actual data size
