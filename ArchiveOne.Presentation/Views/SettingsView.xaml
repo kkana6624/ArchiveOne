@@ -24,6 +24,27 @@
                     </Grid>
                     <TextBlock x:Uid="SettingsViewText9" Text="取り込みごとに新しいサブフォルダーを作成します。既存ファイルは置き換えません。" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"/>
                 </StackPanel>
+                <StackPanel Spacing="8">
+                    <TextBlock x:Uid="SettingsViewText21" Text="ドライブオフセット" Style="{StaticResource SubtitleTextBlockStyle}"/>
+                    <TextBlock x:Uid="SettingsViewText22" Text="読み取りオフセットはドライブの機種ごとに決まっています。AccurateRip のドライブ一覧でお使いの機種を探し、「Correction Offset」の値を符号ごと入力してください。" TextWrapping="Wrap"/>
+                    <HyperlinkButton x:Uid="SettingsViewText23" Content="AccurateRip のドライブ一覧を開く" NavigateUri="{x:Bind vm:SettingsViewModel.DriveOffsetsListUri, Mode=OneWay}" Padding="0" AutomationProperties.AutomationId="DriveOffsetsLink"/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <ComboBox x:Uid="SettingsViewText24" Header="ドライブ" ItemsSource="{x:Bind ViewModel.OffsetDrives, Mode=OneWay}" DisplayMemberPath="DisplayName"
+                            SelectedItem="{x:Bind ViewModel.SelectedOffsetDrive, Mode=TwoWay}" HorizontalAlignment="Stretch" AutomationProperties.AutomationId="OffsetDriveSelector"/>
+                        <Button x:Uid="SettingsViewText25" Grid.Column="1" Content="ドライブを検出" VerticalAlignment="Bottom" Command="{x:Bind ViewModel.DetectDrivesCommand}" AutomationProperties.AutomationId="OffsetDetectDrives"/>
+                    </Grid>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <NumberBox x:Uid="SettingsViewText26" Header="読み取りオフセット（サンプル）" PlaceholderText="未設定" Value="{x:Bind ViewModel.ReadOffsetInput, Mode=TwoWay}"
+                            SmallChange="1" LargeChange="1" SpinButtonPlacementMode="Hidden" ValidationMode="InvalidInputOverwritten"
+                            IsEnabled="{x:Bind ViewModel.CanEditReadOffset, Mode=OneWay}" AutomationProperties.AutomationId="ReadOffset"/>
+                        <Button x:Uid="SettingsViewText27" Grid.Column="1" Content="未設定に戻す" VerticalAlignment="Bottom" Command="{x:Bind ViewModel.ClearReadOffsetCommand}" AutomationProperties.AutomationId="ClearReadOffset"/>
+                    </Grid>
+                    <TextBlock Text="{x:Bind ViewModel.ReadOffsetError, Mode=OneWay}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" TextWrapping="Wrap"
+                        Visibility="{x:Bind local:SettingsView.Visible(ViewModel.HasReadOffsetError), Mode=OneWay}" AutomationProperties.LiveSetting="Assertive" AutomationProperties.AutomationId="ReadOffsetError"/>
+                    <TextBlock Text="{x:Bind ViewModel.ReadOffsetState, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" AutomationProperties.AutomationId="ReadOffsetState"/>
+                </StackPanel>
                 <TextBlock x:Uid="SettingsViewText10" Text="出力形式" Style="{StaticResource SubtitleTextBlockStyle}"/>
                 <ItemsControl ItemsSource="{x:Bind ViewModel.EncoderConfigs, Mode=OneWay}">
                     <ItemsControl.ItemTemplate>

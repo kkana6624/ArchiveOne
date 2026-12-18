@@ -25,7 +25,7 @@ public sealed class CdRipperViewModelTests : IDisposable
 
     public CdRipperViewModelTests()
     {
-        _settings = new SettingsViewModel(_store) { OutputDirectory = Path.GetTempPath() };
+        _settings = new SettingsViewModel(_store, _drives) { OutputDirectory = Path.GetTempPath() };
         var factory = Substitute.For<ICdDriveFactory>();
         factory.Create(Arg.Any<CdDriveInfo>()).Returns(_drive);
         _metadata.CalculateDiscId(Arg.Any<Disc>()).Returns("test-disc-id");
@@ -72,7 +72,7 @@ public sealed class CdRipperViewModelTests : IDisposable
     private void SetUpRipResult(Result result) =>
         _rip.ExecuteAsync(Arg.Any<CdDriveInfo>(), Arg.Any<IEnumerable<Track>>(), Arg.Any<IEnumerable<EncoderSettings>>(),
             Arg.Any<string>(), Arg.Any<IProgress<(int, PipelineProgress)>>(), Arg.Any<CancellationToken>(),
-            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>(), Arg.Any<Disc?>()).Returns(result);
+            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>(), Arg.Any<Disc?>(), Arg.Any<ReadOffset?>()).Returns(result);
 
     [Fact]
     public async Task ReloadFailureClearsThePreviousDiscAndDisablesRipping()
@@ -116,7 +116,7 @@ public sealed class CdRipperViewModelTests : IDisposable
             Arg.Is<string>(p => p.StartsWith(_settings.OutputDirectory) && p != _settings.OutputDirectory),
             Arg.Any<IProgress<(int, PipelineProgress)>>(), Arg.Any<CancellationToken>(),
             Arg.Is<IReadOnlyDictionary<int, TrackMetadata>>(m => m[1].Title == "Edited title" && m[1].ArchiveOneId == edit.ArchiveOneId),
-            Arg.Any<Disc?>());
+            Arg.Any<Disc?>(), Arg.Any<ReadOffset?>());
         _session.OverallProgress.Should().Be(100);
     }
 
@@ -140,7 +140,7 @@ public sealed class CdRipperViewModelTests : IDisposable
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _rip.ExecuteAsync(Arg.Any<CdDriveInfo>(), Arg.Any<IEnumerable<Track>>(), Arg.Any<IEnumerable<EncoderSettings>>(),
             Arg.Any<string>(), Arg.Any<IProgress<(int, PipelineProgress)>>(), Arg.Any<CancellationToken>(),
-            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>(), Arg.Any<Disc?>()).Returns(async call =>
+            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>(), Arg.Any<Disc?>(), Arg.Any<ReadOffset?>()).Returns(async call =>
             {
                 started.SetResult();
                 await Task.Delay(Timeout.Infinite, call.Arg<CancellationToken>());
@@ -227,7 +227,7 @@ public sealed class CdRipperViewModelTests : IDisposable
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _rip.ExecuteAsync(Arg.Any<CdDriveInfo>(), Arg.Any<IEnumerable<Track>>(), Arg.Any<IEnumerable<EncoderSettings>>(),
             Arg.Any<string>(), Arg.Any<IProgress<(int, PipelineProgress)>>(), Arg.Any<CancellationToken>(),
-            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>(), Arg.Any<Disc?>()).Returns(async call =>
+            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>(), Arg.Any<Disc?>(), Arg.Any<ReadOffset?>()).Returns(async call =>
             {
                 started.SetResult();
                 await Task.Delay(Timeout.Infinite, call.Arg<CancellationToken>());
@@ -382,7 +382,7 @@ public sealed class CdRipperViewModelTests : IDisposable
         _rip.ExecuteAsync(Arg.Any<CdDriveInfo>(), Arg.Any<IEnumerable<Track>>(),
             Arg.Do<IEnumerable<EncoderSettings>>(s => passed = s.ToArray()),
             Arg.Any<string>(), Arg.Any<IProgress<(int, PipelineProgress)>>(), Arg.Any<CancellationToken>(),
-            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>(), Arg.Any<Disc?>()).Returns(Result.Success());
+            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>(), Arg.Any<Disc?>(), Arg.Any<ReadOffset?>()).Returns(Result.Success());
 
         // Act
         await _session.StartRipCommand.ExecuteAsync(null);
@@ -398,6 +398,48 @@ public sealed class CdRipperViewModelTests : IDisposable
             Arg.Any<IEnumerable<EncoderSettings>>(), Arg.Any<string>(),
             Arg.Any<IProgress<(int, PipelineProgress)>>(), Arg.Any<CancellationToken>(),
             Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>(),
-            Arg.Is<Disc?>(d => d.HasValue && d.Value.Tracks.Count == 1 && d.Value.AudioLeadOutFrame == 26));
+            Arg.Is<Disc?>(d => d.HasValue && d.Value.Tracks.Count == 1 && d.Value.AudioLeadOutFrame == 26),
+            Arg.Any<ReadOffset?>());
+    }
+
+    private static readonly CdDriveInfo PlextorDrive = new(@"\\.\E:", "E: - PLEXTOR DVDR   PX-716A")
+    { Model = DriveModel.TryCreate("PLEXTOR", "DVDR   PX-716A", "1.11") };
+
+    private async Task<ReadOffset?> RipAndCaptureReadOffsetAsync()
+    {
+        ReadOffset? passed = default;
+        var called = false;
+        _rip.ExecuteAsync(Arg.Any<CdDriveInfo>(), Arg.Any<IEnumerable<Track>>(), Arg.Any<IEnumerable<EncoderSettings>>(),
+            Arg.Any<string>(), Arg.Any<IProgress<(int, PipelineProgress)>>(), Arg.Any<CancellationToken>(),
+            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>(), Arg.Any<Disc?>(),
+            Arg.Do<ReadOffset?>(o => { passed = o; called = true; })).Returns(Result.Success());
+        _session.SelectedDrive = PlextorDrive;
+        await _session.LoadDiscCommand.ExecuteAsync(null);
+
+        await _session.StartRipCommand.ExecuteAsync(null);
+
+        called.Should().BeTrue();
+        return passed;
+    }
+
+    [Fact]
+    public async Task TheReadOffsetSetForTheDriveModelIsPassedToTheRip()
+    {
+        _drives.GetAvailableDrivesAsync(Arg.Any<CancellationToken>())
+            .Returns(Result<IReadOnlyList<CdDriveInfo>>.Success([PlextorDrive]));
+        await _settings.DetectDrivesCommand.ExecuteAsync(null);
+        _settings.ReadOffsetInput = 30;
+
+        var passed = await RipAndCaptureReadOffsetAsync();
+
+        passed.Should().Be(ReadOffset.Create(30).Value);
+    }
+
+    [Fact]
+    public async Task AnOffsetThatIsNotSetIsPassedAsNullNotZero()
+    {
+        var passed = await RipAndCaptureReadOffsetAsync();
+
+        passed.Should().BeNull();
     }
 }

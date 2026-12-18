@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Logging;
 using ArchiveOne.Application.DTOs;
 using ArchiveOne.Application.Interfaces;
@@ -40,7 +41,8 @@ public class RipDiscUseCase : IRipDiscUseCase
         IProgress<(int TrackNumber, PipelineProgress Progress)>? progress,
         CancellationToken ct,
         IReadOnlyDictionary<int, TrackMetadata>? metadata = null,
-        Disc? disc = null)
+        Disc? disc = null,
+        ReadOffset? readOffset = null)
     {
         if (tracks == null || !tracks.Any())
             return Result.Failure(new Error(ErrorCodes.InvalidOperation, "No tracks selected"));
@@ -48,9 +50,14 @@ public class RipDiscUseCase : IRipDiscUseCase
         if (encoderSettings == null || !encoderSettings.Any())
             return Result.Failure(new Error(ErrorCodes.InvalidOperation, "No encoders selected"));
 
-        // Read offset 0 until the per-drive setting exists (ADR 003 section 7, step 3).
-        const int readOffsetSamples = 0;
+        // An offset that is not set (null) is read as 0. `readOffset` itself keeps the
+        // distinction: step 4 reports such tracks as not verified (offset not set) and
+        // skips the AccurateRip query (ADR 003 section 2.3).
+        var readOffsetSamples = readOffset?.Samples ?? 0;
         OffsetReadContext readContext = OffsetReadContext.None;
+        if (disc is null && readOffsetSamples != 0)
+            return Result.Failure(new Error(ErrorCodes.InvalidOperation,
+                "A non-zero read offset needs the disc layout to bound the shifted reads"));
         if (disc is not null)
         {
             var contextResult = OffsetReadContext.ForDisc(disc.Value, readOffsetSamples);
@@ -61,6 +68,8 @@ public class RipDiscUseCase : IRipDiscUseCase
         try
         {
             _logger.LogInformation("Starting rip for {TrackCount} tracks to {OutputDirectory}", tracks.Count(), outputDirectory);
+            _logger.LogInformation("Read offset: {ReadOffset}",
+                readOffset is { } offset ? offset.Samples.ToString(CultureInfo.InvariantCulture) : "not set (reading with 0)");
 
             await _fileStorageService.CreateDirectoryAsync(outputDirectory);
 
