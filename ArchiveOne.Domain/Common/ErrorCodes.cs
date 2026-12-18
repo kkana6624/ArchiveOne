@@ -54,4 +54,10 @@ public static class ErrorCodes
 
     // Track errors: a track entry violates its invariants
     public const string InvalidTrack = "INVALID_TRACK";
+
+    // AccurateRip errors: the disc layout cannot be verified (e.g. Mixed Mode, data track first)
+    public const string AccurateRipUnsupportedDisc = "ACCURATERIP_UNSUPPORTED_DISC";
+
+    // AccurateRip errors: a dBAR response file is empty or malformed
+    public const string AccurateRipInvalidResponse = "ACCURATERIP_INVALID_RESPONSE";
 }
