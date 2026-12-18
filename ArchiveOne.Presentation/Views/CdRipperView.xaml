@@ -62,6 +62,16 @@
                             <StackPanel Grid.Column="1" Spacing="4">
                                 <TextBlock Text="{x:Bind DisplayTitle, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis"/>
                                 <TextBlock Text="{x:Bind DisplayArtist, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind HasAccurateRipStatus, Mode=OneWay}">
+                                    <InfoBadge Style="{ThemeResource CautionIconInfoBadgeStyle}" VerticalAlignment="Center"
+                                        Visibility="{x:Bind HasAccurateRipWarning, Mode=OneWay}" AutomationProperties.Name="AccurateRip 不一致の警告"/>
+                                    <TextBlock Text="{x:Bind AccurateRipStatus, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind HasNeutralAccurateRipStatus, Mode=OneWay}"
+                                        AutomationProperties.AutomationId="{x:Bind AccurateRipAutomationId, Mode=OneWay}"/>
+                                    <TextBlock Text="{x:Bind AccurateRipStatus, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis"
+                                        Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="{x:Bind HasAccurateRipWarning, Mode=OneWay}"
+                                        AutomationProperties.AutomationId="{x:Bind AccurateRipAutomationId, Mode=OneWay}"/>
+                                </StackPanel>
                             </StackPanel>
                             <TextBlock Grid.Column="2" Text="{x:Bind DurationString, Mode=OneWay}" VerticalAlignment="Center"/>
                             <StackPanel Grid.Column="3" Spacing="8" VerticalAlignment="Center">
@@ -79,7 +89,7 @@
                 Message="未適用の編集があります。メタデータ画面で適用または破棄すると、取り込みを開始できます。" AutomationProperties.AutomationId="PendingMetadata"/>
             <ProgressBar IsIndeterminate="{x:Bind ViewModel.IsPreparing, Mode=OneWay}" Value="{x:Bind ViewModel.OverallProgress, Mode=OneWay}" AutomationProperties.Name="全体の進捗"/>
             <InfoBar IsOpen="True" IsClosable="False"
-                Severity="{x:Bind local:CdRipperView.Severity(ViewModel.HasError), Mode=OneWay}"><TextBlock Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="RipStatus"/></InfoBar>
+                Severity="{x:Bind local:CdRipperView.Severity(ViewModel.HasError, ViewModel.HasVerificationWarning), Mode=OneWay}"><TextBlock Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="RipStatus"/></InfoBar>
         </StackPanel>
         <Grid Grid.Row="5" ColumnSpacing="12">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

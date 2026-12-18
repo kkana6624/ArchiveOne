@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using ArchiveOne.Application.DTOs;
 using ArchiveOne.Domain.Entities;
+using ArchiveOne.Presentation.Services;
 
 namespace ArchiveOne.Presentation.ViewModels;
 
@@ -23,6 +25,34 @@ public partial class TrackViewModel : ObservableObject
 
     [ObservableProperty]
     public partial TrackMetadata? Metadata { get; set; }
+
+    /// <summary>
+    /// Gets the AccurateRip result text of the last rip, or empty before any result.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAccurateRipStatus))]
+    [NotifyPropertyChangedFor(nameof(HasNeutralAccurateRipStatus))]
+    public partial string AccurateRipStatus { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Gets the AccurateRip verdict of the last rip, or null before any result.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAccurateRipWarning))]
+    [NotifyPropertyChangedFor(nameof(HasNeutralAccurateRipStatus))]
+    public partial AccurateRipVerdict? AccurateRipVerdict { get; private set; }
+
+    public string AccurateRipAutomationId => $"AccurateRipStatus{TrackNumber}";
+
+    public bool HasAccurateRipStatus => AccurateRipStatus.Length > 0;
+
+    /// <summary>
+    /// Gets whether the track did not match AccurateRip; the file was saved anyway (ADR 003 decision 4).
+    /// </summary>
+    public bool HasAccurateRipWarning => AccurateRipVerdict == ArchiveOne.Application.DTOs.AccurateRipVerdict.Mismatch;
+
+    /// <summary>Gets whether a result other than a mismatch is shown.</summary>
+    public bool HasNeutralAccurateRipStatus => HasAccurateRipStatus && !HasAccurateRipWarning;
 
     /// <summary>
     /// Percent complete of each stage (ripping and every enabled encoder); Progress is their average.
@@ -140,6 +170,21 @@ public partial class TrackViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Shows the AccurateRip result of the track.
+    /// </summary>
+    public void SetVerification(TrackVerificationReport report)
+    {
+        AccurateRipVerdict = report.Verdict;
+        AccurateRipStatus = report.Verdict switch
+        {
+            ArchiveOne.Application.DTOs.AccurateRipVerdict.Match => UiText.Get("AccurateRipMatch", report.Confidence,
+                report.MatchedVersion == AccurateRipChecksumVersion.V1 ? "v1" : "v2"),
+            ArchiveOne.Application.DTOs.AccurateRipVerdict.Mismatch => UiText.Get("AccurateRipMismatch", report.Confidence),
+            _ => UiText.Get("AccurateRipNotVerified" + (report.Reason ?? AccurateRipNotVerifiedReason.NoDiscInfo))
+        };
+    }
+
+    /// <summary>
     /// Resets the track state.
     /// </summary>
     public void Reset()
@@ -147,6 +192,8 @@ public partial class TrackViewModel : ObservableObject
         IsCompleted = false;
         Progress = 0;
         Status = ArchiveOne.Presentation.Services.UiText.Get("TrackReady");
+        AccurateRipStatus = string.Empty;
+        AccurateRipVerdict = null;
         _stagePercents.Clear();
     }
 }

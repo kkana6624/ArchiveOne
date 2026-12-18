@@ -310,4 +310,34 @@
   <data xml:space="preserve" name="SettingsViewText27.Content">
     <value>未設定に戻す</value>
   </data>
+  <data xml:space="preserve" name="AccurateRipMatch">
+    <value>AccurateRip 一致（信頼度 {0}, {1}）</value>
+  </data>
+  <data xml:space="preserve" name="AccurateRipMismatch">
+    <value>AccurateRip 不一致（登録件数 {0}）</value>
+  </data>
+  <data xml:space="preserve" name="AccurateRipNotVerifiedOffsetNotSet">
+    <value>未照合（オフセット未設定）</value>
+  </data>
+  <data xml:space="preserve" name="AccurateRipNotVerifiedLookupDisabled">
+    <value>未照合（照合無効）</value>
+  </data>
+  <data xml:space="preserve" name="AccurateRipNotVerifiedNotInDatabase">
+    <value>未照合（データベース未登録）</value>
+  </data>
+  <data xml:space="preserve" name="AccurateRipNotVerifiedLookupFailed">
+    <value>未照合（取得失敗）</value>
+  </data>
+  <data xml:space="preserve" name="AccurateRipNotVerifiedUnsupportedDisc">
+    <value>未照合（未対応のディスク）</value>
+  </data>
+  <data xml:space="preserve" name="AccurateRipNotVerifiedNoDiscInfo">
+    <value>未照合（ディスク情報なし）</value>
+  </data>
+  <data xml:space="preserve" name="RipCompletedVerified">
+    <value>{0}曲の取り込みが完了しました。AccurateRip: 一致 {1} 曲、未照合 {2} 曲。保存先: {3}</value>
+  </data>
+  <data xml:space="preserve" name="RipCompletedWithMismatch">
+    <value>{0}曲の取り込みが完了しました。{1} 曲が AccurateRip と一致しませんでした（ファイルは保存済み）。一致 {2} 曲、未照合 {3} 曲。保存先: {4}</value>
+  </data>
 </root>
