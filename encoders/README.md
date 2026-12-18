@@ -24,7 +24,7 @@ encoders/libFLAC++.dll     ← 必須！
 - `libFLAC.dll` - FLAC コアライブラリ
 - `libFLAC++.dll` - FLAC C++ライブラリ
 
-**ライセンス**: BSD License (商用利用可能)
+**ライセンス**: libFLAC.dll / libFLAC++.dll は Xiph.Org の BSD 系ライセンス、flac.exe は GPL-2.0 以降（「ライセンス情報」を参照）
 
 **バージョン確認**:
 ```powershell
@@ -46,7 +46,7 @@ encoders/libFLAC++.dll     ← 必須！
 encoders/lame.exe
 ```
 
-**ライセンス**: LGPL (商用利用可能、アプリに同梱可能)
+**ライセンス**: LGPL-2.0 以降（「ライセンス情報」を参照）
 
 **バージョン確認**:
 ```powershell
@@ -65,6 +65,7 @@ ArchiveOne/
 │   ├── libFLAC.dll       ← FLAC依存DLL ??必須
 │   ├── libFLAC++.dll     ← FLAC依存DLL ??必須
 │   ├── lame.exe          ← LAME公式バイナリ
+│   ├── licenses/         ← 同梱バイナリのライセンス文書
 │   ├── README.md         ← このファイル
 │   └── VERSION.md        ← バージョン情報
 └── ...
@@ -239,17 +240,32 @@ Remove-Item flac.zip
 
 ## ?? ライセンス情報
 
-### FLAC
-- **ライセンス**: BSD License
-- **商用利用**: ? 可能
-- **再配布**: ? 可能
-- **ソースコード**: https://github.com/xiph/flac
+同梱バイナリのライセンス文書は `encoders/licenses/` にあります。いずれも上流の配布物からそのまま複製したものです。
+ルートの `LICENSE`（MIT）は ArchiveOne 本体のライセンスで、これらのバイナリには適用されません。
 
-### LAME
-- **ライセンス**: LGPL
-- **商用利用**: ? 可能
-- **再配布**: ? 可能 (LGPLに従う)
-- **ソースコード**: https://lame.sourceforge.io/
+| バイナリ | ライセンス | ライセンス文書 |
+|---------|-----------|---------------|
+| `flac.exe` | GNU GPL 2.0 以降 | `licenses/FLAC-COPYING.GPL.txt` |
+| `libFLAC.dll` | Xiph.Org の BSD 系ライセンス | `licenses/FLAC-COPYING.Xiph.txt` |
+| `libFLAC++.dll` | Xiph.Org の BSD 系ライセンス | `licenses/FLAC-COPYING.Xiph.txt` |
+| `lame.exe` | GNU LGPL 2.0 以降 | `licenses/LAME-COPYING.txt` |
+
+### 利用形態
+ArchiveOne はこれらのバイナリを別プロセスとして起動し、標準入出力でデータを受け渡すだけです。ArchiveOne 本体にはリンクしていません。
+
+### 出典
+- `FLAC-COPYING.Xiph.txt` / `FLAC-COPYING.GPL.txt`: xiph/flac のタグ `1.5.0`（コミット `1507800de4b70e21be71f38caa0d9079d0bc6e45`）の `COPYING.Xiph` / `COPYING.GPL`
+  - https://github.com/xiph/flac/blob/1.5.0/COPYING.Xiph
+  - https://github.com/xiph/flac/blob/1.5.0/COPYING.GPL
+  - 公式 Windows 版 `flac-1.5.0-win.zip` に同梱の同名ファイルとも同一です。`encoders/` の 3 ファイルは、この zip の `Win64` にあるものと SHA256 が一致します。
+  - どのファイルがどのライセンスかは、FLAC 1.5.0 の `README.md` に従っています（ライブラリは COPYING.Xiph、その他のプログラムは COPYING.GPL、文書は COPYING.FDL）。FLAC の文書は同梱しないため、`COPYING.FDL` と `COPYING.LGPL` は含めていません。
+- `LAME-COPYING.txt`: LAME 3.100 のソース配布物 `lame-3.100.tar.gz` の `COPYING`（GNU Library General Public License version 2）
+  - https://sourceforge.net/projects/lame/files/lame/3.100/
+  - `lame.exe` は Rarewares の LAME 3.100.1 ビルドです。SourceForge の LAME のファイル一覧には 3.100.1 のソース配布物がないため、ベースの 3.100 のものを使っています。
+
+### ソースコード
+- **FLAC 1.5.0**: https://github.com/xiph/flac/tree/1.5.0
+- **LAME 3.100**: https://sourceforge.net/projects/lame/files/lame/3.100/
 
 ---
 
