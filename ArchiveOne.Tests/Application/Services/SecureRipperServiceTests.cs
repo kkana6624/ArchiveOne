@@ -68,7 +68,7 @@ public sealed class SecureRipperServiceTests
 
         // Act
         var chunks = new List<byte[]>();
-        await foreach (var chunk in _service.StreamTrackSecurelyAsync(track, new InlineProgress<RippingProgress>(progressReports.Add)))
+        await foreach (var chunk in _service.StreamTrackSecurelyAsync(track, OffsetReadContext.None, new InlineProgress<RippingProgress>(progressReports.Add)))
         {
             chunks.Add(chunk.ToArray());
         }
@@ -223,7 +223,7 @@ public sealed class SecureRipperServiceTests
         CancellationToken cancellationToken = default)
     {
         var audio = new List<byte>();
-        await foreach (var chunk in _service.StreamTrackSecurelyAsync(track, progress, cancellationToken))
+        await foreach (var chunk in _service.StreamTrackSecurelyAsync(track, OffsetReadContext.None, progress, cancellationToken))
         {
             audio.AddRange(chunk.ToArray());
         }

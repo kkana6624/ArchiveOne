@@ -68,7 +68,7 @@ public sealed class Phase7IntegrationTests
 
             // Act: Execute ripping
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            var result = await pipeline.RipAndEncodeTrackAsync(firstTrack, outputPaths);
+            var result = await pipeline.RipAndEncodeTrackAsync(firstTrack, outputPaths, OffsetReadContext.None);
             sw.Stop();
 
             // Assert: Verify results
@@ -145,7 +145,7 @@ public sealed class Phase7IntegrationTests
 
             // Act
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            var result = await pipeline.RipAndEncodeTrackAsync(firstTrack, outputPaths);
+            var result = await pipeline.RipAndEncodeTrackAsync(firstTrack, outputPaths, OffsetReadContext.None);
             sw.Stop();
 
             // Assert
@@ -224,7 +224,7 @@ public sealed class Phase7IntegrationTests
                 };
 
                 var sw = System.Diagnostics.Stopwatch.StartNew();
-                var result = await pipeline.RipAndEncodeTrackAsync(smallTrack, outputPaths);
+                var result = await pipeline.RipAndEncodeTrackAsync(smallTrack, outputPaths, OffsetReadContext.None);
                 sw.Stop();
 
                 result.IsSuccess.Should().BeTrue();
@@ -298,7 +298,7 @@ public sealed class Phase7IntegrationTests
             var progress = new Progress<PipelineProgress>(p => progressReports.Add(p));
 
             // Act
-            var result = await pipeline.RipAndEncodeTrackAsync(smallTrack, outputPaths, progress);
+            var result = await pipeline.RipAndEncodeTrackAsync(smallTrack, outputPaths, OffsetReadContext.None, progress);
 
             // Assert
             result.IsSuccess.Should().BeTrue();
