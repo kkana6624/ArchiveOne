@@ -97,26 +97,7 @@ public sealed class ExternalProcessEncoderFailureTests : IDisposable
     [Theory]
     [InlineData("MP3")]
     [InlineData("FLAC")]
-    public async Task EncodeAsync_EncoderExitsEarly_ShouldReportExitCodeAndStandardError(string encoderName)
-    {
-        if (!OperatingSystem.IsWindows()) return;
-
-        var encoder = CreateEncoder(encoderName);
-        var outputPath = CreateOutputPath(encoder,
-            "exitBeforeInput=true", "exitCode=7", $"message={EarlyExitMessage}");
-
-        var result = await encoder.EncodeAsync(new byte[PcmBytes], outputPath, AudioFormat.CdAudio)
-            .WaitAsync(Timeout);
-
-        result.IsFailure.Should().BeTrue();
-        result.Error!.Value.Code.Should().Be(ErrorCodes.EncodingError);
-        result.Error.Value.Message.Should().Contain("exit code 7").And.Contain(EarlyExitMessage);
-    }
-
-    [Theory]
-    [InlineData("MP3")]
-    [InlineData("FLAC")]
-    public async Task EncodeAsync_Cancelled_ShouldKillProcessAndDeletePartialOutput(string encoderName)
+    public async Task Stream_CompleteCancelledWhileEncoderHangs_ShouldReturnCancelledAndDisposeKillsProcess(string encoderName)
     {
         if (!OperatingSystem.IsWindows()) return;
 
@@ -124,15 +105,19 @@ public sealed class ExternalProcessEncoderFailureTests : IDisposable
         var outputPath = CreateOutputPath(encoder, "hangAfterInput=true", "recordPid=true");
         using var cts = new CancellationTokenSource();
 
-        var encode = encoder.EncodeAsync(new byte[ChunkBytes], outputPath, AudioFormat.CdAudio, cancellationToken: cts.Token);
+        var begin = await encoder.BeginStreamAsync(outputPath, AudioFormat.CdAudio, ChunkBytes).WaitAsync(Timeout);
+        begin.IsSuccess.Should().BeTrue(begin.Error?.Message);
+        var stream = begin.Value;
+        (await stream.WriteAsync(new byte[ChunkBytes])).IsSuccess.Should().BeTrue();
+        var complete = stream.CompleteAsync(cts.Token);
         await WaitForFileAsync(outputPath); // The fake has consumed stdin and now hangs.
         cts.Cancel();
-        var result = await encode.WaitAsync(Timeout);
+        var result = await complete.WaitAsync(Timeout);
+        await stream.DisposeAsync().AsTask().WaitAsync(Timeout);
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Value.Code.Should().Be(ErrorCodes.OperationCancelled);
         IsRunning(TryReadPid(outputPath)!.Value).Should().BeFalse();
-        File.Exists(outputPath).Should().BeFalse();
     }
 
     [Fact]

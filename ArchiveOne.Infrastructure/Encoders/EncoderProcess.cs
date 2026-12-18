@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace ArchiveOne.Infrastructure.Encoders;
 
 /// <summary>
-/// Failure handling shared by the one-shot and the streaming external encoder paths.
+/// Failure handling for external encoder processes.
 /// </summary>
 internal static class EncoderProcess
 {
@@ -77,24 +77,6 @@ internal static class EncoderProcess
         {
             // InvalidOperationException: never started or already gone.
             logger.LogDebug(ex, "{Encoder} encoder process could not be terminated", encoderName);
-        }
-    }
-
-    /// <summary>
-    /// Deletes a partially written output file. Never throws.
-    /// </summary>
-    public static void DeletePartialOutput(string outputPath, ILogger logger)
-    {
-        try
-        {
-            if (File.Exists(outputPath))
-            {
-                File.Delete(outputPath);
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            logger.LogWarning(ex, "Failed to delete partial encoder output: {OutputPath}", outputPath);
         }
     }
 }

@@ -25,8 +25,7 @@ public sealed class Step54IntegrationTests
         _output = output;
     }
 
-    [Fact]
-    // [Fact(Skip = "Manual test - requires physical CD drive with audio CD")]
+    [ManualFact]
     public async Task Scenario1_CompletePipeline_SingleTrackRipping_ShouldSucceed()
     {
         _output.WriteLine("=== Scenario 1: Complete Pipeline - Single Track Ripping ===");
@@ -76,8 +75,7 @@ public sealed class Step54IntegrationTests
         }
     }
 
-    [Fact]
-    // [Fact(Skip = "Manual test - requires physical CD drive with audio CD")]
+    [ManualFact]
     public async Task Scenario2_MultipleTracks_ShouldProcessAllSuccessfully()
     {
         _output.WriteLine("=== Scenario 2: Multiple Track Ripping ===");
@@ -122,8 +120,7 @@ public sealed class Step54IntegrationTests
         }
     }
 
-    [Fact]
-    // [Fact(Skip = "Manual test - requires physical CD drive with audio CD")]
+    [ManualFact]
     public async Task Scenario3_ProgressReporting_ShouldReportAccurately()
     {
         _output.WriteLine("=== Scenario 3: Progress Reporting ===");

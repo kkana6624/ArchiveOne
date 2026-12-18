@@ -1,7 +1,6 @@
 using Xunit.Abstractions;
 using FluentAssertions;
 using ArchiveOne.Infrastructure.Hardware;
-using System.Runtime.InteropServices;
 using ArchiveOne.Domain.Entities;
 using System.IO;
 
@@ -20,8 +19,7 @@ public sealed class Phase2IntegrationTests
         _output = output;
     }
 
-    [Fact]
-    // [Fact(Skip = "Manual test - requires physical CD drive and audio disc")]
+    [ManualFact]
     public async Task ManualTest_CompletePhase2Workflow()
     {
         _output.WriteLine("=== Phase 2 Integration Test ===");
@@ -32,13 +30,8 @@ public sealed class Phase2IntegrationTests
         var detectionService = new WindowsDriveDetectionService();
         var drivesResult = await detectionService.GetAvailableDrivesAsync();
 
-        if (drivesResult.IsFailure)
-        {
-            _output.WriteLine($"? {drivesResult.Error!.Value.Message}");
-            _output.WriteLine("?? No CD-ROM drives found on this system.");
-            _output.WriteLine("   Please check if you have a CD drive installed.");
-            return;
-        }
+        drivesResult.IsSuccess.Should().BeTrue(drivesResult.Error?.Message);
+        drivesResult.Value.Should().NotBeEmpty("a CD drive is required");
 
         _output.WriteLine($"? Found {drivesResult.Value.Count} drive(s):");
         foreach (var drive in drivesResult.Value)
@@ -57,68 +50,55 @@ public sealed class Phase2IntegrationTests
         _output.WriteLine($"   Debug: Attempting direct TOC read...");
         var tocResult = await adapter.ReadTocAsync();
         
-        if (tocResult.IsSuccess)
-        {
-            _output.WriteLine($"   Debug: TOC read successful!");
-            var disc = tocResult.Value;
-            _output.WriteLine($"? Disc detected via TOC");
-            _output.WriteLine("");
-            
-            // Step 3: Display disc information
-            _output.WriteLine("Step 3: Reading Table of Contents...");
-            _output.WriteLine($"? Successfully read {disc.Tracks.Count} tracks");
-            _output.WriteLine($"   Total duration: {disc.TotalDuration:mm\\:ss}");
-            _output.WriteLine("");
+        tocResult.IsSuccess.Should().BeTrue(tocResult.Error?.Message);
+        _output.WriteLine($"   Debug: TOC read successful!");
+        var disc = tocResult.Value;
+        _output.WriteLine($"? Disc detected via TOC");
+        _output.WriteLine("");
+        
+        // Step 3: Display disc information
+        _output.WriteLine("Step 3: Reading Table of Contents...");
+        _output.WriteLine($"? Successfully read {disc.Tracks.Count} tracks");
+        _output.WriteLine($"   Total duration: {disc.TotalDuration:mm\\:ss}");
+        _output.WriteLine("");
 
-            // Step 4: Display track information
-            _output.WriteLine("Track List:");
-            _output.WriteLine("  No. | Type  | Duration | Start Frame | End Frame");
-            _output.WriteLine("  ----|-------|----------|-------------|----------");
-            
-            foreach (var track in disc.Tracks)
-            {
-                string type = track.IsAudioTrack ? "Audio" : "Data ";
-                _output.WriteLine($"  {track.Number,2}  | {type} | {track.Duration:mm\\:ss}   | {track.StartFrame,11} | {track.EndFrame,9}");
-            }
-
-            _output.WriteLine("");
-            
-            // Step 5: Statistics
-            var audioTracks = disc.Tracks.Count(t => t.IsAudioTrack);
-            var dataTracks = disc.Tracks.Count(t => t.IsDataTrack);
-            
-            _output.WriteLine("Statistics:");
-            _output.WriteLine($"  Total tracks:  {disc.Tracks.Count}");
-            _output.WriteLine($"  Audio tracks:  {audioTracks}");
-            _output.WriteLine($"  Data tracks:   {dataTracks}");
-            _output.WriteLine($"  Total frames:  {disc.Tracks.Last().EndFrame}");
-            _output.WriteLine($"  Total size:    ~{disc.Tracks.Last().EndFrame * 2352 / 1024 / 1024} MB (raw)");
-            
-            _output.WriteLine("");
-            _output.WriteLine("=== Phase 2 Test Complete ===");
-            
-            // Assertions for automated validation
-            disc.Tracks.Should().NotBeEmpty("TOC should contain at least one track");
-            disc.Tracks.Should().AllSatisfy(t => 
-            {
-                t.Number.Should().BeGreaterThan(0, "Track number should be positive");
-                t.EndFrame.Should().BeGreaterThan(t.StartFrame, "End frame should be greater than start frame");
-            });
-        }
-        else
+        // Step 4: Display track information
+        _output.WriteLine("Track List:");
+        _output.WriteLine("  No. | Type  | Duration | Start Frame | End Frame");
+        _output.WriteLine("  ----|-------|----------|-------------|----------");
+        
+        foreach (var track in disc.Tracks)
         {
-            _output.WriteLine($"   Debug: TOC read failed");
-            _output.WriteLine($"   Error: {tocResult.Error!.Value.Code} - {tocResult.Error!.Value.Message}");
-            _output.WriteLine($"   Last Win32 Error: {Marshal.GetLastWin32Error()}");
-            _output.WriteLine("");
-            _output.WriteLine("? No disc in drive.");
-            _output.WriteLine("?? Please insert an audio CD and run the test again.");
-            _output.WriteLine($"   Target drive: {firstDrive}");
+            string type = track.IsAudioTrack ? "Audio" : "Data ";
+            _output.WriteLine($"  {track.Number,2}  | {type} | {track.Duration:mm\\:ss}   | {track.StartFrame,11} | {track.EndFrame,9}");
         }
+
+        _output.WriteLine("");
+        
+        // Step 5: Statistics
+        var audioTracks = disc.Tracks.Count(t => t.IsAudioTrack);
+        var dataTracks = disc.Tracks.Count(t => t.IsDataTrack);
+        
+        _output.WriteLine("Statistics:");
+        _output.WriteLine($"  Total tracks:  {disc.Tracks.Count}");
+        _output.WriteLine($"  Audio tracks:  {audioTracks}");
+        _output.WriteLine($"  Data tracks:   {dataTracks}");
+        _output.WriteLine($"  Total frames:  {disc.Tracks.Last().EndFrame}");
+        _output.WriteLine($"  Total size:    ~{disc.Tracks.Last().EndFrame * 2352 / 1024 / 1024} MB (raw)");
+        
+        _output.WriteLine("");
+        _output.WriteLine("=== Phase 2 Test Complete ===");
+        
+        // Assertions for automated validation
+        disc.Tracks.Should().NotBeEmpty("TOC should contain at least one track");
+        disc.Tracks.Should().AllSatisfy(t => 
+        {
+            t.Number.Should().BeGreaterThan(0, "Track number should be positive");
+            t.EndFrame.Should().BeGreaterThan(t.StartFrame, "End frame should be greater than start frame");
+        });
     }
 
-    [Fact]
-    // [Fact(Skip = "Manual test - requires physical CD drive")]
+    [ManualFact]
     public async Task ManualTest_DetectDrivesOnly()
     {
         _output.WriteLine("=== Drive Detection Test ===");
@@ -131,44 +111,36 @@ public sealed class Phase2IntegrationTests
         var result = await service.GetAvailableDrivesAsync();
 
         // Assert & Output
-        if (result.IsSuccess)
+        result.IsSuccess.Should().BeTrue(result.Error?.Message);
+        _output.WriteLine($"? Found {result.Value.Count} CD-ROM drive(s):");
+        foreach (var drive in result.Value)
         {
-            _output.WriteLine($"? Found {result.Value.Count} CD-ROM drive(s):");
-            foreach (var drive in result.Value)
+            _output.WriteLine($"   - {drive.DisplayName}");
+            
+            // Additional drive information
+            try
             {
-                _output.WriteLine($"   - {drive.DisplayName}");
-                
-                // Additional drive information
-                try
+                var sysDriveInfo = new System.IO.DriveInfo(drive.DriveLetter);
+                _output.WriteLine($"     Drive type: {sysDriveInfo.DriveType}");
+                _output.WriteLine($"     Is ready:   {sysDriveInfo.IsReady}");
+                if (sysDriveInfo.IsReady)
                 {
-                    var sysDriveInfo = new System.IO.DriveInfo(drive.DriveLetter);
-                    _output.WriteLine($"     Drive type: {sysDriveInfo.DriveType}");
-                    _output.WriteLine($"     Is ready:   {sysDriveInfo.IsReady}");
-                    if (sysDriveInfo.IsReady)
-                    {
-                        _output.WriteLine($"     Volume:     {sysDriveInfo.VolumeLabel}");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _output.WriteLine($"     (Could not get details: {ex.Message})");
+                    _output.WriteLine($"     Volume:     {sysDriveInfo.VolumeLabel}");
                 }
             }
-            
-            result.Value.Should().NotBeEmpty("At least one CD-ROM drive should be detected");
+            catch (Exception ex)
+            {
+                _output.WriteLine($"     (Could not get details: {ex.Message})");
+            }
         }
-        else
-        {
-            _output.WriteLine($"? {result.Error!.Value.Message}");
-            _output.WriteLine("?? No CD-ROM drives found. Please check your hardware.");
-        }
+        
+        result.Value.Should().NotBeEmpty("At least one CD-ROM drive should be detected");
         
         _output.WriteLine("");
         _output.WriteLine("=== Drive Detection Test Complete ===");
     }
 
-    [Fact]
-    // [Fact(Skip = "Manual test - requires physical CD drive with disc")]
+    [ManualFact]
     public async Task ManualTest_CheckDiscPresence()
     {
         _output.WriteLine("=== Disc Presence Test ===");
@@ -178,11 +150,8 @@ public sealed class Phase2IntegrationTests
         var detectionService = new WindowsDriveDetectionService();
         var drivesResult = await detectionService.GetAvailableDrivesAsync();
         
-        if (drivesResult.IsFailure)
-        {
-            _output.WriteLine($"? {drivesResult.Error!.Value.Message}");
-            return;
-        }
+        drivesResult.IsSuccess.Should().BeTrue(drivesResult.Error?.Message);
+        drivesResult.Value.Should().NotBeEmpty("a CD drive is required");
 
         var firstDrive = drivesResult.Value.First();
         _output.WriteLine($"Testing drive: {firstDrive}");
@@ -194,16 +163,9 @@ public sealed class Phase2IntegrationTests
         var hasDisc = await adapter.IsDiscPresentAsync();
 
         // Assert & Output
-        if (hasDisc)
-        {
-            _output.WriteLine($"? Disc is present in drive {firstDrive}");
-            _output.WriteLine("   You can proceed with TOC reading tests.");
-        }
-        else
-        {
-            _output.WriteLine($"? No disc detected in drive {firstDrive}");
-            _output.WriteLine("?? Please insert an audio CD to continue testing.");
-        }
+        hasDisc.Should().BeTrue("an audio CD must be in the drive");
+        _output.WriteLine($"? Disc is present in drive {firstDrive}");
+        _output.WriteLine("   You can proceed with TOC reading tests.");
         
         _output.WriteLine("");
         _output.WriteLine("=== Disc Presence Test Complete ===");

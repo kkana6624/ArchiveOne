@@ -35,7 +35,6 @@ public partial class SettingsViewModel(IPreferencesStore store) : ObservableObje
                 encoder.Mp3Mode = Enum.IsDefined(typeof(Mp3EncodingMode), item.Mp3Mode) ? (Mp3EncodingMode)item.Mp3Mode : Mp3EncodingMode.CBR;
                 encoder.Mp3Bitrate = Math.Clamp(item.Bitrate, 32, 320);
                 encoder.Mp3VbrQuality = Math.Clamp(item.Quality, 0, 9);
-                encoder.Mp3UsePreset = item.UsePreset;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException)
@@ -51,7 +50,7 @@ public partial class SettingsViewModel(IPreferencesStore store) : ObservableObje
         {
             await store.SaveAsync(new AppPreferences(OutputDirectory, ThemeIndex,
                 EncoderConfigs.Select(e => new EncoderPreference(e.EncoderName, e.IsEnabled, e.FlacCompressionLevel,
-                    e.FlacVerifyEncoding, (int)e.Mp3Mode, e.Mp3Bitrate, e.Mp3VbrQuality, e.Mp3UsePreset)).ToArray()));
+                    e.FlacVerifyEncoding, (int)e.Mp3Mode, e.Mp3Bitrate, e.Mp3VbrQuality)).ToArray()));
             StatusMessage = UiText.Get("SettingsSaved");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

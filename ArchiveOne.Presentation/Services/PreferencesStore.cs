@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace ArchiveOne.Presentation.Services;
 
 public sealed record EncoderPreference(string Name, bool Enabled, int FlacLevel, bool Verify,
-    int Mp3Mode, int Bitrate, int Quality, bool UsePreset);
+    int Mp3Mode, int Bitrate, int Quality);
 public sealed record AppPreferences(string OutputDirectory, int ThemeIndex, IReadOnlyList<EncoderPreference> Encoders);
 
 public interface IPreferencesStore

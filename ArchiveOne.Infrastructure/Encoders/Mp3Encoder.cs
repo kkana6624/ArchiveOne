@@ -60,16 +60,7 @@ public sealed class Mp3Encoder : ExternalProcessEncoder
         args.Append("--signed "); // Signed samples
         args.Append("--little-endian "); // Little-endian byte order
 
-        // Quality preset. LAME presets are aliases over its settings ("--preset standard"
-        // is "-V 2") and options are parsed left to right, so the preset must come before
-        // the user-selected mode; placed after it, it would silently replace CBR/ABR/-V n
-        // with VBR V2.
-        if (options.UsePreset)
-        {
-            args.Append("--preset standard ");
-        }
-
-        // Quality and bitrate (the user-selected mode wins over the preset)
+        // Quality and bitrate
         switch (options.Mode)
         {
             case Mp3EncodingMode.CBR:
@@ -123,12 +114,4 @@ public sealed class Mp3EncoderOptions
     /// Default: 2 (high quality).
     /// </summary>
     public int VbrQuality { get; init; } = 2;
-
-    /// <summary>
-    /// Use LAME preset for optimal quality.
-    /// The preset is passed before the mode options, so <see cref="Mode"/>,
-    /// <see cref="Bitrate"/> and <see cref="VbrQuality"/> always take precedence.
-    /// Default: true (recommended).
-    /// </summary>
-    public bool UsePreset { get; init; } = true;
 }

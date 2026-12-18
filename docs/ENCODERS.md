@@ -25,7 +25,7 @@ ArchiveOneは、複数の音声エンコーダーを使用して、1回のCD読�
 
 ### 2.1. インターフェース定義
 
-> **注記（2026-12）**: 下記のシグネチャと本書のコード例（`Stream pcmStream`・`IProgress<double>`）は旧版のもの。現在の`IEncoder`は`EncoderName`・`EncodeAsync(byte[], …)`・`BeginStreamAsync`と`IEncoderStream`から成る。最新の定義は[ARCHITECTURE.md](ARCHITECTURE.md)の「7.1. インターフェース設計」と`ArchiveOne.Application/Interfaces/IEncoder.cs`を参照。
+> **注記（2026-12）**: 下記のシグネチャと本書のコード例（`Stream pcmStream`・`IProgress<double>`）は旧版のもの。現在の`IEncoder`は`EncoderName`・`FileExtension`・`BeginStreamAsync`と`IEncoderStream`から成る。最新の定義は[ARCHITECTURE.md](ARCHITECTURE.md)の「7.1. インターフェース設計」と`ArchiveOne.Application/Interfaces/IEncoder.cs`を参照。
 
 ```csharp
 // Application/Interfaces/IEncoder.cs

@@ -174,9 +174,6 @@ Remove-Item flac.zip
 # エンコーダーが正しく配置されているか確認
 .\encoders\flac.exe --version
 .\encoders\lame.exe --version
-
-# 簡易動作テスト（オプション）
-.\ArchiveOne.EncoderVerification\bin\Debug\net10.0\ArchiveOne.EncoderVerification.exe
 ```
 
 ---

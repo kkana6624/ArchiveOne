@@ -40,9 +40,6 @@ public partial class EncoderConfigViewModel : ObservableObject
     [ObservableProperty]
     public partial int Mp3VbrQuality { get; set; } = 2;
 
-    [ObservableProperty]
-    public partial bool Mp3UsePreset { get; set; } = true;
-
     /// <summary>
     /// Gets or sets the MP3 bitrate index for ComboBox binding (0=128, 1=192, 2=256, 3=320).
     /// </summary>
@@ -200,8 +197,7 @@ public partial class EncoderConfigViewModel : ObservableObject
             IsEnabled = false, // Disabled by default
             Mp3Mode = Mp3EncodingMode.CBR,
             Mp3Bitrate = 320,
-            Mp3VbrQuality = 2,
-            Mp3UsePreset = true
+            Mp3VbrQuality = 2
         };
     }
 }
