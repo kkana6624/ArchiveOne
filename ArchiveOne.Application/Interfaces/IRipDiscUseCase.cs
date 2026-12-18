@@ -29,8 +29,12 @@ public interface IRipDiscUseCase
     /// offset 0, but stays distinct from 0: such a rip is not verified with AccurateRip
     /// (ADR 003 section 2.3). A non-zero offset requires <paramref name="disc"/>.
     /// </param>
-    /// <returns>Result of the operation.</returns>
-    Task<Result> ExecuteAsync(
+    /// <returns>
+    /// One AccurateRip verification report per ripped track, or the first failure. Every
+    /// verdict, mismatch included, still saves the files (ADR 003 decision 4). Without
+    /// <paramref name="disc"/>, no checksum is computed.
+    /// </returns>
+    Task<Result<RipDiscReport>> ExecuteAsync(
         CdDriveInfo driveInfo,
         IEnumerable<Track> tracks,
         IEnumerable<EncoderSettings> encoderSettings,

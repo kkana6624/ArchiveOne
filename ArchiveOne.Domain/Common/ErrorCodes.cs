@@ -63,4 +63,7 @@ public static class ErrorCodes
 
     // Read offset errors: a drive read offset is outside the supported range (ADR 003)
     public const string InvalidReadOffset = "INVALID_READ_OFFSET";
+
+    // AccurateRip errors: the database server answered with a non-success status other than 404
+    public const string AccurateRipServiceError = "ACCURATERIP_SERVICE_ERROR";
 }

@@ -38,6 +38,19 @@ public partial class App : Microsoft.UI.Xaml.Application
         services.AddSingleton<IMusicBrainzClient>(sp => new MusicBrainzClient(
             sp.GetRequiredService<IHttpClientFactory>().CreateClient("MusicBrainz"),
             sp.GetRequiredService<ILogger<MusicBrainzClient>>()));
+        services.AddHttpClient("AccurateRip", client =>
+        {
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("ArchiveOne/0.7.0 ( https://github.com/kkana6624/ArchiveOne )");
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+        // The database may only be queried with Illustrate's agreement (ADR 003 decision 1), so
+        // lookups are off unless settings.json sets AccurateRipEnabled (there is no UI toggle).
+        // The client is created lazily, after SettingsViewModel.InitializeAsync below has loaded
+        // the preferences: the first consumer (RipDiscUseCase, via MainWindow) is resolved after it.
+        services.AddSingleton<IAccurateRipClient>(sp => new AccurateRipClient(
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient("AccurateRip"),
+            new AccurateRipClientOptions { Enabled = sp.GetRequiredService<SettingsViewModel>().AccurateRipEnabled },
+            sp.GetRequiredService<ILogger<AccurateRipClient>>()));
         services.AddSingleton<IPreferencesStore, PreferencesStore>();
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<CdRipperViewModel>();

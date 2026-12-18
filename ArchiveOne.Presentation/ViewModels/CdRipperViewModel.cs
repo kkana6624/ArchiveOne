@@ -31,6 +31,8 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] public partial string StatusMessage { get; set; } = UiText.Get("Ready");
     [ObservableProperty] public partial bool HasError { get; set; }
+    /// <summary>Whether the last rip had AccurateRip mismatches (files saved anyway, ADR 003 decision 4).</summary>
+    [ObservableProperty] public partial bool HasVerificationWarning { get; set; }
     [ObservableProperty] public partial bool IsLoading { get; set; }
     [ObservableProperty] public partial bool IsRipping { get; set; }
     [ObservableProperty] public partial CdDriveInfo? SelectedDrive { get; set; }
@@ -184,7 +186,16 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             {
                 foreach (var track in tracks) track.MarkCompleted();
                 OverallProgress = 100;
-                StatusMessage = UiText.Get("RipCompleted", tracks.Length, output);
+                var report = result.Value;
+                foreach (var item in report.Tracks)
+                    tracks.FirstOrDefault(t => t.TrackNumber == item.TrackNumber)?.SetVerification(item);
+                // A mismatch is a warning only: the files are saved (ADR 003 decision 4).
+                HasVerificationWarning = report.MismatchCount > 0;
+                StatusMessage = report.Tracks.Count == 0
+                    ? UiText.Get("RipCompleted", tracks.Length, output)
+                    : HasVerificationWarning
+                        ? UiText.Get("RipCompletedWithMismatch", tracks.Length, report.MismatchCount, report.MatchCount, report.NotVerifiedCount, output)
+                        : UiText.Get("RipCompletedVerified", tracks.Length, report.MatchCount, report.NotVerifiedCount, output);
             }
             else
             {
@@ -226,7 +237,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     }
 
     private void BeginOperation()
-    { _operation = new CancellationTokenSource(); HasError = false; IsLoading = true; }
+    { _operation = new CancellationTokenSource(); HasError = false; HasVerificationWarning = false; IsLoading = true; }
     private void EndOperation()
     { _operation?.Dispose(); _operation = null; IsLoading = false; }
     private void Fail(string message)
@@ -235,7 +246,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
     {
         foreach (var track in Tracks) track.PropertyChanged -= TrackChanged;
         LoadedDisc = null; Tracks.Clear(); ReleaseCandidates.Clear(); SelectedRelease = null;
-        DiscId = string.Empty; OverallProgress = 0; NotifyTracks();
+        DiscId = string.Empty; OverallProgress = 0; HasVerificationWarning = false; NotifyTracks();
     }
     private void NotifyTracks()
     {

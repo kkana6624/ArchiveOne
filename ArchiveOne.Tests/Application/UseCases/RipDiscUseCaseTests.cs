@@ -160,7 +160,7 @@ public sealed class RipDiscUseCaseTests
     }
 
     /// <summary>Rips track 2 of a three-track disc and returns the audio sectors read (cache-defeat reads left out).</summary>
-    private async Task<(Result Result, (int Start, int End) Range)> RipMiddleTrackAsync(ReadOffset? readOffset, bool withDisc = true)
+    private async Task<(Result<RipDiscReport> Result, (int Start, int End) Range)> RipMiddleTrackAsync(ReadOffset? readOffset, bool withDisc = true)
     {
         var disc = Disc.Create(new[]
         {

@@ -35,7 +35,7 @@ public sealed class ArchiveOutputTests : IDisposable
         _encoders.Create(Arg.Any<EncoderSettings>()).Returns(_ => new WavEncoder(NullLogger<WavEncoder>.Instance));
     }
 
-    private Task<Result> ExecuteAsync(ITagWriter tags) => new RipDiscUseCase(_drives, _encoders,
+    private Task<Result<RipDiscReport>> ExecuteAsync(ITagWriter tags) => new RipDiscUseCase(_drives, _encoders,
         new LocalFileStorageService(), NullLogger<RipDiscUseCase>.Instance, NullLoggerFactory.Instance, tags)
         .ExecuteAsync(new CdDriveInfo("D:", "Fake drive"), [Track.Create(1, 0, 26).Value],
             [new EncoderSettings("WAV", ".wav")], _directory.Path, null, CancellationToken.None,

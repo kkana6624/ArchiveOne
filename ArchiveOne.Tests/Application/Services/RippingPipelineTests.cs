@@ -43,7 +43,7 @@ public sealed class RippingPipelineTests
         };
 
         // Act
-        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None);
+        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None, null);
 
         // Assert
         result.IsFailure.Should().BeTrue();
@@ -66,7 +66,7 @@ public sealed class RippingPipelineTests
         var outputPaths = new Dictionary<IEncoder, string>();
 
         // Act
-        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None);
+        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None, null);
 
         // Assert
         result.IsFailure.Should().BeTrue();
@@ -107,7 +107,7 @@ public sealed class RippingPipelineTests
             .Returns(FailingStream());
 
         // Act
-        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None);
+        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None, null);
 
         // Assert
         result.IsFailure.Should().BeTrue();
@@ -143,7 +143,7 @@ public sealed class RippingPipelineTests
         };
 
         // Act
-        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None);
+        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None, null);
 
         // Assert
         result.IsFailure.Should().BeTrue();
@@ -197,7 +197,7 @@ public sealed class RippingPipelineTests
         };
 
         // Act
-        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None);
+        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None, null);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -253,7 +253,7 @@ public sealed class RippingPipelineTests
         var progress = new InlineProgress<PipelineProgress>(p => progressReports.Add(p));
 
         // Act
-        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None, progress);
+        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None, null, progress);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -304,7 +304,7 @@ public sealed class RippingPipelineTests
         cts.Cancel();
 
         // Act
-        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None, cancellationToken: cts.Token);
+        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None, null, cancellationToken: cts.Token);
 
         // Assert
         result.IsFailure.Should().BeTrue();
@@ -354,7 +354,7 @@ public sealed class RippingPipelineTests
         };
 
         // Act
-        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None);
+        var result = await _pipeline.RipAndEncodeTrackAsync(track, outputPaths, OffsetReadContext.None, null);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -382,7 +382,7 @@ public sealed class RippingPipelineTests
         encoder.BeginStreamAsync(Arg.Any<string>(), Arg.Any<AudioFormat>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
             .Returns(Result<IEncoderStream>.Success(stream));
         var result = await _pipeline.RipAndEncodeTrackAsync(Track.Create(1, 0, 1300).Value,
-            new Dictionary<IEncoder, string> { [encoder] = "test.wav" }, OffsetReadContext.None).WaitAsync(TimeSpan.FromSeconds(5));
+            new Dictionary<IEncoder, string> { [encoder] = "test.wav" }, OffsetReadContext.None, null).WaitAsync(TimeSpan.FromSeconds(5));
         result.Error!.Value.Message.Should().Be("disk full");
         await stream.Received(1).DisposeAsync();
     }
@@ -420,7 +420,7 @@ public sealed class RippingPipelineTests
         };
 
         // Act
-        var result = await _pipeline.RipAndEncodeTrackAsync(Track.Create(1, 0, 1300).Value, outputPaths, OffsetReadContext.None)
+        var result = await _pipeline.RipAndEncodeTrackAsync(Track.Create(1, 0, 1300).Value, outputPaths, OffsetReadContext.None, null)
             .WaitAsync(TimeSpan.FromSeconds(5));
 
         // Assert
@@ -469,7 +469,7 @@ public sealed class RippingPipelineTests
         };
 
         // Act
-        var result = await _pipeline.RipAndEncodeTrackAsync(Track.Create(1, 0, 1300).Value, outputPaths, OffsetReadContext.None)
+        var result = await _pipeline.RipAndEncodeTrackAsync(Track.Create(1, 0, 1300).Value, outputPaths, OffsetReadContext.None, null)
             .WaitAsync(TimeSpan.FromSeconds(5));
 
         // Assert
@@ -505,7 +505,7 @@ public sealed class RippingPipelineTests
 
         // Act
         var result = await _pipeline.RipAndEncodeTrackAsync(Track.Create(1, 0, 1300).Value,
-                new Dictionary<IEncoder, string> { [encoder] = "test.wav" }, OffsetReadContext.None, cancellationToken: cts.Token)
+                new Dictionary<IEncoder, string> { [encoder] = "test.wav" }, OffsetReadContext.None, null, cancellationToken: cts.Token)
             .WaitAsync(TimeSpan.FromSeconds(5));
 
         // Assert

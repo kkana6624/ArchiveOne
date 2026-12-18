@@ -9,5 +9,6 @@ public sealed partial class CdRipperView : UserControl
     public SettingsViewModel Settings => ViewModel.Settings;
     public CdRipperView(CdRipperViewModel viewModel) { ViewModel = viewModel; InitializeComponent(); }
     public static Visibility WhenEmpty(bool hasItems) => hasItems ? Visibility.Collapsed : Visibility.Visible;
-    public static InfoBarSeverity Severity(bool hasError) => hasError ? InfoBarSeverity.Warning : InfoBarSeverity.Informational;
+    public static InfoBarSeverity Severity(bool hasError, bool hasVerificationWarning) =>
+        hasError || hasVerificationWarning ? InfoBarSeverity.Warning : InfoBarSeverity.Informational;
 }
