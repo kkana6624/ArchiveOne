@@ -11,6 +11,16 @@ public static class CdAudio
     public const int BytesPerRawSector = 2352;
 
     /// <summary>
+    /// Size of one stereo sample (sample frame) in bytes: 16-bit left + 16-bit right.
+    /// </summary>
+    public const int BytesPerSample = 4;
+
+    /// <summary>
+    /// Number of stereo samples in a raw CD-DA sector: 2352 / 4.
+    /// </summary>
+    public const int SamplesPerSector = BytesPerRawSector / BytesPerSample;
+
+    /// <summary>
     /// Number of frames (sectors) per second.
     /// </summary>
     public const int FramesPerSecond = 75;

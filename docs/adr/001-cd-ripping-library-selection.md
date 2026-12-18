@@ -154,6 +154,8 @@ Infrastructure/
 3. **クロスプラットフォーム要件の追加**
    - macOS/Linux対応が必要になった場合（現要件では除外）
 
+> **追記（2026-12-18）**: 読み取りオフセット補正とAccurateRip照合は[ADR 003](003-read-offset-and-accuraterip.md)で決定した。AccurateRipを自作する方針は維持するが、CUEToolsを採らない主な理由は、開発停止ではなくライセンス（GPL-2.0-or-later）とNuGetにないことに変わった。C2の扱いは別のADRで見直す。本ADRの判断内容は記録としてそのまま残す。
+
 ---
 
 ## 参考資料
