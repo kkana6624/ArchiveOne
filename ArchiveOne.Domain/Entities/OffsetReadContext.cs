@@ -13,13 +13,6 @@ namespace ArchiveOne.Domain.Entities;
 public sealed record OffsetReadContext
 {
     /// <summary>
-    /// The largest accepted |offset| in samples. Zero filling covers at most |offset| samples
-    /// at each end of the disc, which stays inside the AccurateRip exclusion window (2939
-    /// samples at the start, 2940 at the end; ADR 003 sections 1.2 and 3.3).
-    /// </summary>
-    public const int MaxReadOffsetSamples = 2939;
-
-    /// <summary>
     /// The read offset in samples, with the AccurateRip/EAC sign: +N means output sample p
     /// comes from disc sample p + N (ADR 003 section 2.1).
     /// </summary>
@@ -45,16 +38,13 @@ public sealed record OffsetReadContext
     }
 
     /// <summary>
-    /// Creates a context, rejecting an offset outside ±<see cref="MaxReadOffsetSamples"/>
+    /// Creates a context, rejecting an offset outside the range of <see cref="ReadOffset"/>
     /// and empty or negative bounds.
     /// </summary>
     public static Result<OffsetReadContext> Create(int readOffsetSamples, int lowerBoundLba, int upperBoundLba)
     {
-        if (readOffsetSamples < -MaxReadOffsetSamples || readOffsetSamples > MaxReadOffsetSamples)
-        {
-            return Result<OffsetReadContext>.Failure(new Error(ErrorCodes.InvalidReadOffset,
-                $"Read offset {readOffsetSamples} is outside the supported range of ±{MaxReadOffsetSamples} samples"));
-        }
+        var offset = ReadOffset.Create(readOffsetSamples);
+        if (offset.IsFailure) return Result<OffsetReadContext>.Failure(offset.Error!.Value);
 
         if (lowerBoundLba < 0 || upperBoundLba <= lowerBoundLba)
         {

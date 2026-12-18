@@ -12,9 +12,15 @@ internal static partial class NativeMethods
     internal const uint IOCTL_CDROM_READ_TOC_EX = 0x00024054;
     internal const uint IOCTL_CDROM_RAW_READ = 0x0002403E;
 
+    // CTL_CODE(IOCTL_STORAGE_BASE 0x2D, 0x0500, METHOD_BUFFERED, FILE_ANY_ACCESS): needs no
+    // read access, so the device can be opened with dwDesiredAccess = 0.
+    // https://learn.microsoft.com/en-us/windows/win32/api/winioctl/ni-winioctl-ioctl_storage_query_property
+    internal const uint IOCTL_STORAGE_QUERY_PROPERTY = 0x002D1400;
+
     // File access flags
     internal const uint GENERIC_READ = 0x80000000;
     internal const uint FILE_SHARE_READ = 0x00000001;
+    internal const uint FILE_SHARE_WRITE = 0x00000002;
     internal const uint OPEN_EXISTING = 3;
 
     [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]

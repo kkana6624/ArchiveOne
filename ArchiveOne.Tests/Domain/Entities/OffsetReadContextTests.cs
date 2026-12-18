@@ -14,8 +14,6 @@ public class OffsetReadContextTests
     [InlineData(0)]
     [InlineData(6)]
     [InlineData(-54)]
-    [InlineData(2939)]
-    [InlineData(-2939)]
     public void Create_ShouldAcceptOffset_WithinRange(int offset)
     {
         var result = OffsetReadContext.Create(offset, 0, 1000);
@@ -26,18 +24,14 @@ public class OffsetReadContextTests
         result.Value.UpperBoundLba.Should().Be(1000);
     }
 
-    [Theory]
-    [InlineData(2940)]
-    [InlineData(-2940)]
-    [InlineData(int.MaxValue)]
-    [InlineData(int.MinValue)]
-    public void Create_ShouldRejectOffset_OutsideRange(int offset)
+    [Fact]
+    public void Create_ShouldRejectOffset_OutsideTheReadOffsetRange()
     {
-        var result = OffsetReadContext.Create(offset, 0, 1000);
+        // The range itself (±2939, boundaries included) is covered by ReadOffsetTests.
+        var result = OffsetReadContext.Create(ReadOffset.MaxSamples + 1, 0, 1000);
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Value.Code.Should().Be(ErrorCodes.InvalidReadOffset);
-        result.Error.Value.Message.Should().Contain("2939");
     }
 
     [Theory]
@@ -105,14 +99,5 @@ public class OffsetReadContextTests
 
         result.Value.LowerBoundLba.Should().Be(0);
         result.Value.UpperBoundLba.Should().Be(2000);
-    }
-
-    [Fact]
-    public void ForDisc_ShouldRejectOffset_OutsideRange()
-    {
-        var disc = Disc.Create(new[] { Track.Create(1, 0, 1000).Value }).Value;
-
-        OffsetReadContext.ForDisc(disc, 2940).Error!.Value.Code.Should().Be(ErrorCodes.InvalidReadOffset);
-        OffsetReadContext.ForDisc(disc, -2940).Error!.Value.Code.Should().Be(ErrorCodes.InvalidReadOffset);
     }
 }

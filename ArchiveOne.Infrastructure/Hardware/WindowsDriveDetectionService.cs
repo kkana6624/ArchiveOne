@@ -1,14 +1,33 @@
 using ArchiveOne.Application.Interfaces;
 using ArchiveOne.Domain.Common;
 using ArchiveOne.Domain.Entities;
+using Microsoft.Extensions.Logging;
 
 namespace ArchiveOne.Infrastructure.Hardware;
 
 /// <summary>
-/// Drive detection service using System.IO.DriveInfo.
+/// Drive detection service using System.IO.DriveInfo, with the drive model read through
+/// IOCTL_STORAGE_QUERY_PROPERTY.
 /// </summary>
 public sealed class WindowsDriveDetectionService : IDriveDetectionService
 {
+    private readonly Func<string, Result<DriveModel>> _queryModel;
+    private readonly ILogger? _logger;
+
+    /// <summary>Creates the service.</summary>
+    /// <param name="logger">Optional logger; a drive whose model cannot be read is logged as a warning.</param>
+    public WindowsDriveDetectionService(ILogger<WindowsDriveDetectionService>? logger = null)
+        : this(StorageDeviceQuery.QueryModel, logger)
+    {
+    }
+
+    /// <summary>Creates the service with a replaceable model query, for tests.</summary>
+    internal WindowsDriveDetectionService(Func<string, Result<DriveModel>> queryModel, ILogger? logger)
+    {
+        _queryModel = queryModel;
+        _logger = logger;
+    }
+
     public async Task<Result<IReadOnlyList<CdDriveInfo>>> GetAvailableDrivesAsync(
         CancellationToken cancellationToken = default)
     {
@@ -26,7 +45,7 @@ public sealed class WindowsDriveDetectionService : IDriveDetectionService
                     );
                 }
 
-                return Result<IReadOnlyList<CdDriveInfo>>.Success(drives);
+                return Result<IReadOnlyList<CdDriveInfo>>.Success(AddModels(drives));
             }
             catch (Exception ex)
             {
@@ -55,4 +74,31 @@ public sealed class WindowsDriveDetectionService : IDriveDetectionService
                 DisplayName: $"{d.Name.TrimEnd('\\')} - CD-ROM Drive"))
             .ToList()
             .AsReadOnly();
+
+    /// <summary>
+    /// Adds the model to each drive and names the drive after it. A drive whose model cannot
+    /// be read is kept without one (its per-drive settings, such as the read offset, cannot
+    /// be stored) and the reason is logged.
+    /// </summary>
+    internal IReadOnlyList<CdDriveInfo> AddModels(IReadOnlyList<CdDriveInfo> drives) =>
+        drives.Select(drive =>
+        {
+            Result<DriveModel> model;
+            try { model = _queryModel(drive.DevicePath); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+            { model = Result<DriveModel>.Failure(new Error(ErrorCodes.ReadError, ex.Message)); }
+
+            if (model.IsFailure)
+            {
+                _logger?.LogWarning("Could not read the model of drive {DevicePath}: {Message}",
+                    drive.DevicePath, model.Error!.Value.Message);
+                return drive;
+            }
+
+            return drive with
+            {
+                DisplayName = $"{drive.DriveLetter}: - {model.Value.Key}",
+                Model = model.Value
+            };
+        }).ToList().AsReadOnly();
 }

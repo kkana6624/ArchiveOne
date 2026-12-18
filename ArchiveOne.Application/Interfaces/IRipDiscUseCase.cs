@@ -24,6 +24,11 @@ public interface IRipDiscUseCase
     /// reads (ADR 003 section 3.3). When null, the tracks are read exactly over their TOC
     /// ranges with offset 0 (<see cref="OffsetReadContext.None"/>).
     /// </param>
+    /// <param name="readOffset">
+    /// The drive read offset, or null when it is not set for the drive. Not set is read with
+    /// offset 0, but stays distinct from 0: such a rip is not verified with AccurateRip
+    /// (ADR 003 section 2.3). A non-zero offset requires <paramref name="disc"/>.
+    /// </param>
     /// <returns>Result of the operation.</returns>
     Task<Result> ExecuteAsync(
         CdDriveInfo driveInfo,
@@ -33,5 +38,6 @@ public interface IRipDiscUseCase
         IProgress<(int TrackNumber, PipelineProgress Progress)>? progress,
         CancellationToken ct,
         IReadOnlyDictionary<int, TrackMetadata>? metadata = null,
-        Disc? disc = null);
+        Disc? disc = null,
+        ReadOffset? readOffset = null);
 }

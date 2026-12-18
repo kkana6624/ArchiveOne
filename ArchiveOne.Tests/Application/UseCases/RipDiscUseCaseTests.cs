@@ -159,6 +159,73 @@ public sealed class RipDiscUseCaseTests
         audioReads.Max(r => r.Start + r.Count).Should().Be(500);
     }
 
+    /// <summary>Rips track 2 of a three-track disc and returns the audio sectors read (cache-defeat reads left out).</summary>
+    private async Task<(Result Result, (int Start, int End) Range)> RipMiddleTrackAsync(ReadOffset? readOffset, bool withDisc = true)
+    {
+        var disc = Disc.Create(new[]
+        {
+            Track.Create(1, 0, 100).Value,
+            Track.Create(2, 100, 200).Value,
+            Track.Create(3, 200, 300).Value,
+        }).Value;
+        var requested = new ConcurrentQueue<(int Start, int Count)>();
+        _drive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(x =>
+            {
+                requested.Enqueue((x.ArgAt<int>(0), x.ArgAt<int>(1)));
+                return Result<byte[]>.Success(new byte[x.ArgAt<int>(1) * CdAudio.BytesPerRawSector]);
+            });
+
+        var result = await _useCase.ExecuteAsync(DriveInfo, [disc.Tracks[1]], WavSettings(), OutputDir, null,
+            CancellationToken.None, disc: withDisc ? disc : null, readOffset: readOffset);
+
+        // Cache-defeat reads go 10000 sectors past the chunk; leave them out.
+        var audioReads = requested.Where(r => r.Start < 10000).ToList();
+        return (result, audioReads.Count == 0 ? (0, 0)
+            : (audioReads.Min(r => r.Start), audioReads.Max(r => r.Start + r.Count)));
+    }
+
+    [Theory]
+    [InlineData(588, 101, 201)]   // +1 sector: read one sector later
+    [InlineData(-588, 99, 199)]   // -1 sector: read one sector earlier
+    [InlineData(30, 100, 201)]    // not a whole sector: the next sector is needed for the tail
+    [InlineData(-30, 99, 200)]
+    public async Task ExecuteAsync_ShouldReadTheSectorsShiftedByTheConfiguredOffset(int samples, int start, int end)
+    {
+        var (result, range) = await RipMiddleTrackAsync(ReadOffset.Create(samples).Value);
+
+        result.IsSuccess.Should().BeTrue(result.Error?.Message);
+        range.Should().Be((start, end));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldReadAnOffsetThatIsNotSetAsZero()
+    {
+        var (result, range) = await RipMiddleTrackAsync(readOffset: null);
+
+        result.IsSuccess.Should().BeTrue(result.Error?.Message);
+        range.Should().Be((100, 200));
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldFail_WhenANonZeroOffsetIsGivenWithoutTheDisc()
+    {
+        var (result, range) = await RipMiddleTrackAsync(ReadOffset.Create(30).Value, withDisc: false);
+
+        result.IsFailure.Should().BeTrue();
+        result.Error!.Value.Code.Should().Be(ErrorCodes.InvalidOperation);
+        range.Should().Be((0, 0), "nothing is read");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldReadTheTocRange_WhenOffsetZeroIsGivenWithoutTheDisc()
+    {
+        var (result, range) = await RipMiddleTrackAsync(ReadOffset.Create(0).Value, withDisc: false);
+
+        result.IsSuccess.Should().BeTrue(result.Error?.Message);
+        range.Should().Be((100, 200));
+    }
+
     [Fact]
     public async Task ExecuteAsync_ShouldFail_WhenNoTracks()
     {

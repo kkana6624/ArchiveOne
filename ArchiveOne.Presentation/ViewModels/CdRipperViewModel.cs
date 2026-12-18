@@ -176,8 +176,10 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
             var settings = encoders.Select(c => new EncoderSettings(c.EncoderName, c.FileExtension, c.Mp3Bitrate,
                 c.FlacCompressionLevel, c.FlacVerifyEncoding, c.Mp3Mode, c.Mp3VbrQuality)).ToArray();
             var metadata = tracks.Where(t => t.Metadata is not null).ToDictionary(t => t.TrackNumber, t => t.Metadata!);
+            // Null (not set) is read as 0 by the use case but kept distinct from 0 (ADR 003 section 2.3).
+            ReadOffset? readOffset = Settings.GetReadOffset(SelectedDrive) is { } samples ? ReadOffset.Create(samples).Value : null;
             var result = await _rip.ExecuteAsync(SelectedDrive, tracks.Select(t => t.Track), settings, output,
-                progress, _operation!.Token, metadata, LoadedDisc);
+                progress, _operation!.Token, metadata, LoadedDisc, readOffset);
             if (result.IsSuccess)
             {
                 foreach (var track in tracks) track.MarkCompleted();

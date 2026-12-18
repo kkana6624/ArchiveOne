@@ -9,7 +9,18 @@ public sealed partial class SettingsView : UserControl
     public SettingsViewModel ViewModel { get; }
     private readonly Window _owner;
     public SettingsView(SettingsViewModel viewModel, Window owner)
-    { ViewModel = viewModel; _owner = owner; InitializeComponent(); }
+    { ViewModel = viewModel; _owner = owner; InitializeComponent(); Loaded += OnLoaded; }
+
+    /// <summary>Lists the drives for the drive offset section the first time they are needed.</summary>
+    private async void OnLoaded(object sender, RoutedEventArgs args)
+    {
+        try
+        {
+            if (ViewModel.OffsetDrives.Count == 0 && ViewModel.DetectDrivesCommand.CanExecute(null))
+                await ViewModel.DetectDrivesCommand.ExecuteAsync(null);
+        }
+        catch (Exception ex) { ViewModel.StatusMessage = UiText.Get("ReadOffsetDetectError", ex.Message); }
+    }
     public static Visibility Visible(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
     private async void OnBrowseClick(object sender, RoutedEventArgs args)
