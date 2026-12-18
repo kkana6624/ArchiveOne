@@ -26,8 +26,7 @@ public sealed class Phase7IntegrationTests
 
     #region Test 1: WAV + FLAC Dual Encoding
 
-    // [Fact]
-    [Fact(Skip = "Manual test - requires physical CD drive with audio CD")]
+    [ManualFact]
     public async Task Test1_WavAndFlac_ShouldCreateBothFiles()
     {
         _output.WriteLine("=== Test 1: WAV + FLAC Dual Encoding ===");
@@ -103,7 +102,7 @@ public sealed class Phase7IntegrationTests
 
     #region Test 2: WAV + FLAC + MP3 Triple Encoding
 
-    [Fact(Skip = "Manual test - requires physical CD drive with audio CD")]
+    [ManualFact]
     public async Task Test2_WavFlacMp3_ShouldCreateAllThreeFiles()
     {
         _output.WriteLine("=== Test 2: WAV + FLAC + MP3 Triple Encoding ===");
@@ -176,8 +175,7 @@ public sealed class Phase7IntegrationTests
 
     #region Test 3: FLAC Compression Levels
 
-    // [Fact]
-    [Fact(Skip = "Manual test - requires physical CD drive with audio CD")]
+    [ManualFact]
     public async Task Test3_FlacCompressionLevels_ShouldAffectFileSize()
     {
         _output.WriteLine("=== Test 3: FLAC Compression Levels ===");
@@ -255,8 +253,7 @@ public sealed class Phase7IntegrationTests
 
     #region Test 4: Progress Reporting with Multiple Encoders
 
-    // [Fact]
-    [Fact(Skip = "Manual test - requires physical CD drive with audio CD")]
+    [ManualFact]
     public async Task Test4_MultipleEncoders_ShouldReportProgressAccurately()
     {
         _output.WriteLine("=== Test 4: Progress Reporting with Multiple Encoders ===");

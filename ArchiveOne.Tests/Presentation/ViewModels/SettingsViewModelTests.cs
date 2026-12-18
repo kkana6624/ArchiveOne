@@ -43,10 +43,10 @@ public sealed class SettingsViewModelTests
     }
 
     [Theory]
-    [InlineData(Mp3EncodingMode.CBR, 192, 2, false)]
-    [InlineData(Mp3EncodingMode.ABR, 256, 2, true)]
-    [InlineData(Mp3EncodingMode.VBR, 128, 5, false)]
-    public async Task SavedMp3SettingsSurviveARoundTrip(Mp3EncodingMode mode, int bitrate, int vbrQuality, bool usePreset)
+    [InlineData(Mp3EncodingMode.CBR, 192, 2)]
+    [InlineData(Mp3EncodingMode.ABR, 256, 2)]
+    [InlineData(Mp3EncodingMode.VBR, 128, 5)]
+    public async Task SavedMp3SettingsSurviveARoundTrip(Mp3EncodingMode mode, int bitrate, int vbrQuality)
     {
         // Arrange: the mode is set first, as the UI does; its defaults are then overridden
         var mp3 = _settings.EncoderConfigs.Single(e => e.EncoderName == "MP3");
@@ -54,7 +54,6 @@ public sealed class SettingsViewModelTests
         mp3.Mp3Mode = mode;
         mp3.Mp3Bitrate = bitrate;
         mp3.Mp3VbrQuality = vbrQuality;
-        mp3.Mp3UsePreset = usePreset;
 
         // Act
         var restored = (await SaveAndRestoreAsync()).EncoderConfigs.Single(e => e.EncoderName == "MP3");
@@ -64,7 +63,6 @@ public sealed class SettingsViewModelTests
         restored.Mp3Mode.Should().Be(mode);
         restored.Mp3Bitrate.Should().Be(bitrate);
         restored.Mp3VbrQuality.Should().Be(vbrQuality);
-        restored.Mp3UsePreset.Should().Be(usePreset);
     }
 
     [Fact]

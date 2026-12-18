@@ -18,8 +18,7 @@ public sealed class Step31IntegrationTests
         _output = output;
     }
 
-    [Fact]
-    // [Fact(Skip = "Manual test - requires physical CD drive with audio disc")]
+    [ManualFact]
     public async Task ReadSectorsAsync_ShouldReadSingleSector()
     {
         _output.WriteLine("=== Step 3.1 Integration Test: Read Single Sector ===");
@@ -29,11 +28,8 @@ public sealed class Step31IntegrationTests
         var detectionService = new WindowsDriveDetectionService();
         var drivesResult = await detectionService.GetAvailableDrivesAsync();
 
-        if (drivesResult.IsFailure || drivesResult.Value.Count == 0)
-        {
-            _output.WriteLine("? No CD-ROM drives found");
-            return;
-        }
+        drivesResult.IsSuccess.Should().BeTrue(drivesResult.Error?.Message);
+        drivesResult.Value.Should().NotBeEmpty("a CD drive is required");
 
         var firstDrive = drivesResult.Value.First();
         _output.WriteLine($"Testing drive: {firstDrive}");
@@ -42,22 +38,14 @@ public sealed class Step31IntegrationTests
 
         // Check disc presence
         var hasDisc = await adapter.IsDiscPresentAsync();
-        if (!hasDisc)
-        {
-            _output.WriteLine("? No disc in drive. Please insert an audio CD.");
-            return;
-        }
+        hasDisc.Should().BeTrue("an audio CD must be in the drive");
 
         _output.WriteLine("? Disc detected");
         _output.WriteLine("");
 
         // Read TOC to get first track
         var tocResult = await adapter.ReadTocAsync();
-        if (tocResult.IsFailure)
-        {
-            _output.WriteLine($"? Failed to read TOC: {tocResult.Error!.Value.Message}");
-            return;
-        }
+        tocResult.IsSuccess.Should().BeTrue(tocResult.Error?.Message);
 
         var disc = tocResult.Value;
         var firstTrack = disc.Tracks.First(t => t.IsAudioTrack);
@@ -69,31 +57,23 @@ public sealed class Step31IntegrationTests
         var result = await adapter.ReadSectorsAsync(firstTrack.StartFrame, 1);
 
         // Assert
-        if (result.IsSuccess)
-        {
-            _output.WriteLine($"? Successfully read 1 sector");
-            _output.WriteLine($"   Data length: {result.Value.Length} bytes");
-            _output.WriteLine($"   Expected: 2352 bytes (CD-DA raw sector)");
+        result.IsSuccess.Should().BeTrue(result.Error?.Message);
+        _output.WriteLine($"? Successfully read 1 sector");
+        _output.WriteLine($"   Data length: {result.Value.Length} bytes");
+        _output.WriteLine($"   Expected: 2352 bytes (CD-DA raw sector)");
 
-            result.Value.Length.Should().Be(2352, "CD-DA sector should be 2352 bytes");
-            result.Value.Should().NotBeEmpty();
+        result.Value.Length.Should().Be(2352, "CD-DA sector should be 2352 bytes");
+        result.Value.Should().NotBeEmpty();
 
-            // Display first 32 bytes as hex
-            var preview = result.Value.Take(32).ToArray();
-            var hex = BitConverter.ToString(preview).Replace("-", " ");
-            _output.WriteLine($"   First 32 bytes: {hex}");
-            _output.WriteLine("");
-            _output.WriteLine("? Step 3.1 Test Complete: Single sector read successful");
-        }
-        else
-        {
-            _output.WriteLine($"? Failed to read sector: {result.Error!.Value.Message}");
-            _output.WriteLine($"   Error code: {result.Error!.Value.Code}");
-        }
+        // Display first 32 bytes as hex
+        var preview = result.Value.Take(32).ToArray();
+        var hex = BitConverter.ToString(preview).Replace("-", " ");
+        _output.WriteLine($"   First 32 bytes: {hex}");
+        _output.WriteLine("");
+        _output.WriteLine("? Step 3.1 Test Complete: Single sector read successful");
     }
 
-    [Fact]
-    // [Fact(Skip = "Manual test - requires physical CD drive with audio disc")]
+    [ManualFact]
     public async Task ReadSectorsAsync_ShouldReadMultipleSectors()
     {
         _output.WriteLine("=== Step 3.1 Integration Test: Read Multiple Sectors ===");
@@ -103,28 +83,17 @@ public sealed class Step31IntegrationTests
         var detectionService = new WindowsDriveDetectionService();
         var drivesResult = await detectionService.GetAvailableDrivesAsync();
 
-        if (drivesResult.IsFailure || drivesResult.Value.Count == 0)
-        {
-            _output.WriteLine("? No CD-ROM drives found");
-            return;
-        }
+        drivesResult.IsSuccess.Should().BeTrue(drivesResult.Error?.Message);
+        drivesResult.Value.Should().NotBeEmpty("a CD drive is required");
 
         var firstDrive = drivesResult.Value.First();
         using var adapter = new WindowsCdDriveAdapter(firstDrive);
 
         var hasDisc = await adapter.IsDiscPresentAsync();
-        if (!hasDisc)
-        {
-            _output.WriteLine("? No disc in drive");
-            return;
-        }
+        hasDisc.Should().BeTrue("an audio CD must be in the drive");
 
         var tocResult = await adapter.ReadTocAsync();
-        if (tocResult.IsFailure)
-        {
-            _output.WriteLine($"? Failed to read TOC");
-            return;
-        }
+        tocResult.IsSuccess.Should().BeTrue(tocResult.Error?.Message);
 
         var firstTrack = tocResult.Value.Tracks.First(t => t.IsAudioTrack);
         _output.WriteLine($"Reading 10 sectors from Track {firstTrack.Number}...");
@@ -133,26 +102,19 @@ public sealed class Step31IntegrationTests
         var result = await adapter.ReadSectorsAsync(firstTrack.StartFrame, 10);
 
         // Assert
-        if (result.IsSuccess)
-        {
-            _output.WriteLine($"? Successfully read 10 sectors");
-            _output.WriteLine($"   Data length: {result.Value.Length} bytes");
-            _output.WriteLine($"   Expected: 23,520 bytes (10 * 2352)");
+        result.IsSuccess.Should().BeTrue(result.Error?.Message);
+        _output.WriteLine($"? Successfully read 10 sectors");
+        _output.WriteLine($"   Data length: {result.Value.Length} bytes");
+        _output.WriteLine($"   Expected: 23,520 bytes (10 * 2352)");
 
-            result.Value.Length.Should().Be(23520, "10 sectors should be 23,520 bytes");
-            result.Value.Should().NotBeEmpty();
+        result.Value.Length.Should().Be(23520, "10 sectors should be 23,520 bytes");
+        result.Value.Should().NotBeEmpty();
 
-            _output.WriteLine("");
-            _output.WriteLine("? Step 3.1 Test Complete: Multiple sector read successful");
-        }
-        else
-        {
-            _output.WriteLine($"? Failed to read sectors: {result.Error!.Value.Message}");
-        }
+        _output.WriteLine("");
+        _output.WriteLine("? Step 3.1 Test Complete: Multiple sector read successful");
     }
 
-    [Fact]
-    // [Fact(Skip = "Manual test - requires physical CD drive with audio disc")]
+    [ManualFact]
     public async Task ReadSectorsAsync_ShouldReadLargeBulk()
     {
         _output.WriteLine("=== Step 3.1 Integration Test: Read Large Bulk (128 sectors) ===");
@@ -162,28 +124,17 @@ public sealed class Step31IntegrationTests
         var detectionService = new WindowsDriveDetectionService();
         var drivesResult = await detectionService.GetAvailableDrivesAsync();
 
-        if (drivesResult.IsFailure || drivesResult.Value.Count == 0)
-        {
-            _output.WriteLine("? No CD-ROM drives found");
-            return;
-        }
+        drivesResult.IsSuccess.Should().BeTrue(drivesResult.Error?.Message);
+        drivesResult.Value.Should().NotBeEmpty("a CD drive is required");
 
         var firstDrive = drivesResult.Value.First();
         using var adapter = new WindowsCdDriveAdapter(firstDrive);
 
         var hasDisc = await adapter.IsDiscPresentAsync();
-        if (!hasDisc)
-        {
-            _output.WriteLine("? No disc in drive");
-            return;
-        }
+        hasDisc.Should().BeTrue("an audio CD must be in the drive");
 
         var tocResult = await adapter.ReadTocAsync();
-        if (tocResult.IsFailure)
-        {
-            _output.WriteLine($"? Failed to read TOC");
-            return;
-        }
+        tocResult.IsSuccess.Should().BeTrue(tocResult.Error?.Message);
 
         var firstTrack = tocResult.Value.Tracks.First(t => t.IsAudioTrack);
         _output.WriteLine($"Reading 128 sectors from Track {firstTrack.Number}...");
@@ -194,23 +145,17 @@ public sealed class Step31IntegrationTests
         var elapsed = DateTime.Now - startTime;
 
         // Assert
-        if (result.IsSuccess)
-        {
-            _output.WriteLine($"? Successfully read 128 sectors");
-            _output.WriteLine($"   Data length: {result.Value.Length} bytes");
-            _output.WriteLine($"   Expected: 301,056 bytes (128 * 2352)");
-            _output.WriteLine($"   Time elapsed: {elapsed.TotalMilliseconds:F2} ms");
-            _output.WriteLine($"   Speed: {result.Value.Length / 1024.0 / elapsed.TotalSeconds:F2} KB/s");
+        result.IsSuccess.Should().BeTrue(result.Error?.Message);
+        _output.WriteLine($"? Successfully read 128 sectors");
+        _output.WriteLine($"   Data length: {result.Value.Length} bytes");
+        _output.WriteLine($"   Expected: 301,056 bytes (128 * 2352)");
+        _output.WriteLine($"   Time elapsed: {elapsed.TotalMilliseconds:F2} ms");
+        _output.WriteLine($"   Speed: {result.Value.Length / 1024.0 / elapsed.TotalSeconds:F2} KB/s");
 
-            result.Value.Length.Should().Be(301056, "128 sectors should be 301,056 bytes");
-            result.Value.Should().NotBeEmpty();
+        result.Value.Length.Should().Be(301056, "128 sectors should be 301,056 bytes");
+        result.Value.Should().NotBeEmpty();
 
-            _output.WriteLine("");
-            _output.WriteLine("? Step 3.1 Test Complete: Bulk read successful");
-        }
-        else
-        {
-            _output.WriteLine($"? Failed to read sectors: {result.Error!.Value.Message}");
-        }
+        _output.WriteLine("");
+        _output.WriteLine("? Step 3.1 Test Complete: Bulk read successful");
     }
 }

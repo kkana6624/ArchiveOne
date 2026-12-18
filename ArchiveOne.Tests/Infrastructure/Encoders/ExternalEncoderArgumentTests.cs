@@ -8,8 +8,7 @@ using ArchiveOne.Infrastructure.Encoders;
 namespace ArchiveOne.Tests.Infrastructure.Encoders;
 
 /// <summary>
-/// Pins the command lines passed to lame.exe / flac.exe, for both the one-shot
-/// <see cref="IEncoder.EncodeAsync"/> path and the streaming path.
+/// Pins the command lines passed to lame.exe / flac.exe by the streaming path.
 /// Uses ArchiveOne.Tests.FakeEncoder.exe with "recordArgs=true", which writes its
 /// raw command line to "&lt;output&gt;.args". These tests only run on Windows.
 /// </summary>
@@ -24,25 +23,24 @@ public sealed class ExternalEncoderArgumentTests : IDisposable
 
     public void Dispose() => _directory.Dispose();
 
-    public static TheoryData<string, Mp3EncodingMode, int, int, bool, string> Mp3Cases => new()
+    public static TheoryData<string, Mp3EncodingMode, int, int, string> Mp3Cases => new()
     {
-        { "cbr-preset", Mp3EncodingMode.CBR, 320, 2, true, "--preset standard -b 320 --cbr --silent - \"{0}\"" },
-        { "cbr", Mp3EncodingMode.CBR, 192, 2, false, "-b 192 --cbr --silent - \"{0}\"" },
-        { "vbr", Mp3EncodingMode.VBR, 320, 4, false, "-V 4 --silent - \"{0}\"" },
-        { "abr-preset", Mp3EncodingMode.ABR, 256, 2, true, "--preset standard --abr 256 --silent - \"{0}\"" }
+        { "cbr320", Mp3EncodingMode.CBR, 320, 2, "-b 320 --cbr --silent - \"{0}\"" },
+        { "cbr192", Mp3EncodingMode.CBR, 192, 2, "-b 192 --cbr --silent - \"{0}\"" },
+        { "vbr", Mp3EncodingMode.VBR, 320, 4, "-V 4 --silent - \"{0}\"" },
+        { "abr", Mp3EncodingMode.ABR, 256, 2, "--abr 256 --silent - \"{0}\"" }
     };
 
     [WindowsTheory]
     [MemberData(nameof(Mp3Cases))]
-    public async Task Mp3_EncodeAndStream_ShouldPassTheSameLameArguments(
-        string name, Mp3EncodingMode mode, int bitrate, int vbrQuality, bool usePreset, string expectedTail)
+    public async Task Mp3_Stream_ShouldPassLameArguments(
+        string name, Mp3EncodingMode mode, int bitrate, int vbrQuality, string expectedTail)
     {
         var options = new Mp3EncoderOptions
         {
             Mode = mode,
             Bitrate = bitrate,
-            VbrQuality = vbrQuality,
-            UsePreset = usePreset
+            VbrQuality = vbrQuality
         };
         var encoder = new Mp3Encoder(NullLogger<Mp3Encoder>.Instance, options, EncoderTestHelpers.FakeEncoderPath);
 
@@ -57,7 +55,7 @@ public sealed class ExternalEncoderArgumentTests : IDisposable
 
     [WindowsTheory]
     [MemberData(nameof(FlacCases))]
-    public async Task Flac_EncodeAndStream_ShouldPassTheSameFlacArguments(
+    public async Task Flac_Stream_ShouldPassFlacArguments(
         string name, int compressionLevel, bool verify, string expectedTail)
     {
         var options = new FlacEncoderOptions { CompressionLevel = compressionLevel, VerifyEncoding = verify };
@@ -70,12 +68,8 @@ public sealed class ExternalEncoderArgumentTests : IDisposable
     {
         var pcm = new byte[4 * 1024];
 
-        var encodePath = CreateOutputPath(encoder, name + "-encode");
-        var encode = await encoder.EncodeAsync(pcm, encodePath, AudioFormat.CdAudio).WaitAsync(Timeout);
-        encode.IsSuccess.Should().BeTrue(encode.Error?.Message);
-
-        var streamPath = CreateOutputPath(encoder, name + "-stream");
-        var begin = await encoder.BeginStreamAsync(streamPath, AudioFormat.CdAudio, pcm.Length).WaitAsync(Timeout);
+        var outputPath = CreateOutputPath(encoder, name);
+        var begin = await encoder.BeginStreamAsync(outputPath, AudioFormat.CdAudio, pcm.Length).WaitAsync(Timeout);
         begin.IsSuccess.Should().BeTrue(begin.Error?.Message);
         await using (var stream = begin.Value)
         {
@@ -84,8 +78,7 @@ public sealed class ExternalEncoderArgumentTests : IDisposable
             complete.IsSuccess.Should().BeTrue(complete.Error?.Message);
         }
 
-        ReadArguments(encodePath).Should().EndWith(" " + string.Format(expectedFormat, encodePath));
-        ReadArguments(streamPath).Should().EndWith(" " + string.Format(expectedFormat, streamPath));
+        ReadArguments(outputPath).Should().EndWith(" " + string.Format(expectedFormat, outputPath));
     }
 
     private string CreateOutputPath(IEncoder encoder, string name)

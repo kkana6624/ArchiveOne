@@ -25,63 +25,6 @@ public sealed class WavEncoder : IEncoder
     public string FileExtension => ".wav";
 
     /// <inheritdoc/>
-    public async Task<Result> EncodeAsync(
-        byte[] audioData,
-        string outputPath,
-        AudioFormat format,
-        IProgress<EncodingProgress>? progress = null,
-        CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            _logger.LogInformation("Starting WAV encoding to: {OutputPath}", outputPath);
-
-            // Ensure directory exists
-            var directory = Path.GetDirectoryName(outputPath);
-            if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            await using var fileStream = new FileStream(
-                outputPath,
-                FileMode.Create,
-                FileAccess.Write,
-                FileShare.None,
-                bufferSize: 81920, // 80KB buffer
-                useAsync: true);
-
-            // Write WAV header
-            var header = WavHeader.Create(format, audioData.Length);
-            await fileStream.WriteAsync(header, cancellationToken);
-
-            // Write audio data
-            await fileStream.WriteAsync(audioData, cancellationToken);
-
-            // Report completion
-            progress?.Report(new EncodingProgress
-            {
-                EncoderName = EncoderName,
-                ProcessedBytes = audioData.Length,
-                TotalBytes = audioData.Length,
-                IsComplete = true
-            });
-
-            _logger.LogInformation("WAV encoding completed: {OutputPath} ({Bytes} bytes)",
-                outputPath, audioData.Length);
-
-            return Result.Success();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "WAV encoding failed: {OutputPath}", outputPath);
-            return Result.Failure(new Error(
-                ErrorCodes.EncodingError,
-                $"WAV encoding failed: {ex.Message}"));
-        }
-    }
-
-    /// <inheritdoc/>
     public async Task<Result<IEncoderStream>> BeginStreamAsync(
         string outputPath,
         AudioFormat format,

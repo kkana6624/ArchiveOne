@@ -243,9 +243,6 @@
   <data xml:space="preserve" name="SettingsViewText14.Header">
     <value>VBR品質（0が最高品質）</value>
   </data>
-  <data xml:space="preserve" name="SettingsViewText15.Content">
-    <value>LAMEプリセットを使用</value>
-  </data>
   <data xml:space="preserve" name="SettingsViewText16.Content">
     <value>設定を保存</value>
   </data>

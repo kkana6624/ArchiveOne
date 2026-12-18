@@ -7,7 +7,7 @@ namespace ArchiveOne.Tests.Presentation.ViewModels;
 public sealed class EncoderConfigViewModelTests
 {
     [Fact]
-    public void Mp3ConfigStartsDisabledAsCbr320WithPreset()
+    public void Mp3ConfigStartsDisabledAsCbr320()
     {
         var mp3 = EncoderConfigViewModel.CreateMp3Config();
 
@@ -19,7 +19,6 @@ public sealed class EncoderConfigViewModelTests
         mp3.IsCbrMode.Should().BeTrue();
         mp3.Mp3Bitrate.Should().Be(320);
         mp3.Mp3VbrQuality.Should().Be(2);
-        mp3.Mp3UsePreset.Should().BeTrue();
     }
 
     [Fact]
