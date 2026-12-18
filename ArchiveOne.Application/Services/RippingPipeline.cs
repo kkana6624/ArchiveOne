@@ -30,12 +30,14 @@ public sealed class RippingPipeline
     /// </summary>
     /// <param name="track">The audio track to rip.</param>
     /// <param name="outputPaths">The encoders to use, each with its output file path.</param>
+    /// <param name="readContext">The read offset and readable bounds passed to the ripper.</param>
     /// <param name="progress">Receives combined ripping and encoding progress.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Success, or the first error from ripping or any encoder.</returns>
     public async Task<Result> RipAndEncodeTrackAsync(
         Track track,
         IReadOnlyDictionary<IEncoder, string> outputPaths,
+        OffsetReadContext readContext,
         IProgress<PipelineProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
@@ -115,6 +117,7 @@ public sealed class RippingPipeline
                 // Start producer task (ripping) - writes to ALL channels
                 var producerTask = RunStageAsync(ProduceBroadcastAsync(
                     track,
+                    readContext,
                     channels.Select(c => c.Writer).ToList(),
                     progressAggregator,
                     pipelineCancellation.Token));
@@ -201,6 +204,7 @@ public sealed class RippingPipeline
     /// </summary>
     private async Task<Result> ProduceBroadcastAsync(
         Track track,
+        OffsetReadContext readContext,
         List<ChannelWriter<ReadOnlyMemory<byte>>> writers,
         ProgressAggregator progressAggregator,
         CancellationToken cancellationToken)
@@ -216,6 +220,7 @@ public sealed class RippingPipeline
             // Stream audio data from CD
             await foreach (var chunk in _ripper.StreamTrackSecurelyAsync(
                 track,
+                readContext,
                 rippingProgress,
                 cancellationToken))
             {

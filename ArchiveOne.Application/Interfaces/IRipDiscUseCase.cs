@@ -18,6 +18,12 @@ public interface IRipDiscUseCase
     /// <param name="outputDirectory">Output directory path.</param>
     /// <param name="progress">Progress reporter.</param>
     /// <param name="ct">Cancellation token.</param>
+    /// <param name="metadata">Tags to write, by track number.</param>
+    /// <param name="disc">
+    /// The whole disc the tracks belong to. It gives the readable bounds of offset-corrected
+    /// reads (ADR 003 section 3.3). When null, the tracks are read exactly over their TOC
+    /// ranges with offset 0 (<see cref="OffsetReadContext.None"/>).
+    /// </param>
     /// <returns>Result of the operation.</returns>
     Task<Result> ExecuteAsync(
         CdDriveInfo driveInfo,
@@ -26,5 +32,6 @@ public interface IRipDiscUseCase
         string outputDirectory,
         IProgress<(int TrackNumber, PipelineProgress Progress)>? progress,
         CancellationToken ct,
-        IReadOnlyDictionary<int, TrackMetadata>? metadata = null);
+        IReadOnlyDictionary<int, TrackMetadata>? metadata = null,
+        Disc? disc = null);
 }

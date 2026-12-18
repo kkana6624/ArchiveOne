@@ -131,6 +131,35 @@ public sealed class RipDiscUseCaseTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_ShouldReadExactlyTheTocRange_WhenDiscIsGivenWithOffsetZero()
+    {
+        // Arrange: HTOA disc; offset 0 must not read before track 1 or past the lead-out
+        var disc = Disc.Create(new[]
+        {
+            Track.Create(1, 300, 400).Value,
+            Track.Create(2, 400, 500).Value,
+        }).Value;
+        var requested = new ConcurrentQueue<(int Start, int Count)>();
+        _drive.ReadSectorsAsync(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(x =>
+            {
+                requested.Enqueue((x.ArgAt<int>(0), x.ArgAt<int>(1)));
+                return Result<byte[]>.Success(new byte[x.ArgAt<int>(1) * CdAudio.BytesPerRawSector]);
+            });
+
+        // Act
+        var result = await _useCase.ExecuteAsync(DriveInfo, disc.Tracks, WavSettings(), OutputDir, null,
+            CancellationToken.None, disc: disc);
+
+        // Assert
+        result.IsSuccess.Should().BeTrue(result.Error?.Message);
+        // Cache-defeat reads go 10000 sectors past the chunk; leave them out.
+        var audioReads = requested.Where(r => r.Start < 10000).ToList();
+        audioReads.Min(r => r.Start).Should().Be(300);
+        audioReads.Max(r => r.Start + r.Count).Should().Be(500);
+    }
+
+    [Fact]
     public async Task ExecuteAsync_ShouldFail_WhenNoTracks()
     {
         var result = await _useCase.ExecuteAsync(

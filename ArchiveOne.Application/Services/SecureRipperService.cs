@@ -25,9 +25,12 @@ public sealed class SecureRipperService : ISecureRipperService
     /// <inheritdoc/>
     public async IAsyncEnumerable<ReadOnlyMemory<byte>> StreamTrackSecurelyAsync(
         Track track,
+        OffsetReadContext readContext,
         IProgress<RippingProgress>? progress = null,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(readContext);
+
         var validation = ValidateTrack(track);
         if (validation.IsFailure)
         {
@@ -35,11 +38,23 @@ public sealed class SecureRipperService : ISecureRipperService
             throw new InvalidOperationException(validation.Error.Value.Message);
         }
 
-        var totalSectors = validation.Value;
+        var planResult = TrackReadPlan.Create(track, readContext);
+        if (planResult.IsFailure)
+        {
+            _logger.LogError("{Error}", planResult.Error!.Value.Message);
+            throw new SecureRipException(planResult.Error.Value);
+        }
+
+        var plan = planResult.Value;
         var statistics = new RipStatistics();
 
+        // The offset shift (ADR 003 section 3.1): drop SkipBytes from the start of the shifted
+        // sectors and keep exactly the TOC length; the excess tail of the last sector is dropped.
+        int skipBytes = plan.SkipBytes;
+        long remainingBytes = plan.OutputBytes;
+
         await foreach (var chunk in ReadVerifiedChunksAsync(
-            track, totalSectors, progress, statistics, cancellationToken))
+            track, plan, readContext.ReadOffsetSamples, progress, statistics, cancellationToken))
         {
             if (chunk.IsFailure)
             {
@@ -47,25 +62,37 @@ public sealed class SecureRipperService : ISecureRipperService
                 throw new SecureRipException(chunk.Error!.Value);
             }
 
+            var data = chunk.Value;
+            int start = skipBytes;
+            skipBytes = 0;
+            int length = (int)Math.Min(data.Length - start, remainingBytes);
+            if (length <= 0)
+            {
+                continue;
+            }
+
+            remainingBytes -= length;
+            statistics.OutputBytes += length;
+
             // Yield the chunk immediately
-            yield return new ReadOnlyMemory<byte>(chunk.Value);
+            yield return new ReadOnlyMemory<byte>(data, start, length);
         }
 
         // Log completion
         _logger.LogInformation("Streaming rip completed for Track {TrackNumber}. " +
                               "Total sectors: {TotalSectors}, Total bytes: {TotalBytes}, " +
-                              "Errors: {ErrorCount}, Retries: {RetryCount}",
-            track.Number, statistics.ProcessedSectors, statistics.BytesRead,
-            statistics.ErrorCount, statistics.RetryCount);
+                              "Errors: {ErrorCount}, Retries: {RetryCount}, Zero-filled samples: {ZeroFilledSamples}",
+            track.Number, statistics.ProcessedSectors, statistics.OutputBytes,
+            statistics.ErrorCount, statistics.RetryCount, plan.ZeroFilledSamples);
 
-        // Verify total bytes
-        var expectedTotalBytes = totalSectors * CdAudio.BytesPerRawSector;
-        if (statistics.BytesRead != expectedTotalBytes)
+        // Verify the bytes read from the drive and the bytes yielded
+        var expectedReadBytes = (long)(plan.ReadEndSector - plan.ReadStartSector) * CdAudio.BytesPerRawSector;
+        if (statistics.BytesRead != expectedReadBytes || statistics.OutputBytes != plan.OutputBytes)
         {
             _logger.LogError("Total bytes mismatch: expected {Expected}, got {Actual}",
-                expectedTotalBytes, statistics.BytesRead);
+                plan.OutputBytes, statistics.OutputBytes);
             throw new SecureRipException(new Error(ErrorCodes.ReadError,
-                $"Incomplete audio read for Track {track.Number}: expected {expectedTotalBytes} bytes, got {statistics.BytesRead}"));
+                $"Incomplete audio read for Track {track.Number}: expected {plan.OutputBytes} bytes, got {statistics.OutputBytes}"));
         }
     }
 
@@ -93,19 +120,22 @@ public sealed class SecureRipperService : ISecureRipperService
     }
 
     /// <summary>
-    /// Reads a validated track chunk by chunk through the selected strategy, verifying
-    /// each chunk's size and reporting progress after each chunk has been consumed.
+    /// Produces the shifted sectors [FirstSector, EndSector) of the plan chunk by chunk.
+    /// Sectors inside the readable range are read through the selected strategy (verified and
+    /// size-checked as before, including sectors of the neighbouring tracks); sectors outside
+    /// it are never read and yield zeros (ADR 003 sections 3.2 and 3.3). A chunk never spans
+    /// a bound. Progress is reported after each chunk has been consumed.
     /// Yields the chunks in order; on the first error yields a single failure and stops.
     /// </summary>
     private async IAsyncEnumerable<Result<byte[]>> ReadVerifiedChunksAsync(
         Track track,
-        int totalSectors,
+        TrackReadPlan plan,
+        int readOffsetSamples,
         IProgress<RippingProgress>? progress,
         RipStatistics statistics,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var startSector = track.StartFrame;
-        var endSector = track.EndFrame;
+        var totalSectors = plan.EndSector - plan.FirstSector;
 
         var (strategy, supportsC2) = await SelectStrategyAsync(cancellationToken);
 
@@ -114,49 +144,73 @@ public sealed class SecureRipperService : ISecureRipperService
         _logger.LogInformation("Ripping strategy: {Strategy}", strategy.Name);
         _logger.LogInformation("Bulk sector count: {BulkCount}", _config.BulkSectorCount);
         _logger.LogInformation("Track sectors: {StartSector} to {EndSector} ({TotalSectors} sectors)",
-            startSector, endSector, totalSectors);
-        _logger.LogInformation("Expected total bytes: {TotalBytes} bytes", totalSectors * CdAudio.BytesPerRawSector);
+            track.StartFrame, track.EndFrame, track.EndFrame - track.StartFrame);
+        _logger.LogInformation("Read offset: {Offset} samples; physical sectors {FirstSector} to {EndSector}, " +
+                              "read {ReadStart} to {ReadEnd}, skip {SkipBytes} bytes",
+            readOffsetSamples, plan.FirstSector, plan.EndSector, plan.ReadStartSector, plan.ReadEndSector, plan.SkipBytes);
+        if (plan.ZeroFilledSamples > 0)
+        {
+            _logger.LogInformation("Track {TrackNumber}: {Leading} leading and {Trailing} trailing samples " +
+                                  "lie outside the readable bounds and are zero-filled",
+                track.Number, plan.LeadingZeroSamples, plan.TrailingZeroSamples);
+        }
+        _logger.LogInformation("Expected total bytes: {TotalBytes} bytes", plan.OutputBytes);
 
         // Report initial progress
         ReportProgress(progress, 0, totalSectors, 0, 0, supportsC2, strategy.Name);
 
-        // Process track in chunks
-        for (int sector = startSector; sector < endSector; sector += _config.BulkSectorCount)
+        // Process the shifted range in chunks
+        for (int sector = plan.FirstSector; sector < plan.EndSector;)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            int remainingSectors = Math.Min(_config.BulkSectorCount, endSector - sector);
+            bool readable = sector >= plan.ReadStartSector && sector < plan.ReadEndSector;
+            int segmentEnd = sector < plan.ReadStartSector
+                ? Math.Min(plan.ReadStartSector, plan.EndSector)
+                : readable ? plan.ReadEndSector : plan.EndSector;
+            int remainingSectors = Math.Min(_config.BulkSectorCount, segmentEnd - sector);
 
-            _logger.LogDebug("Reading sectors {Start}-{End} ({Count} sectors)",
-                sector, sector + remainingSectors - 1, remainingSectors);
-
-            // Delegate to strategy
-            var result = await strategy.ReadChunkAsync(sector, remainingSectors, cancellationToken);
-
-            if (result.IsFailure)
+            byte[] chunk;
+            if (readable)
             {
-                _logger.LogError("Failed to read sectors {StartSector}-{EndSector}: {Error}",
-                    sector, sector + remainingSectors - 1, result.Error!.Value.Message);
-                yield return Result<byte[]>.Failure(result.Error.Value);
-                yield break;
+                _logger.LogDebug("Reading sectors {Start}-{End} ({Count} sectors)",
+                    sector, sector + remainingSectors - 1, remainingSectors);
+
+                // Delegate to strategy
+                var result = await strategy.ReadChunkAsync(sector, remainingSectors, cancellationToken);
+
+                if (result.IsFailure)
+                {
+                    _logger.LogError("Failed to read sectors {StartSector}-{EndSector}: {Error}",
+                        sector, sector + remainingSectors - 1, result.Error!.Value.Message);
+                    yield return Result<byte[]>.Failure(result.Error.Value);
+                    yield break;
+                }
+
+                chunk = result.Value.Data;
+                statistics.RetryCount += result.Value.RetryCount;
+                statistics.ErrorCount += result.Value.ErrorCount;
+
+                // Verify chunk size: a short chunk would silently drop audio
+                var expectedChunkSize = remainingSectors * CdAudio.BytesPerRawSector;
+                if (chunk.Length != expectedChunkSize)
+                {
+                    _logger.LogError("Incomplete audio read at sector {Sector}: expected {Expected} bytes, got {Actual}",
+                        sector, expectedChunkSize, chunk.Length);
+                    yield return Result<byte[]>.Failure(new Error(ErrorCodes.ReadError,
+                        $"Incomplete audio read at sector {sector}: expected {expectedChunkSize} bytes, got {chunk.Length}"));
+                    yield break;
+                }
+
+                statistics.BytesRead += chunk.Length;
             }
-
-            var chunk = result.Value.Data;
-            statistics.RetryCount += result.Value.RetryCount;
-            statistics.ErrorCount += result.Value.ErrorCount;
-
-            // Verify chunk size: a short chunk would silently drop audio
-            var expectedChunkSize = remainingSectors * CdAudio.BytesPerRawSector;
-            if (chunk.Length != expectedChunkSize)
+            else
             {
-                _logger.LogError("Incomplete audio read at sector {Sector}: expected {Expected} bytes, got {Actual}",
-                    sector, expectedChunkSize, chunk.Length);
-                yield return Result<byte[]>.Failure(new Error(ErrorCodes.ReadError,
-                    $"Incomplete audio read at sector {sector}: expected {expectedChunkSize} bytes, got {chunk.Length}"));
-                yield break;
+                // Outside the readable bounds: never read, the samples are zero
+                _logger.LogDebug("Zero-filling sectors {Start}-{End} outside the readable bounds",
+                    sector, sector + remainingSectors - 1);
+                chunk = new byte[remainingSectors * CdAudio.BytesPerRawSector];
             }
-
-            statistics.BytesRead += chunk.Length;
 
             yield return Result<byte[]>.Success(chunk);
 
@@ -166,10 +220,13 @@ public sealed class SecureRipperService : ISecureRipperService
             ReportProgress(progress, statistics.ProcessedSectors, totalSectors,
                 statistics.ErrorCount, statistics.RetryCount, supportsC2, strategy.Name);
 
-            _logger.LogTrace("Read chunk: sectors {Start}-{End} ({Count} sectors, {Bytes} bytes, total: {TotalBytes} bytes)",
+            _logger.LogTrace("Processed chunk: sectors {Start}-{End} ({Count} sectors, {Bytes} bytes, total read: {TotalBytes} bytes)",
                 sector, sector + remainingSectors - 1, remainingSectors, chunk.Length, statistics.BytesRead);
+
+            sector += remainingSectors;
         }
     }
+
 
     private async Task<(IRippingStrategy Strategy, bool SupportsC2)> SelectStrategyAsync(CancellationToken cancellationToken)
     {
@@ -216,5 +273,6 @@ public sealed class SecureRipperService : ISecureRipperService
         public int RetryCount { get; set; }
         public int ProcessedSectors { get; set; }
         public long BytesRead { get; set; }
+        public long OutputBytes { get; set; }
     }
 }

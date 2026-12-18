@@ -177,7 +177,7 @@ public partial class CdRipperViewModel : ObservableObject, IDisposable
                 c.FlacCompressionLevel, c.FlacVerifyEncoding, c.Mp3Mode, c.Mp3VbrQuality)).ToArray();
             var metadata = tracks.Where(t => t.Metadata is not null).ToDictionary(t => t.TrackNumber, t => t.Metadata!);
             var result = await _rip.ExecuteAsync(SelectedDrive, tracks.Select(t => t.Track), settings, output,
-                progress, _operation!.Token, metadata);
+                progress, _operation!.Token, metadata, LoadedDisc);
             if (result.IsSuccess)
             {
                 foreach (var track in tracks) track.MarkCompleted();

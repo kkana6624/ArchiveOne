@@ -60,4 +60,7 @@ public static class ErrorCodes
 
     // AccurateRip errors: a dBAR response file is empty or malformed
     public const string AccurateRipInvalidResponse = "ACCURATERIP_INVALID_RESPONSE";
+
+    // Read offset errors: a drive read offset is outside the supported range (ADR 003)
+    public const string InvalidReadOffset = "INVALID_READ_OFFSET";
 }

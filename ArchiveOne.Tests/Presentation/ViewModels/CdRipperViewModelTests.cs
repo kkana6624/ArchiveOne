@@ -72,7 +72,7 @@ public sealed class CdRipperViewModelTests : IDisposable
     private void SetUpRipResult(Result result) =>
         _rip.ExecuteAsync(Arg.Any<CdDriveInfo>(), Arg.Any<IEnumerable<Track>>(), Arg.Any<IEnumerable<EncoderSettings>>(),
             Arg.Any<string>(), Arg.Any<IProgress<(int, PipelineProgress)>>(), Arg.Any<CancellationToken>(),
-            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>()).Returns(result);
+            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>(), Arg.Any<Disc?>()).Returns(result);
 
     [Fact]
     public async Task ReloadFailureClearsThePreviousDiscAndDisablesRipping()
@@ -115,7 +115,8 @@ public sealed class CdRipperViewModelTests : IDisposable
         await _rip.Received(1).ExecuteAsync(Arg.Any<CdDriveInfo>(), Arg.Any<IEnumerable<Track>>(), Arg.Any<IEnumerable<EncoderSettings>>(),
             Arg.Is<string>(p => p.StartsWith(_settings.OutputDirectory) && p != _settings.OutputDirectory),
             Arg.Any<IProgress<(int, PipelineProgress)>>(), Arg.Any<CancellationToken>(),
-            Arg.Is<IReadOnlyDictionary<int, TrackMetadata>>(m => m[1].Title == "Edited title" && m[1].ArchiveOneId == edit.ArchiveOneId));
+            Arg.Is<IReadOnlyDictionary<int, TrackMetadata>>(m => m[1].Title == "Edited title" && m[1].ArchiveOneId == edit.ArchiveOneId),
+            Arg.Any<Disc?>());
         _session.OverallProgress.Should().Be(100);
     }
 
@@ -139,7 +140,7 @@ public sealed class CdRipperViewModelTests : IDisposable
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _rip.ExecuteAsync(Arg.Any<CdDriveInfo>(), Arg.Any<IEnumerable<Track>>(), Arg.Any<IEnumerable<EncoderSettings>>(),
             Arg.Any<string>(), Arg.Any<IProgress<(int, PipelineProgress)>>(), Arg.Any<CancellationToken>(),
-            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>()).Returns(async call =>
+            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>(), Arg.Any<Disc?>()).Returns(async call =>
             {
                 started.SetResult();
                 await Task.Delay(Timeout.Infinite, call.Arg<CancellationToken>());
@@ -226,7 +227,7 @@ public sealed class CdRipperViewModelTests : IDisposable
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _rip.ExecuteAsync(Arg.Any<CdDriveInfo>(), Arg.Any<IEnumerable<Track>>(), Arg.Any<IEnumerable<EncoderSettings>>(),
             Arg.Any<string>(), Arg.Any<IProgress<(int, PipelineProgress)>>(), Arg.Any<CancellationToken>(),
-            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>()).Returns(async call =>
+            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>(), Arg.Any<Disc?>()).Returns(async call =>
             {
                 started.SetResult();
                 await Task.Delay(Timeout.Infinite, call.Arg<CancellationToken>());
@@ -381,7 +382,7 @@ public sealed class CdRipperViewModelTests : IDisposable
         _rip.ExecuteAsync(Arg.Any<CdDriveInfo>(), Arg.Any<IEnumerable<Track>>(),
             Arg.Do<IEnumerable<EncoderSettings>>(s => passed = s.ToArray()),
             Arg.Any<string>(), Arg.Any<IProgress<(int, PipelineProgress)>>(), Arg.Any<CancellationToken>(),
-            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>()).Returns(Result.Success());
+            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>(), Arg.Any<Disc?>()).Returns(Result.Success());
 
         // Act
         await _session.StartRipCommand.ExecuteAsync(null);
@@ -396,6 +397,7 @@ public sealed class CdRipperViewModelTests : IDisposable
             Arg.Is<IEnumerable<Track>>(t => t.Select(x => x.Number).SequenceEqual(new[] { 1 })),
             Arg.Any<IEnumerable<EncoderSettings>>(), Arg.Any<string>(),
             Arg.Any<IProgress<(int, PipelineProgress)>>(), Arg.Any<CancellationToken>(),
-            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>());
+            Arg.Any<IReadOnlyDictionary<int, TrackMetadata>>(),
+            Arg.Is<Disc?>(d => d.HasValue && d.Value.Tracks.Count == 1 && d.Value.AudioLeadOutFrame == 26));
     }
 }

@@ -39,13 +39,24 @@ public class RipDiscUseCase : IRipDiscUseCase
         string outputDirectory,
         IProgress<(int TrackNumber, PipelineProgress Progress)>? progress,
         CancellationToken ct,
-        IReadOnlyDictionary<int, TrackMetadata>? metadata = null)
+        IReadOnlyDictionary<int, TrackMetadata>? metadata = null,
+        Disc? disc = null)
     {
         if (tracks == null || !tracks.Any())
             return Result.Failure(new Error(ErrorCodes.InvalidOperation, "No tracks selected"));
 
         if (encoderSettings == null || !encoderSettings.Any())
             return Result.Failure(new Error(ErrorCodes.InvalidOperation, "No encoders selected"));
+
+        // Read offset 0 until the per-drive setting exists (ADR 003 section 7, step 3).
+        const int readOffsetSamples = 0;
+        OffsetReadContext readContext = OffsetReadContext.None;
+        if (disc is not null)
+        {
+            var contextResult = OffsetReadContext.ForDisc(disc.Value, readOffsetSamples);
+            if (contextResult.IsFailure) return Result.Failure(contextResult.Error!.Value);
+            readContext = contextResult.Value;
+        }
 
         try
         {
@@ -110,7 +121,7 @@ public class RipDiscUseCase : IRipDiscUseCase
                 Result result;
                 try
                 {
-                    result = await pipeline.RipAndEncodeTrackAsync(track, encoders, trackProgress, ct);
+                    result = await pipeline.RipAndEncodeTrackAsync(track, encoders, readContext, trackProgress, ct);
                 }
                 catch (Exception ex)
                 {
