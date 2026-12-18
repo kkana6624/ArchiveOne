@@ -60,7 +60,7 @@ public sealed class CdRipperViewModelTests : IDisposable
         foreach (var release in releases)
         {
             // Like the real service, reuse the UUIDs the view model passes in.
-            _metadata.CreateTrackMetadata(release, Arg.Any<IReadOnlyList<Track>>(), Arg.Any<IReadOnlyDictionary<int, Guid>?>())
+            _metadata.CreateTrackMetadata(release, Arg.Any<IReadOnlyList<Track>>(), Arg.Any<IReadOnlyDictionary<int, Guid>?>(), Arg.Any<int?>())
                 .Returns(call =>
                 {
                     var ids = call.ArgAt<IReadOnlyDictionary<int, Guid>?>(2);
@@ -191,7 +191,28 @@ public sealed class CdRipperViewModelTests : IDisposable
         // Assert: the UUID anchor rule lives in the service, not the view model
         _metadata.Received(1).CreateTrackMetadata(second, Arg.Any<IReadOnlyList<Track>>(),
             Arg.Is<IReadOnlyDictionary<int, Guid>?>(ids => ids != null && ids.Count == 2
-                && ids[1] == uuids[0] && ids[2] == uuids[1]));
+                && ids[1] == uuids[0] && ids[2] == uuids[1]), Arg.Any<int?>());
+    }
+
+    [Fact]
+    public async Task SelectingAReleasePassesTheDiscsFirstTrackNumberIncludingALeadingDataTrack()
+    {
+        // Arrange: a Mixed Mode disc, track 1 is data and only tracks 2-3 are listed
+        var release = CreateRelease("r1");
+        SetUpTwoTrackDiscWithReleases(release);
+        _drive.ReadTocAsync(Arg.Any<CancellationToken>()).Returns(Disc.Create([
+            Track.Create(1, 0, 26, TrackType.Data).Value,
+            Track.Create(2, 26, 52).Value,
+            Track.Create(3, 52, 78).Value]));
+
+        // Act
+        await _session.LoadDiscCommand.ExecuteAsync(null);
+
+        // Assert
+        _session.Tracks.Select(t => t.TrackNumber).Should().Equal(2, 3);
+        _metadata.Received(1).CreateTrackMetadata(release,
+            Arg.Is<IReadOnlyList<Track>>(tracks => tracks.Select(t => t.Number).SequenceEqual(new[] { 2, 3 })),
+            Arg.Any<IReadOnlyDictionary<int, Guid>?>(), 1);
     }
 
     [Fact]
@@ -219,7 +240,7 @@ public sealed class CdRipperViewModelTests : IDisposable
 
         // Assert
         _session.Tracks.Select(t => t.Metadata!.Title).Should().Equal("r1 one", "r1 two");
-        _metadata.DidNotReceive().CreateTrackMetadata(second, Arg.Any<IReadOnlyList<Track>>(), Arg.Any<IReadOnlyDictionary<int, Guid>?>());
+        _metadata.DidNotReceive().CreateTrackMetadata(second, Arg.Any<IReadOnlyList<Track>>(), Arg.Any<IReadOnlyDictionary<int, Guid>?>(), Arg.Any<int?>());
         _session.CancelRipCommand.Execute(null);
         await running.WaitAsync(TimeSpan.FromSeconds(5));
     }

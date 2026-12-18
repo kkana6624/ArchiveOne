@@ -46,9 +46,11 @@ public sealed class MetadataService : IMetadataService
     public IReadOnlyList<TrackMetadata> CreateTrackMetadata(
         Release release,
         IReadOnlyList<Track> tracks,
-        IReadOnlyDictionary<int, Guid>? existingArchiveOneIds = null)
+        IReadOnlyDictionary<int, Guid>? existingArchiveOneIds = null,
+        int? firstTrackNumber = null)
     {
         var metadataList = new List<TrackMetadata>();
+        var firstNumber = firstTrackNumber ?? (tracks.Count > 0 ? tracks.Min(t => t.Number) : 1);
 
         for (int i = 0; i < tracks.Count; i++)
         {
@@ -62,7 +64,9 @@ public sealed class MetadataService : IMetadataService
                     : Guid.NewGuid();
 
             // Match by position so a missing or reordered recording cannot shift later tracks
-            var recording = release.Recordings.FirstOrDefault(r => r.Position == track.Number);
+            // MusicBrainz medium positions start at 1 whatever the TOC numbering
+            var position = track.Number - firstNumber + 1;
+            var recording = release.Recordings.FirstOrDefault(r => r.Position == position);
             if (recording == null)
             {
                 // The release has no recording at this track's position
